@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# Téléchargés par deepaudit-local/regles/telecharger.sh
+deepaudit-local/regles/sources/
+deepaudit-local/regles/osv/
+
+# Tâches automatiques du projet d'origine, non reprises
+DeepAudit/.github/workflows/

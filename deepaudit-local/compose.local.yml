@@ -1,0 +1,9 @@
+services:
+  db-migrate:
+    image: deepaudit-backend:fr
+  backend:
+    image: deepaudit-backend:fr
+  frontend:
+    image: deepaudit-frontend:fr
+    ports: !override
+      - "127.0.0.1:3000:80"

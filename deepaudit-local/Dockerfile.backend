@@ -1,0 +1,4 @@
+FROM ghcr.io/lintsinghua/deepaudit-backend:latest
+RUN rm -rf /app/app /app/alembic
+COPY app /app/app
+COPY alembic /app/alembic

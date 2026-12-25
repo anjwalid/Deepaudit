@@ -1,0 +1,151 @@
+# =============================================
+# DeepAudit v4.0.5 生产环境一键部署配置（国内加速版）
+# =============================================
+# 使用南京大学镜像站加速拉取 GHCR 镜像
+# 部署命令: curl -fsSL https://raw.githubusercontent.com/lintsinghua/DeepAudit/master/docker-compose.prod.cn.yml | docker compose -f - up -d
+# 镜像加速说明：
+# - 原始地址：ghcr.io
+# - 加速地址：ghcr.nju.edu.cn（南京大学开源镜像站）
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=deepaudit
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - deepaudit-network
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-}"]
+    environment:
+      REDISCLI_AUTH: "${REDIS_PASSWORD:-}"
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'if [ -z "$$REDISCLI_AUTH" ]; then unset REDISCLI_AUTH; fi; redis-cli --raw ping | grep -qx PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - deepaudit-network
+
+  backend:
+    image: ghcr.nju.edu.cn/lintsinghua/deepaudit-backend:latest
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - backend_uploads:/app/uploads
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/deepaudit
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - AGENT_ENABLED=true
+      - SANDBOX_ENABLED=true
+      - SANDBOX_IMAGE=ghcr.nju.edu.cn/lintsinghua/deepaudit-sandbox:latest
+      - SECRET_KEY=${SECRET_KEY:?Set a persistent SECRET_KEY for this deployment}
+      - BOOTSTRAP_ADMIN_EMAIL
+      - BOOTSTRAP_ADMIN_PASSWORD
+      - PUBLIC_REGISTRATION_ENABLED
+      - MODEL_ALLOWED_ENDPOINTS
+      - EMBEDDING_BASE_URL
+      - OPENAI_BASE_URL
+      - OLLAMA_BASE_URL
+      - GITLAB_ORIGIN
+      - GITEA_ORIGIN
+      - BITBUCKET_TOKEN
+      - BITBUCKET_ORIGIN=${BITBUCKET_ORIGIN:-https://bitbucket.org}
+      - GITBLIT_ORIGIN
+      - GITBLIT_TOKEN
+      - GIT_ALLOWED_HOSTS
+      - SSH_ALLOWED_HOSTS
+      - SCAN_EXTRA_EXTENSIONS
+      # LLM 配置 - 请根据需要修改
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_REASONING_EFFORT=${LLM_REASONING_EFFORT:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY:-}
+      - XAI_API_KEY=${XAI_API_KEY:-}
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY:-}
+      - FIREWORKS_API_KEY=${FIREWORKS_API_KEY:-}
+      - AZURE_API_KEY=${AZURE_API_KEY:-}
+      - ALLOW_CUSTOM_MODEL_ENDPOINTS=${ALLOW_CUSTOM_MODEL_ENDPOINTS:-true}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      # 禁用代理
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - NO_PROXY=*
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
+    networks:
+      - deepaudit-network
+
+  # 数据库迁移服务 - 在后端启动前自动执行
+  db-migrate:
+    image: ghcr.nju.edu.cn/lintsinghua/deepaudit-backend:latest
+    restart: "no"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:?Set a persistent SECRET_KEY for this deployment}
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/deepaudit
+    command: [".venv/bin/alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - deepaudit-network
+
+  frontend:
+    image: ghcr.nju.edu.cn/lintsinghua/deepaudit-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    environment:
+      # 禁用代理 - nginx 需要直连后端
+      - HTTP_PROXY=
+      - HTTPS_PROXY=
+      - http_proxy=
+      - https_proxy=
+      - NO_PROXY=*
+    depends_on:
+      - backend
+    networks:
+      - deepaudit-network
+
+  # 预拉取沙箱镜像（后端会按需调用）
+  sandbox-pull:
+    image: ghcr.nju.edu.cn/lintsinghua/deepaudit-sandbox:latest
+    restart: "no"
+    command: echo "Sandbox image ready"
+
+networks:
+  deepaudit-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  backend_uploads:
+  redis_data:

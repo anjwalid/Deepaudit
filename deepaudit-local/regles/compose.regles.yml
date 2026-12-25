@@ -1,0 +1,5 @@
+services:
+  backend:
+    environment:
+      SANDBOX_IMAGE: deepaudit/sandbox-base:latest
+      SAST_SCAN_TIMEOUT: "300"

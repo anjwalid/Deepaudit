@@ -1,0 +1,18 @@
+{
+  "name": "Règles sécurité équipe",
+  "description": "Exemple d'ensemble de règles pour le scan rapide (IA)",
+  "language": "all",
+  "rule_type": "security",
+  "rules": [
+    {
+      "rule_code": "EQ001",
+      "name": "Données bancaires dans les journaux",
+      "description": "Numéros de carte, IBAN ou soldes écrits dans les logs",
+      "category": "security",
+      "severity": "high",
+      "custom_prompt": "Signale tout appel de journalisation contenant un numéro de carte, un IBAN, un solde ou un jeton de session.",
+      "fix_suggestion": "Masquer la donnée avant de la journaliser.",
+      "reference_url": "https://cwe.mitre.org/data/definitions/532.html"
+    }
+  ]
+}

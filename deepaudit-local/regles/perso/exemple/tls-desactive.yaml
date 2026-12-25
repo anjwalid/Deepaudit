@@ -1,0 +1,8 @@
+rules:
+  - id: exemple-tls-verification-desactivee
+    languages: [python]
+    severity: ERROR
+    message: La vérification du certificat TLS est désactivée (verify=False).
+    metadata:
+      cwe: ["CWE-295: Improper Certificate Validation"]
+    pattern: requests.$METHODE(..., verify=False, ...)

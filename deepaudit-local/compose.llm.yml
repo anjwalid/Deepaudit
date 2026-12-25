@@ -1,0 +1,7 @@
+# Certificats de l'entreprise pour un proxy LLM interne en HTTPS (LLM_CA_BUNDLE dans .env).
+services:
+  backend:
+    environment:
+      SSL_CERT_FILE: /etc/ssl/entreprise/ca-bundle.crt
+    volumes:
+      - ${LLM_CA_BUNDLE:?Renseignez LLM_CA_BUNDLE dans .env}:/etc/ssl/entreprise/ca-bundle.crt:ro
