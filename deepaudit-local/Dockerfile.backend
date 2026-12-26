@@ -1,4 +1,5 @@
-FROM ghcr.io/lintsinghua/deepaudit-backend:latest
+ARG BASE=ghcr.io/lintsinghua/deepaudit-backend:latest
+FROM ${BASE}
 RUN rm -rf /app/app /app/alembic
 COPY app /app/app
 COPY alembic /app/alembic

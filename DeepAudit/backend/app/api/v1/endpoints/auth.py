@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 
 from app.api import deps
 from app.core import security
@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.token import Token
-from app.schemas.user import User as UserSchema, UserCreate
+from app.schemas.user import User as UserSchema, _validate_password
 
 router = APIRouter()
 
@@ -55,6 +55,11 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str
     full_name: str
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        return _validate_password(value, minimum=8)
 
 @router.post("/login", response_model=Token)
 async def login(

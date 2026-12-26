@@ -50,6 +50,15 @@ from app.utils.repo_utils import (
 )
 
 
+def check_file_quota(count: int) -> None:
+    """Refuse une analyse trop grande plutôt que d'en tronquer le résultat sans le dire."""
+    limit = settings.QUOTA_FILES_PER_SCAN
+    if limit and count > limit:
+        raise ScanInputError(
+            f"Cette analyse porte sur {count} fichiers, la limite est de {limit}. Sélectionnez moins de fichiers"
+        )
+
+
 def get_analysis_config(user_config: dict[str, Any] | None = None) -> dict[str, Any]:
     """
     获取分析配置参数（优先使用用户配置，然后使用系统配置）
@@ -1088,6 +1097,7 @@ async def scan_repo_task(task_id: str, db_session_factory, user_config: dict = N
             elif max_analyze_files > 0:
                 files = files[:max_analyze_files]
 
+            check_file_quota(len(files))
             task.total_files = len(files)
             await db.commit()
 

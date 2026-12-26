@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from app.api import deps
+from app.core.config import settings
 from app.core.permissions import (
     ProjectPermission,
     accessible_projects_filter,
@@ -47,6 +48,7 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.models.user import User
+from app.services import quotas
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -646,6 +648,7 @@ async def create_agent_task(
     if request.branch_name and not validate_branch_name(request.branch_name):
         raise HTTPException(status_code=400, detail="Nom de branche non valide")
 
+    await quotas.consume(db, current_user, quotas.AUDIT)
     task = AgentTask(
         id=str(uuid4()),
         project_id=project.id,
@@ -665,7 +668,7 @@ async def create_agent_task(
         target_files=request.target_files,
         max_iterations=request.max_iterations,
         # Explicit SQL NULLs override the legacy ORM insert defaults.
-        token_budget=request.token_budget or null(),
+        token_budget=quotas.cap_token_budget(current_user, request.token_budget) or null(),
         timeout_seconds=request.timeout_seconds or null(),
         security_score=None,
         created_by=current_user.id,
@@ -818,6 +821,10 @@ async def resume_agent_task(
             outcome is None and (task.error_message or "").startswith("Budget de tokens épuisé")
         ):
             budget = spent + 20_000_000
+    budget = quotas.cap_token_budget(current_user, budget)
+    if settings.QUOTA_TOKENS_PER_AUDIT and budget is not None and spent >= budget:
+        raise HTTPException(status_code=429, detail="Le budget de tokens de cet audit est épuisé")
+    await quotas.check_concurrency(db, current_user)
     queued = {
         **plan,
         **worker_identity(),

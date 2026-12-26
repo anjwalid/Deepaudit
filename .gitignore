@@ -7,3 +7,7 @@ deepaudit-local/regles/osv/
 
 # Tâches automatiques du projet d'origine, non reprises
 DeepAudit/.github/workflows/
+
+# Production
+deepaudit-local/saas/sauvegardes/
+deepaudit-local/regles/.complet

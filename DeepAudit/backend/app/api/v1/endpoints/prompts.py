@@ -24,6 +24,7 @@ from app.schemas.prompt_template import (
     PromptTestRequest,
     PromptTestResponse,
 )
+from app.services import quotas
 
 router = APIRouter()
 
@@ -282,6 +283,8 @@ async def test_prompt_template(
     from app.models.user_config import UserConfig
     from app.services.llm.service import LLMService
 
+    await quotas.consume(db, current_user, quotas.INSTANT)
+    await db.commit()
     start_time = time.time()
 
     try:

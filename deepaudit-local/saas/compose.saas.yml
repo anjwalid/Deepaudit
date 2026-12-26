@@ -1,0 +1,71 @@
+# Hébergement public : HTTPS, secrets obligatoires, quotas, sauvegardes.
+# Activé par recompiler.sh dès que DOMAINE est renseigné dans DeepAudit/.env.
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+  redis:
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans .env}
+  db-migrate:
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/deepaudit
+  backend:
+    ports: !override []
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD}@db:5432/deepaudit
+      # Fait confiance à X-Forwarded-For seulement depuis les réseaux Docker.
+      FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      CORS_ORIGINS: https://${DOMAINE:?DOMAINE manquant dans .env}
+      API_DOCS_ENABLED: "false"
+      MEMBER_SEARCH_EXACT_EMAIL: "true"
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      QUOTA_AUDITS_PER_MONTH: ${QUOTA_AUDITS_PER_MONTH:-10}
+      QUOTA_INSTANT_PER_MONTH: ${QUOTA_INSTANT_PER_MONTH:-100}
+      QUOTA_CONCURRENT_AUDITS: ${QUOTA_CONCURRENT_AUDITS:-1}
+      QUOTA_TOKENS_PER_AUDIT: ${QUOTA_TOKENS_PER_AUDIT:-5000000}
+      QUOTA_FILES_PER_SCAN: ${QUOTA_FILES_PER_SCAN:-300}
+    logging: &journaux
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+  frontend:
+    ports: !override []
+    logging: *journaux
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAINE: ${DOMAINE}
+    volumes:
+      - ${SAAS_DIR:?Lancez recompiler.sh}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+    logging: *journaux
+    networks:
+      - deepaudit-network
+  sauvegarde:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      GARDER_JOURS: ${SAUVEGARDE_JOURS:-14}
+    command: ["sh", "/sauvegarder.sh"]
+    volumes:
+      - ${SAAS_DIR}/sauvegarder.sh:/sauvegarder.sh:ro
+      - ${SAAS_DIR}/sauvegardes:/sauvegardes
+      - backend_uploads:/uploads:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - deepaudit-network
+
+volumes:
+  caddy_data:
+  caddy_config:

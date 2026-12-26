@@ -45,6 +45,7 @@ from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project, ProjectMember
 from app.models.user import User
 from app.models.user_config import UserConfig
+from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.scanner import (
@@ -621,6 +622,7 @@ async def scan_project(
     branch_name = scan_request.branch_name if scan_request else None
     exclude_patterns = scan_request.exclude_patterns if scan_request else None
 
+    await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task Record
     task = AuditTask(
         project_id=project.id,

@@ -30,3 +30,20 @@ Ajouter dans `DeepAudit/.env` :
 Puis relancer sans reconstruire : `./deepaudit-local/recompiler.sh config`
 
 Les réglages enregistrés dans l'interface passent avant ceux de `.env`.
+
+## Mettre en ligne (production)
+
+Il faut un serveur Linux dédié (le backend pilote Docker, il a donc de fait les droits root), Docker + Compose, Node.js 20, les ports 80 et 443 ouverts et un nom de domaine dont l'enregistrement DNS pointe vers ce serveur.
+
+1. `./deepaudit-local/saas/creer-env.sh app.exemple.fr admin@exemple.fr`
+2. Renseigner `LLM_PROVIDER`, `LLM_API_KEY` et `LLM_MODEL` dans `DeepAudit/.env`.
+3. `./deepaudit-local/recompiler.sh`, puis ouvrir `https://app.exemple.fr`.
+
+Dès que `DOMAINE` est renseigné : HTTPS automatique (Caddy), seuls 80 et 443 sont ouverts, quotas par compte, inscription fermée (l'administrateur crée les comptes) et sauvegarde quotidienne dans `deepaudit-local/saas/sauvegardes/`. Copier ce dossier et `.env` hors du serveur : sans `SECRET_KEY`, les clés API enregistrées sont illisibles.
+
+`creer-env.sh` sert à une nouvelle installation. Sur une base existante, changer d'abord le mot de passe dans PostgreSQL, puis `POSTGRES_PASSWORD`.
+
+Restaurer la base, backend arrêté (depuis `DeepAudit/`) :
+`docker exec -i <conteneur-db> pg_restore -U postgres -d deepaudit --clean --if-exists < base-DATE.dump`
+
+Les images de base sont figées dans `deepaudit-local/images.lock` : ajouter ce fichier à Git. Pour les mettre à jour : `./deepaudit-local/recompiler.sh maj-images`.

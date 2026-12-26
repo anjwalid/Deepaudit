@@ -30,7 +30,7 @@ async def test_public_registration_disabled_before_database_lookup(monkeypatch):
     monkeypatch.setattr(auth.settings, "PUBLIC_REGISTRATION_ENABLED", False)
     db = AsyncMock()
     request = auth.RegisterRequest(
-        email="member@example.com", password="example", full_name="Member"
+        email="member@example.com", password="example-long", full_name="Member"
     )
     with pytest.raises(HTTPException) as error:
         await auth.register(db=db, user_in=request)

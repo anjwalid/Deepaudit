@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api import deps
+from app.core.config import settings
 from app.core.permissions import ProjectMemberRole, ProjectPermission, require_project_permission
 from app.db.session import get_db
 from app.models.project import ProjectMember
@@ -88,6 +89,12 @@ async def get_member_candidates(
         raise HTTPException(status_code=400, detail="Saisissez au moins deux caractères")
     escaped = term.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
     pattern = f"%{escaped}%"
+    if settings.MEMBER_SEARCH_EXACT_EMAIL:
+        match = func.lower(User.email) == term.lower()
+    else:
+        match = or_(
+            User.email.ilike(pattern, escape="\\"), User.full_name.ilike(pattern, escape="\\")
+        )
     existing = select(ProjectMember.user_id).where(ProjectMember.project_id == project_id)
     result = await db.execute(
         select(User.id, User.email, User.full_name, User.avatar_url)
@@ -95,7 +102,7 @@ async def get_member_candidates(
             User.is_active.is_(True),
             User.id != project.owner_id,
             User.id.not_in(existing),
-            or_(User.email.ilike(pattern, escape="\\"), User.full_name.ilike(pattern, escape="\\")),
+            match,
         )
         .order_by(User.email)
         .limit(limit)

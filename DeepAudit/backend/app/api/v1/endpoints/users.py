@@ -27,7 +27,7 @@ from app.models import (
 )
 from app.schemas.user import User as UserSchema
 from app.schemas.user import UserCreate, UserListResponse, UserUpdate
-from app.services import zip_storage
+from app.services import quotas, zip_storage
 
 router = APIRouter()
 
@@ -183,6 +183,15 @@ async def update_user_me(
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
+
+@router.get("/me/usage")
+async def read_my_usage(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_user),
+) -> Any:
+    """Consommation du mois et limites du compte."""
+    return await quotas.usage_summary(db, current_user)
 
 
 @router.get("/{user_id}", response_model=UserSchema)

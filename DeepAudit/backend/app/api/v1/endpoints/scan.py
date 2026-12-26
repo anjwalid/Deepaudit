@@ -27,9 +27,11 @@ from app.models.audit import AuditTask
 from app.models.project import Project
 from app.models.user import User
 from app.models.user_config import UserConfig
+from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError, extract_zip
 from app.services.llm.service import LLMService
 from app.services.scanner import (
+    check_file_quota,
     ScanInputError,
     analyze_scan_file,
     get_analysis_config,
@@ -155,6 +157,7 @@ async def process_zip_task(
 
             if not files_to_scan:
                 raise ScanInputError("L'archive ne contient aucun fichier répondant aux critères d'analyse")
+            check_file_quota(len(files_to_scan))
             task.total_files = len(files_to_scan)
             await db.commit()
 
@@ -251,6 +254,7 @@ async def scan_zip(
         except json.JSONDecodeError:
             pass
 
+    await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task
     task = AuditTask(
         project_id=project_id,
@@ -311,6 +315,7 @@ async def scan_stored_zip(
     if not stored_zip_path:
         raise HTTPException(status_code=400, detail="Le projet n'a pas de fichier ZIP enregistré. Envoyez-en un d'abord")
 
+    await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task
     task = AuditTask(
         project_id=project_id,
@@ -395,6 +400,9 @@ async def instant_analysis(
     """
     # 获取用户配置
     user_config = await get_user_config_dict(db, current_user.id)
+
+    await quotas.consume(db, current_user, quotas.INSTANT)
+    await db.commit()
 
     # 创建使用用户配置的LLM服务实例
     llm_service = LLMService(user_config=user_config)

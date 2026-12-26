@@ -23,6 +23,18 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, gt=0)
 
     PUBLIC_REGISTRATION_ENABLED: bool = True
+
+    # Hébergement public. Les valeurs par défaut gardent le comportement auto-hébergé.
+    CORS_ORIGINS: str = "*"  # origines séparées par des virgules
+    API_DOCS_ENABLED: bool = True
+    MEMBER_SEARCH_EXACT_EMAIL: bool = False  # évite d'exposer l'annuaire entre clients
+    # Quotas par utilisateur, 0 = illimité
+    QUOTA_AUDITS_PER_MONTH: int = Field(default=0, ge=0)
+    QUOTA_INSTANT_PER_MONTH: int = Field(default=0, ge=0)
+    QUOTA_CONCURRENT_AUDITS: int = Field(default=0, ge=0)
+    QUOTA_TOKENS_PER_AUDIT: int = Field(default=0, ge=0)
+    QUOTA_FILES_PER_SCAN: int = Field(default=0, ge=0)
+
     BOOTSTRAP_ADMIN_EMAIL: EmailStr | None = None
     BOOTSTRAP_ADMIN_PASSWORD: SecretStr | None = None
 
