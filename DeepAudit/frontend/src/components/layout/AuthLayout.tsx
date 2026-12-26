@@ -12,7 +12,7 @@ export default function AuthLayout({ title, children }: { title: string; childre
     <header className="flex h-12 items-center gap-2.5 bg-[#bf3a1c] px-4 text-white">
       <BrandMark branding={branding} />
       <span className="ml-auto" />
-      <LanguageToggle compact />
+      <span className="[&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_button]:text-white"><LanguageToggle compact /></span>
     </header>
     <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">
       <div className="w-full max-w-sm border border-border border-t-4 border-t-[#f8b818] bg-card p-6">

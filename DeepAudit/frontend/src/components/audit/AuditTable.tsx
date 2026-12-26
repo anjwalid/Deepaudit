@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { uiLocale } from "@/i18n";
 import type { AgentTask } from "@/shared/api/agentTasks";
 import type { AuditTask, UnifiedTask } from "@/shared/types";
+import { severityClass } from "./severity";
+import { cn } from "@/shared/utils/utils";
 
 export const runningStatuses = ["running", "initializing", "planning", "indexing", "analyzing", "verifying", "reporting"];
 
@@ -13,57 +16,84 @@ const states: Record<string, [string, string]> = {
   paused: ["cyber-badge-warning", "common:paused"],
 };
 
-export function TaskState({ status }: { status: string }) {
-  const { t: translate } = useTranslation();
+export function TaskState({ status, className }: { status: string; className?: string }) {
+  const { t } = useTranslation();
   const [style, label] = runningStatuses.includes(status) ? ["cyber-badge-info", "common:running"]
     : states[status] ?? ["cyber-badge-muted", "common:pending"];
-  return <span className={style}>{translate(label)}</span>;
+  return <span className={cn(style, className)}>{t(label)}</span>;
 }
 
-const levels = [
+export const severityColumns = [
   ["critical_count", "critical", "common:critical"], ["high_count", "high", "common:high"],
   ["medium_count", "medium", "common:medium"], ["low_count", "low", "common:low"],
 ] as const;
 
-export function SeverityCounts({ task }: { task: AgentTask }) {
-  const { t: translate } = useTranslation();
-  const present = levels.filter(([field]) => task[field] > 0);
-  if (!present.length) return <span className="text-muted-foreground">0</span>;
-  return <ul className="flex flex-wrap gap-1">
-    {present.map(([field, level, label]) => <li key={field} className={`severity-${level} whitespace-nowrap px-1.5 py-0.5 text-xs`}>
-      {translate(label)} <span className="tabular-nums">{task[field]}</span>
-    </li>)}
-  </ul>;
+export type SeverityTotals = Record<typeof severityColumns[number][0], number>;
+
+export function SeverityHeads() {
+  const { t } = useTranslation();
+  return <>{severityColumns.map(([, level, label]) => <th key={level} scope="col" className="sev-col">
+    <span className="max-sm:sr-only">{t(label)}</span><span aria-hidden="true" className="sm:hidden">{t(label).charAt(0)}</span>
+  </th>)}</>;
 }
 
-export default function AuditTable({ tasks, loading }: { tasks: UnifiedTask[]; loading: boolean }) {
-  const { t: translate } = useTranslation();
-  if (!tasks.length) return <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-    {translate(loading ? "common:uiLoading" : "dashboard:noTasksYet")}
+/** Une colonne par gravité : les chiffres s'alignent et se comparent d'une ligne à l'autre. */
+export function SeverityCells({ counts }: { counts: SeverityTotals }) {
+  return <>{severityColumns.map(([field, level]) => <td key={level} className="sev-col">
+    <span className={cn("sev-count", counts[field] > 0 ? severityClass(level) : "text-muted-foreground/70")}>{counts[field] ?? 0}</span>
+  </td>)}</>;
+}
+
+export default function AuditTable({ tasks, loading, detailed = false, actions, empty }: {
+  tasks: UnifiedTask[]; loading: boolean; detailed?: boolean; actions?: (item: UnifiedTask) => ReactNode; empty?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  if (!tasks.length) return empty && !loading ? empty : <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+    {t(loading ? "common:uiLoading" : "dashboard:noTasksYet")}
   </p>;
 
+  const mixed = tasks.some(item => item.kind === "agent") && tasks.some(item => item.kind === "audit");
   return <div className="overflow-x-auto">
     <table className="cyber-table">
       <thead><tr>
-        <th>{translate("common:project")}</th>
-        <th>{translate("common:status")}</th>
-        <th>{translate("common:severityBreakdown")}</th>
-        <th className="!text-right">{translate("common:score")}</th>
-        <th className="!text-right">{translate("common:started")}</th>
+        <th scope="col">{t("common:auditName")}</th>
+        <th scope="col" className="max-sm:hidden">{t("common:status")}</th>
+        {tasks.some(item => item.kind === "agent") ? <SeverityHeads /> : <th scope="col" className="!text-center" colSpan={4}>{t("common:issuesFound")}</th>}
+        <th scope="col" className="!text-right">{t("common:score")}</th>
+        {detailed && <><th scope="col" className="!text-right max-lg:hidden">{t("common:files")}</th><th scope="col" className="!text-right max-xl:hidden">Tokens</th></>}
+        <th scope="col" className="!text-right max-md:hidden">{t("common:started")}</th>
+        {actions && <th scope="col"><span className="sr-only">{t("auth:actions")}</span></th>}
       </tr></thead>
-      <tbody>{tasks.map(({ kind, task }) => {
-        const agent = kind === "agent";
-        const name = (agent ? (task as AgentTask).name : (task as AuditTask).project?.name) || translate("common:unknownProject");
-        return <tr key={`${kind}-${task.id}`}>
-          <td className="min-w-44 max-w-96">
-            <Link to={agent ? `/agent-audit/${task.id}` : `/tasks/${task.id}`} className="block truncate font-semibold text-primary hover:underline" title={name}>{name}</Link>
+      <tbody>{tasks.map(item => {
+        const agent = item.kind === "agent" ? item.task as AgentTask : null;
+        const file = agent ? null : item.task as AuditTask;
+        const { task } = item;
+        const type = t(agent ? "common:byAgents" : file?.task_type === "instant" ? "common:instantAnalysis" : "common:fileByFile");
+        const name = (agent ? agent.name : file?.project?.name) || type;
+        const running = runningStatuses.includes(task.status);
+        const score = agent?.security_score ?? task.quality_score;
+        return <tr key={`${item.kind}-${task.id}`}>
+          <td className="max-w-96 max-sm:max-w-32">
+            <Link to={agent ? `/agent-audit/${task.id}` : `/tasks/${task.id}`} className="row-link" title={name}>{name}</Link>
+            {mixed && <span className="block text-xs text-muted-foreground">{type}</span>}
+            <TaskState status={task.status} className="sm:hidden" />
           </td>
-          <td><TaskState status={task.status} /></td>
-          <td className="min-w-40">{agent ? <SeverityCounts task={task as AgentTask} /> : (task as AuditTask).issues_count ?? 0}</td>
-          <td className="text-right tabular-nums">{task.quality_score > 0 ? task.quality_score.toFixed(1) : "—"}</td>
-          <td className="whitespace-nowrap text-right tabular-nums text-muted-foreground">
+          <td className="max-sm:hidden">
+            <TaskState status={task.status} />
+            {running && agent && <span className="ml-2 text-xs tabular-nums text-muted-foreground">{Math.round(agent.progress_percentage || 0)} %</span>}
+          </td>
+          {agent ? <SeverityCells counts={agent} /> : <td colSpan={4} className="text-center text-muted-foreground">
+            {t("common:issueTotal", { count: file?.issues_count ?? 0 })}
+          </td>}
+          <td className="text-right font-semibold tabular-nums">{task.status === "completed" && score > 0 ? Math.round(score) : "—"}</td>
+          {detailed && <>
+            <td className="text-right tabular-nums max-lg:hidden">{(task.total_files || 0).toLocaleString(uiLocale())}</td>
+            <td className="text-right tabular-nums max-xl:hidden">{agent?.tokens_used ? agent.tokens_used.toLocaleString(uiLocale(), { notation: "compact", maximumFractionDigits: 1 }) : "—"}</td>
+          </>}
+          <td className="whitespace-nowrap text-right tabular-nums text-muted-foreground max-md:hidden">
             {new Date(task.created_at).toLocaleString(uiLocale(), { dateStyle: "short", timeStyle: "short" })}
           </td>
+          {actions && <td><div className="flex items-center justify-end gap-1">{actions(item)}</div></td>}
         </tr>;
       })}</tbody>
     </table>

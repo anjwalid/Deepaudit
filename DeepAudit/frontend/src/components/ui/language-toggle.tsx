@@ -14,7 +14,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
       type="button"
       className={cn(
         button,
-        "gap-1 dark:bg-card dark:border dark:border-border bg-muted border border-border text-muted-foreground hover:text-primary hover:border-primary/30"
+        "h-9 gap-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
       onClick={() => void i18n.changeLanguage(next)}
       aria-label={t("common:switchLanguage")}

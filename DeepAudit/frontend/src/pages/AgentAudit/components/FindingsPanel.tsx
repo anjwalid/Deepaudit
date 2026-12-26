@@ -35,7 +35,7 @@ export function EvidenceChainViewer({ steps }: { steps: EvidenceStep[] }) {
         </div>
         {step.explanation && <p className="mt-1.5 whitespace-pre-wrap text-sm">{step.explanation}</p>}
         {step.code_snippet && <details className="mt-1">
-          <summary className="w-fit cursor-pointer rounded py-1 text-xs font-medium text-primary">{translate("agent:viewCode")}</summary>
+          <summary className="w-fit cursor-pointer rounded py-1 text-xs font-medium hover:underline">{translate("agent:viewCode")}</summary>
           <EvidenceCode code={step.code_snippet} start={step.line_start} />
         </details>}
       </li>)}
@@ -154,7 +154,7 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
 
   return <div className="space-y-4">
     {focusId && !focused && <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
-      {translate("agent:linkedFindingHasNotLoaded")}<button type="button" onClick={refresh} className="rounded px-1 text-primary hover:underline">{translate("agent:refreshFindings")}</button>
+      {translate("agent:linkedFindingHasNotLoaded")}<button type="button" onClick={refresh} className="rounded px-1 underline-offset-2 hover:underline">{translate("agent:refreshFindings")}</button>
     </div>}
     <div className="flex flex-wrap items-center gap-2">
       <div aria-label={translate("agent:findingGroups")} role="group" className="flex basis-full flex-wrap border-b border-border">

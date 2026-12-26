@@ -1,8 +1,4 @@
-/**
- * Prompt Template Manager Page
- * Cyberpunk Terminal Aesthetic
- */
-
+import { EmptyRow, Facts, Panel } from "@/components/layout/Panel";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -18,24 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-import {
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Play,
-  FileText,
-  Sparkles,
-  Check,
-  Loader2,
-  Terminal,
-  MessageSquare,
-  Shield,
-
-  Code,
-  AlertTriangle,
-  Activity,
-} from 'lucide-react';
+import { Trash2, Edit, Copy, Play, Check, Loader2, AlertTriangle } from "lucide-react";
 import {
   getPromptTemplates,
   createPromptTemplate,
@@ -53,15 +32,6 @@ const TEMPLATE_TYPES = [
   { value: 'user', get label() { return i18n.t("rulesPrompts:userPrompt"); } },
   { value: 'analysis', get label() { return i18n.t("rulesPrompts:analysisPrompt"); } },
 ];
-
-const getTemplateIcon = (type: string) => {
-  switch (type) {
-    case 'system': return Shield;
-    case 'user': return MessageSquare;
-    case 'analysis': return Code;
-    default: return FileText;
-  }
-};
 
 export default function PromptManager() {
   const { t: translate } = useTranslation();
@@ -214,173 +184,42 @@ export default function PromptManager() {
   return (
     <div className="space-y-4 p-3 md:p-4">
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:totalTemplates")}</p>
-              <p className="stat-value">{templates.length}</p>
-            </div>
-            <div className="stat-icon text-primary">
-              <FileText className="w-6 h-6" />
-            </div>
+      <Panel tools={<>
+        <Facts className="mr-auto" items={[
+          { label: translate("rulesPrompts:totalTemplates"), value: templates.length },
+          { label: translate("rulesPrompts:customTemplates"), value: templates.filter(t => !t.is_system).length },
+        ]} />
+        <Button onClick={() => { resetForm(); setShowCreateDialog(true); }}>{translate("rulesPrompts:newTemplate")}</Button>
+      </>}>
+        {!templates.length ? <EmptyRow title={translate("rulesPrompts:noPromptTemplatesYet")} hint={translate("rulesPrompts:selectNewTemplateToCreateACustomPrompt")} />
+        : <ul className="divide-y divide-border">{templates.map(template => <li key={template.id} className={`flex flex-wrap items-start gap-x-6 gap-y-2 px-4 py-3 ${template.is_active ? "" : "opacity-60"}`}>
+          <div className="min-w-0 flex-[1_1_20rem]">
+            <button type="button" onClick={() => openViewDialog(template)} title={translate("rulesPrompts:clickToViewFullContent")} className="row-link max-w-full text-left">{template.name}</button>
+            <p className="text-sm text-muted-foreground">{template.description}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{[
+              template.is_default && translate("rulesPrompts:default"), template.is_system && translate("common:system"),
+              TEMPLATE_TYPES.find(type => type.value === template.template_type)?.label,
+            ].filter(Boolean).join(", ")}</p>
           </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:systemTemplates")}</p>
-              <p className="stat-value">{templates.filter(t => t.is_system).length}</p>
-            </div>
-            <div className="stat-icon text-sky-600 dark:text-sky-400">
-              <Shield className="w-6 h-6" />
-            </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {isAdmin && !template.is_default && <Button variant="ghost" size="sm" disabled={updating || !template.is_active} onClick={() => changeSystemSetting(template, "default")}>{translate("rulesPrompts:setDefault")}</Button>}
+            <Button variant="outline" size="sm" onClick={() => openTestDialog(template)}>{translate("common:test")}</Button>
+            <Button variant="ghost" size="icon" className="size-8" aria-label={`${translate("common:copy")} ${template.name}`} title={translate("common:copy")} onClick={() => copyToClipboard(template.content_fr || template.content_en || "")}><Copy /></Button>
+            {!template.is_system && <>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={`${translate("rulesPrompts:editTemplate")} ${template.name}`} title={translate("rulesPrompts:editTemplate")} onClick={() => openEditDialog(template)}><Edit /></Button>
+              <Button variant="ghost" size="icon" className="size-8 hover:text-destructive" aria-label={`${translate("common:delete")} ${template.name}`} title={translate("common:delete")} onClick={() => handleDelete(template.id)}><Trash2 /></Button>
+            </>}
+            {isAdmin && template.is_system && <Switch className="ml-2" checked={template.is_active} disabled={updating}
+              aria-label={translate("rulesPrompts:toggleTemplate", { name: template.name })} onCheckedChange={() => changeSystemSetting(template, "toggle")} />}
           </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:customTemplates")}</p>
-              <p className="stat-value">{templates.filter(t => !t.is_system).length}</p>
-            </div>
-            <div className="stat-icon text-emerald-600 dark:text-emerald-400">
-              <Sparkles className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:enabled")}</p>
-              <p className="stat-value">{templates.filter(t => t.is_active).length}</p>
-            </div>
-            <div className="stat-icon text-amber-600 dark:text-amber-400">
-              <Activity className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Bar */}
-      <div className="cyber-card p-0 relative z-10">
-        <div className="cyber-card-header">
-          <h3 className="text-lg font-semibold text-foreground">{translate("rulesPrompts:promptTemplates")}</h3>
-          <div className="ml-auto">
-            <Button onClick={() => { resetForm(); setShowCreateDialog(true); }} className="cyber-btn-primary h-9">
-              <Plus className="w-4 h-4 mr-2" />
-              {translate("rulesPrompts:newTemplate")}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Templates Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 relative z-10">
-        {templates.length === 0 ? (
-          <div className="col-span-full cyber-card p-16">
-            <div className="empty-state">
-              <FileText className="empty-state-icon" />
-              <p className="empty-state-title">{translate("rulesPrompts:noPromptTemplatesYet")}</p>
-              <p className="empty-state-description">{translate("rulesPrompts:selectNewTemplateToCreateACustomPrompt")}</p>
-              <Button className="cyber-btn-primary h-12 px-8 mt-6" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-                <Plus className="w-5 h-5 mr-2" />
-                {translate("rulesPrompts:createTemplate")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          templates.map(template => {
-            const TemplateIcon = getTemplateIcon(template.template_type);
-            return (
-              <div key={template.id} className={`cyber-card p-0 ${!template.is_active ? 'opacity-60' : ''}`}>
-                {/* Template Header */}
-                <div className="p-5 border-b border-border">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-muted border border-border flex items-center justify-center rounded">
-                        <TemplateIcon className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-base text-foreground">{template.name}</h3>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{template.description}</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {template.is_system && <Badge className="cyber-badge-info">{translate("common:system")}</Badge>}
-                    {template.is_default && <Badge className="cyber-badge-success">{translate("rulesPrompts:default")}</Badge>}
-                    <Badge className="cyber-badge-muted">{TEMPLATE_TYPES.find(t => t.value === template.template_type)?.label}</Badge>
-                    {isAdmin && template.is_system && (
-                      <Switch className="ml-auto" checked={template.is_active} disabled={updating}
-                        aria-label={translate("rulesPrompts:toggleTemplate", { name: template.name })}
-                        onCheckedChange={() => changeSystemSetting(template, "toggle")} />
-                    )}
-                  </div>
-                </div>
-
-                {/* Template Content Preview */}
-                <div className="p-4">
-                  <div
-                    className="cyber-bg-elevated p-3 border border-border mb-4 cursor-pointer hover:border-primary/40 transition-colors rounded"
-                    onClick={() => openViewDialog(template)}
-                    title={translate("rulesPrompts:clickToViewFullContent")}
-                  >
-                    <p className="text-xs leading-relaxed text-slate-800 dark:text-emerald-400 line-clamp-3 break-words">
-                      {template.content_fr || template.content_en || translate("rulesPrompts:noContent")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => openViewDialog(template)} className="cyber-btn-ghost h-8 px-2">
-                        <FileText className="w-4 h-4 mr-1" />
-                        {translate("rulesPrompts:view")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => openTestDialog(template)} className="cyber-btn-ghost h-8 px-2">
-                        <Play className="w-4 h-4 mr-1" />
-                        {translate("common:test")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => copyToClipboard(template.content_fr || template.content_en || '')} className="cyber-btn-ghost h-8 px-2">
-                        <Copy className="w-4 h-4 mr-1" />
-                        {translate("common:copy")}
-                      </Button>
-                    </div>
-                    <div className="flex gap-1">
-                      {isAdmin && !template.is_default && (
-                        <Button variant="ghost" size="sm" disabled={updating || !template.is_active}
-                          className="cyber-btn-ghost h-8 px-2" onClick={() => changeSystemSetting(template, "default")}>
-                          {translate("rulesPrompts:setDefault")}
-                        </Button>
-                      )}
-                      {!template.is_system && (
-                        <>
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(template)} className="cyber-btn-ghost h-8 w-8">
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(template.id)} className="h-8 w-8 hover:bg-rose-500/20 hover:text-rose-400">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+        </li>)}</ul>}
+      </Panel>
 
       {/* Create/Edit Dialog */}
       <Dialog open={showCreateDialog || showEditDialog} onOpenChange={(open) => { if (!open) { setShowCreateDialog(false); setShowEditDialog(false); } }}>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-              </div>
               <div>
                 <span className="text-base font-semibold">
                   {showEditDialog ? translate("rulesPrompts:editTemplate") : translate("rulesPrompts:newTemplate")}
@@ -391,11 +230,11 @@ export default function PromptManager() {
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:templateName")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:templateName")}</Label>
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={translate("rulesPrompts:eGSecurityReview")} className="cyber-input" />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:templateType")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:templateType")}</Label>
                 <Select value={form.template_type} onValueChange={v => setForm({ ...form, template_type: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
@@ -405,7 +244,7 @@ export default function PromptManager() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:description")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:description")}</Label>
               <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={translate("rulesPrompts:describeThePurposeOfThisTemplate")} className="cyber-input" />
             </div>
             <Tabs defaultValue="fr" className="w-full">
@@ -426,7 +265,7 @@ export default function PromptManager() {
             </Tabs>
             <div className="flex items-center gap-2">
               <Switch checked={form.is_active} onCheckedChange={v => setForm({ ...form, is_active: v })} />
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:enableThisTemplate")}</Label>
+              <Label className="text-sm font-semibold">{translate("rulesPrompts:enableThisTemplate")}</Label>
             </div>
           </div>
           <DialogFooter className="flex-shrink-0 flex justify-end gap-3 px-6 py-4 bg-muted border-t border-border">
@@ -439,11 +278,8 @@ export default function PromptManager() {
       {/* Test Dialog */}
       <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
         <DialogContent className="!w-[min(95vw,1200px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-violet-500/20 rounded border border-violet-500/30">
-                <Sparkles className="w-5 h-5 text-violet-700 dark:text-violet-400" />
-              </div>
               <div>
                 <span className="text-base font-semibold">
                   {translate("rulesPrompts:testPrompt")} {selectedTemplate?.name}
@@ -457,7 +293,7 @@ export default function PromptManager() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground">{translate("common:programmingLanguage")}</Label>
+                  <Label className="text-sm font-semibold">{translate("common:programmingLanguage")}</Label>
                   <Select value={testForm.language} onValueChange={v => {
                     const templateCodes = selectedTemplate ? TEMPLATE_TEST_CODES[selectedTemplate.name] : null;
                     const code = templateCodes?.[v] || TEST_CODE_SAMPLES[v] || TEST_CODE_SAMPLES.python;
@@ -472,7 +308,7 @@ export default function PromptManager() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:promptLanguage")}</Label>
+                  <Label className="text-sm font-semibold">{translate("rulesPrompts:promptLanguage")}</Label>
                   <Select value={testForm.promptLang} onValueChange={(v: 'fr' | 'en') => setTestForm({ ...testForm, promptLang: v })}>
                     <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                     <SelectContent className="cyber-dialog border-border">
@@ -483,7 +319,7 @@ export default function PromptManager() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:testCode")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:testCode")}</Label>
                 <Textarea value={testForm.code} onChange={e => setTestForm({ ...testForm, code: e.target.value })} rows={10} className="cyber-input font-mono text-sm text-slate-800 dark:text-emerald-400" />
               </div>
               <Button onClick={handleTest} disabled={testing} className="w-full cyber-btn-primary h-12">
@@ -492,7 +328,7 @@ export default function PromptManager() {
             </div>
             {/* Right: Results */}
             <div className="space-y-4">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:analysisResults")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:analysisResults")}</Label>
               <div className="border border-border h-[400px] overflow-auto cyber-bg-elevated rounded">
                 {testResult ? (
                   testResult.success ? (
@@ -615,11 +451,8 @@ export default function PromptManager() {
       {/* View Dialog */}
       <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
         <DialogContent className="!w-[min(90vw,800px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <FileText className="w-5 h-5 text-primary" />
-              </div>
               <div>
                 <span className="text-base font-semibold">
                   {viewTemplate?.name}

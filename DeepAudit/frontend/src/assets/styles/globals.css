@@ -162,6 +162,11 @@
     border-bottom: 1px solid hsl(var(--border));
   }
 
+  /* Une icône devant chaque titre n'apprend rien : le titre suffit. */
+  .cyber-card-header { background: hsl(var(--card)); }
+  .cyber-card-header > svg, .cyber-card-header :is(h1, h2, h3, h4) > svg, .section-header > svg { display: none; }
+  .cyber-card-header :is(h1, h2, h3) { font-size: 0.9375rem; line-height: 1.375rem; }
+
   .terminal-content { padding: 1rem; }
 
   .section-header {
@@ -225,7 +230,7 @@
     color: hsl(var(--foreground));
   }
 
-  .cyber-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  :is(.cyber-btn, .cyber-btn-primary, .cyber-btn-success, .cyber-btn-outline):disabled { border-color: hsl(var(--border)); background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); cursor: not-allowed; }
 
   /* Champs */
   .cyber-input {
@@ -282,11 +287,6 @@
     font-weight: 600;
   }
 
-  .severity-critical { background: #7d1420; color: #fff; }
-  .severity-high { background: #c8401f; color: #fff; }
-  .severity-medium { background: #f8b818; color: #2b2410; }
-  .severity-low { background: #d5dee6; color: #27414f; }
-  .severity-info { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
 
   .status-dot { width: 0.5rem; height: 0.5rem; }
   .status-active { background: hsl(152 55% 38%); }
@@ -347,6 +347,22 @@
     border-bottom: 1px solid hsl(var(--border));
     vertical-align: middle;
   }
+
+  /* Le rouge reste à l'action principale et au danger : un lien de ligne est noir. */
+  .row-link {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+  }
+
+  .row-link:hover { text-decoration: underline; text-decoration-color: hsl(var(--primary)); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .cyber-table .sev-col { width: 4.75rem; padding-inline: 0.25rem; text-align: center; }
+  .sev-count { display: inline-block; min-width: 2.25rem; padding: 0.0625rem 0.375rem; font-variant-numeric: tabular-nums; }
+  @media (max-width: 639px) { .cyber-table .sev-col { width: 2.25rem; } .sev-count { min-width: 1.5rem; padding-inline: 0.25rem; } }
 
   .cyber-table tbody tr:last-child td { border-bottom: 0; }
   .cyber-table tbody tr:hover { background: var(--cyber-hover-bg); }
@@ -427,4 +443,18 @@
   .cyber-text-muted { color: hsl(var(--muted-foreground)); }
   .gradient-bg { background: hsl(var(--background)); }
   .border-l-3 { border-left-width: 3px; }
+}
+
+/* Gravité : seule la plus haute est pleine, les autres s'effacent à mesure que le risque baisse. */
+.sev-critical, .severity-critical { background: #7d1420; color: #fff; font-weight: 600; }
+.sev-high, .severity-high { background: #f6d3c9; color: #7f240f; font-weight: 600; }
+.sev-medium, .severity-medium { background: #fdeec2; color: #5e4406; }
+.sev-low, .severity-low { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.severity-info { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
+.dark :is(.sev-high, .severity-high) { background: #5b2417; color: #ffd9cd; }
+.dark :is(.sev-medium, .severity-medium) { background: #4a3a10; color: #fbe3a3; }
+
+@media (max-width: 639px) {
+  .cyber-table :is(th, td) { padding-inline: 0.625rem; }
+  .cyber-table .sev-col { padding-inline: 0.125rem; }
 }

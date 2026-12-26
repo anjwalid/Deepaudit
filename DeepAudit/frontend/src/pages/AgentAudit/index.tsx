@@ -109,7 +109,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
                   {panels.map(({ key, label, icon: Icon, count }) => <TabsTrigger key={key} value={key} aria-label={label}
                     className="min-h-10 gap-1.5 whitespace-normal px-2.5 text-left text-sm">
                     <Icon className="audit-tab-icon size-3.5" />{label}
-                    {count != null && <span className={key === "findings" ? "severity-critical px-1.5 text-xs" : "bg-muted px-1.5 text-xs text-muted-foreground"}>{count}</span>}
+                    {count != null && <span className="bg-muted px-1.5 text-xs text-muted-foreground">{count}</span>}
                   </TabsTrigger>)}
                 </TabsList>
               </div>

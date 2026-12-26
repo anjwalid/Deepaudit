@@ -1,4 +1,5 @@
 export default {
+  "showIssue": "Show details",
   "activeFilterCount": "Active filters ({{count}})",
   "advancedOptions": "Advanced options",
   "agentAudit": "Agent audit - {{name}}",
@@ -170,7 +171,7 @@ export default {
   "nodeJsDependencies": "Node.js dependencies",
   "okStatusFilesIssuesMs": "[OK] Status: {{status}}, files: {{scanned_files}}/{{total_files}}, issues: {{issues_count}} ({{requestDuration}}ms)",
   "otherIssues": "Other issues",
-  "pasteCodeOrUploadAFile": "// Paste code or upload a file…",
+  "pasteCodeOrUploadAFile": "Paste code or upload a file…",
   "patterns": "patterns",
   "pdfFormat": "PDF format",
   "pdfReportExported": "PDF report exported",

@@ -18,7 +18,7 @@ function Metric({ label, icon, children, foot, value }: {
     </div>
     {foot && <p className="text-xs text-muted-foreground">{foot}</p>}
     {value !== undefined && <div role="meter" aria-label={label} aria-valuenow={value ?? undefined} aria-valuetext={value === null ? translate("agent:denominatorUnavailable") : `${value}%`} aria-valuemin={0} aria-valuemax={100} className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-      <div className="h-full rounded-full bg-primary motion-safe:transition-[width]" style={{ width: `${value ?? 0}%` }} />
+      <div className="h-full rounded-full bg-foreground/60 motion-safe:transition-[width]" style={{ width: `${value ?? 0}%` }} />
     </div>}
   </div>;
 }
@@ -49,14 +49,14 @@ export function StatsPanel({ task, findings, onFindings }: { task: AgentTask; fi
       <div role="progressbar" aria-label={translate("agent:taskProgress")} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="relative grid size-11 shrink-0 place-items-center">
         <svg aria-hidden="true" viewBox="0 0 44 44" className="absolute inset-0 size-full -rotate-90 fill-none stroke-[4]">
           <circle cx="22" cy="22" r="18" className="stroke-border" />
-          <circle cx="22" cy="22" r="18" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - progress} strokeLinecap="round" className="stroke-primary motion-safe:transition-[stroke-dashoffset]" />
+          <circle cx="22" cy="22" r="18" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - progress} strokeLinecap="round" className="stroke-foreground/60 motion-safe:transition-[stroke-dashoffset]" />
         </svg>
         <strong className="text-xs tabular-nums">{progress}%</strong>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-1">
           <span className="truncate text-xs font-semibold">{(phases[index] && translate(phases[index][1])) || task.current_phase || translate("common:auditProgress")}</span>
-          {task.security_score != null && <span className="inline-flex shrink-0 items-center gap-1 rounded border border-primary/30 bg-primary/10 px-1.5 text-xs text-primary">
+          {task.security_score != null && <span className="inline-flex shrink-0 items-center gap-1 bg-muted px-1.5 text-xs font-semibold">
             <ShieldCheck className="size-3" />{translate("common:securityScore")} {task.security_score}
           </span>}
         </div>

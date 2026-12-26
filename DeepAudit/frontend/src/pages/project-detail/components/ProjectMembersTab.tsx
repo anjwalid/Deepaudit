@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AxiosError } from "axios";
-import { UserMinus, UserPlus, Users } from "lucide-react";
+import { UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -143,7 +143,7 @@ export function ProjectMembersTab({ project }: { project: Project }) {
 
   return <section className="cyber-card p-0">
     <div className="cyber-card-header justify-between">
-      <h3 className="section-title flex items-center gap-2"><Users className="size-5 text-primary" />{t("projects:members")}</h3>
+      <h3 className="section-title flex items-center gap-2">{t("projects:members")}</h3>
       {canManage && <Button size="sm" className="cyber-btn-primary" disabled={busy} onClick={() => setAdding(true)}>
         <UserPlus />{t("projects:addMember")}
       </Button>}

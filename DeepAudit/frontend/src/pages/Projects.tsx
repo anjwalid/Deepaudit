@@ -19,29 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import {
-  Plus,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  GitBranch,
-  Calendar,
-  Users,
-  Code,
-  Shield,
-  Activity,
-  Upload,
-  FileText,
-  AlertCircle,
-  Trash2,
-  Edit,
-  CheckCircle,
-  Terminal,
-  Github,
-  Folder,
-  ArrowUpRight,
-  Key
-} from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, GitBranch, Upload, FileText, AlertCircle, Trash2, Edit, CheckCircle, Terminal, Github, Folder, Key } from "lucide-react";
 import { api } from "@/shared/config/database";
 import { validateZipFile } from "@/features/projects/services";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -49,6 +27,7 @@ import { getProjectCapabilities, getProjectRole, projectRoleLabels } from "@/sha
 import type { Project, ProjectScope, CreateProjectForm } from "@/shared/types";
 import { uploadZipFile, getZipFileInfo, type ZipFileMeta } from "@/shared/utils/zipStorage";
 import { defaultRepositoryPlatform, isRepositoryProject, isZipProject, getSourceTypeBadge, repositoryUrlPlaceholder, withRepositoryUrl } from "@/shared/utils/projectUtils";
+import { EmptyRow, Facts, Panel } from "@/components/layout/Panel";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import CreateTaskDialog from "@/components/audit/CreateTaskDialog";
@@ -448,7 +427,7 @@ export default function Projects() {
   };
 
   return (
-    <div className="space-y-4 p-3 md:p-4">
+    <div className="flex flex-col gap-4 p-3 md:p-4">
 
       {/* 创建项目对话框 */}
       <Dialog open={showCreateDialog} onOpenChange={handleCreateDialogOpenChange}>
@@ -494,7 +473,7 @@ export default function Projects() {
               <TabsContent value="repository" className="data-[state=active]:flex flex-col gap-5">
                 <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <Label htmlFor="name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                    <Label htmlFor="name" className="text-sm font-semibold">{translate("projects:projectName")}</Label>
                     <Input
                       id="name"
                       value={createForm.name}
@@ -504,7 +483,7 @@ export default function Projects() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="repository_type" className="font-semibold text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
+                    <Label htmlFor="repository_type" className="text-sm font-semibold">{translate("common:repositoryPlatform")}</Label>
                     <Select
                       value={createPlatform}
                       onValueChange={(value: any) => setCreateForm({ ...createForm, repository_type: value })}
@@ -524,7 +503,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
+                  <Label htmlFor="description" className="text-sm font-semibold">{translate("common:description")}</Label>
                   <Textarea
                     id="description"
                     value={createForm.description}
@@ -537,7 +516,7 @@ export default function Projects() {
 
                 <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <Label htmlFor="repository_url" className="font-semibold text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
+                    <Label htmlFor="repository_url" className="text-sm font-semibold">{translate("projects:repositoryUrl")}</Label>
                     <Input
                       id="repository_url"
                       value={createForm.repository_url}
@@ -550,7 +529,7 @@ export default function Projects() {
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="default_branch" className="font-mono font-semibold text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
+                    <Label htmlFor="default_branch" className="text-sm font-semibold">{translate("common:defaultBranch")}</Label>
                     <Input
                       id="default_branch"
                       value={createForm.default_branch}
@@ -562,7 +541,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
+                  <Label className="text-sm font-semibold">{translate("projects:technologyStack")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {supportedLanguages.map((lang) => (
                       <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
@@ -596,7 +575,7 @@ export default function Projects() {
 
               <TabsContent value="upload" className="data-[state=active]:flex flex-col gap-5">
                 <div className="space-y-1.5">
-                  <Label htmlFor="upload-name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                  <Label htmlFor="upload-name" className="text-sm font-semibold">{translate("projects:projectName")}</Label>
                   <Input
                     id="upload-name"
                     value={createForm.name}
@@ -607,7 +586,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="upload-description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
+                  <Label htmlFor="upload-description" className="text-sm font-semibold">{translate("common:description")}</Label>
                   <Textarea
                     id="upload-description"
                     value={createForm.description}
@@ -619,7 +598,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
+                  <Label className="text-sm font-semibold">{translate("projects:technologyStack")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {supportedLanguages.map((lang) => (
                       <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
@@ -651,7 +630,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-4">
-                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:sourceCode")}</Label>
+                  <Label className="text-sm font-semibold">{translate("projects:sourceCode")}</Label>
 
                   {!selectedFile ? (
                     <div
@@ -751,242 +730,72 @@ export default function Projects() {
         </DialogContent>
       </Dialog>
 
-      {/* Stats Section */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate(hasFilters ? "projects:matchingProjects" : "projects:totalProjects")}</p>
-              <p className="stat-value">{ready ? total : "—"}</p>
-            </div>
-            <div className="stat-icon text-primary">
-              <Code className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("common:activeProjects")}</p>
-              <p className="stat-value">{ready ? total : "—"}</p>
-            </div>
-            <div className="stat-icon text-emerald-700 dark:text-emerald-400">
-              <Activity className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("projects:repositoriesOnPage")}</p>
-              <p className="stat-value">{ready ? projects.filter(isRepositoryProject).length : "—"}</p>
-            </div>
-            <div className="stat-icon text-sky-700 dark:text-sky-400">
-              <GitBranch className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("projects:zipUploadsOnPage")}</p>
-              <p className="stat-value">{ready ? projects.filter(isZipProject).length : "—"}</p>
-            </div>
-            <div className="stat-icon text-amber-700 dark:text-amber-400">
-              <Upload className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search and Filter */}
-      <div className="cyber-card p-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center relative z-10">
-        {isAdmin && (
-          <div className="flex gap-1 rounded-lg border border-border bg-muted p-1">
-            {(["all", "mine"] as const).map(value => (
-              <Button key={value} size="sm" variant="ghost" aria-pressed={scope === value}
-                className="h-8 flex-1 rounded px-3 text-xs motion-reduce:transition-none aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                onClick={() => { setScope(value); setPage(1); }}>
-                {translate(value === "all" ? "projects:allProjects" : "projects:myProjects")}
-              </Button>
-            ))}
-          </div>
-        )}
-        <div className="min-w-48 flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4 z-10" />
-          <Input
-            aria-label={translate("common:searchProjects")}
-            placeholder={translate("common:searchProjects")}
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setPage(1);
-            }}
-            className="cyber-input !pl-10"
-          />
-        </div>
-        <Select value={sourceType} onValueChange={value => {
-          setSourceType(value);
-          setPage(1);
-        }}>
-          <SelectTrigger aria-label={translate("projects:projectSource")} className="cyber-input sm:w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="cyber-dialog border-border">
+      <Panel tools={<>
+        <Facts className="mr-auto" items={[{ label: translate(hasFilters ? "projects:matchingProjects" : "projects:totalProjects"), value: ready ? total : "—" }]} />
+        {isAdmin && <div className="flex">
+          {(["all", "mine"] as const).map(value => <Button key={value} variant="outline" aria-pressed={scope === value}
+            className="-ml-px font-normal aria-pressed:z-10 aria-pressed:border-foreground aria-pressed:font-semibold"
+            onClick={() => { setScope(value); setPage(1); }}>{translate(value === "all" ? "projects:allProjects" : "projects:myProjects")}</Button>)}
+        </div>}
+        <Input className="w-full sm:w-60" aria-label={translate("common:searchProjects")} placeholder={translate("common:searchProjects")}
+          value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }} />
+        <Select value={sourceType} onValueChange={value => { setSourceType(value); setPage(1); }}>
+          <SelectTrigger aria-label={translate("projects:projectSource")} className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
             <SelectItem value="all">{translate("projects:allSources")}</SelectItem>
             <SelectItem value="repository">{translate("common:remoteRepository")}</SelectItem>
             <SelectItem value="zip">{translate("common:zipUpload")}</SelectItem>
           </SelectContent>
         </Select>
-        <Button className="cyber-btn-primary h-10" onClick={() => handleCreateDialogOpenChange(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          {translate("projects:newProject")}
-        </Button>
-      </div>
-
-      {/* Project List */}
-      <div aria-busy={listStatus === "loading"} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 relative z-10">
-        {listStatus === "loading" ? (
-          <div role="status" className="col-span-full py-16 text-center space-y-4">
-            <div className="loading-spinner mx-auto" />
-            <p className="text-muted-foreground text-sm">{translate("projects:loadingProjectData")}</p>
-          </div>
-        ) : listStatus === "error" ? (
-          <div className="col-span-full cyber-card p-8 text-center space-y-4">
+        <Button onClick={() => handleCreateDialogOpenChange(true)}>{translate("projects:newProject")}</Button>
+      </>}>
+        <div aria-busy={listStatus === "loading"}>
+          {listStatus === "loading" ? <p role="status" className="px-4 py-10 text-center text-sm text-muted-foreground">{translate("projects:loadingProjectData")}</p>
+          : listStatus === "error" ? <div className="space-y-4 px-4 py-10 text-center text-sm">
             <p role="alert">{translate("common:couldNotLoadProjects")}</p>
-            <Button variant="outline" className="cyber-btn-outline" onClick={refreshProjects}>{translate("common:retry")}</Button>
+            <Button variant="outline" onClick={refreshProjects}>{translate("common:retry")}</Button>
           </div>
-        ) : projects.length > 0 ? (
-          projects.map((project) => {
-            const caps = getProjectCapabilities(project, user);
-            const role = getProjectRole(project, user);
-            return <div key={project.id} className="cyber-card flex flex-col h-full group">
-              {/* Card Header */}
-              <div className="p-4 border-b border-border bg-muted/50 flex justify-between items-start">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 border border-border bg-muted rounded flex items-center justify-center text-muted-foreground">
-                    {getRepositoryIcon(project.repository_type)}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors">
-                      <Link to={`/projects/${project.id}`}>
-                        {project.name}
-                      </Link>
-                    </h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <Badge className={`cyber-badge ${project.is_active ? 'cyber-badge-success' : 'cyber-badge-muted'}`}>
-                        {project.is_active ? translate("common:activeStatus") : translate("common:pausedStatus")}
-                      </Badge>
-                      <Badge className={`cyber-badge ${isRepositoryProject(project) ? 'cyber-badge-info' : 'cyber-badge-warning'}`}>
-                        {getSourceTypeBadge(project.source_type)}
-                      </Badge>
-                      {role && <Badge className="cyber-badge-primary px-2 py-1 text-xs">{translate(projectRoleLabels[role])}</Badge>}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-4 flex-1 space-y-3">
-                {project.description && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 border-l-2 border-border pl-2">
-                    {project.description}
-                  </p>
-                )}
-
-                <div className="space-y-2">
-                  {project.repository_url && (
-                    <div className="flex items-center text-xs text-muted-foreground bg-muted p-2 border border-border rounded">
-                      <GitBranch className="w-3 h-3 mr-2 flex-shrink-0 text-muted-foreground" />
-                      <a
-                        href={project.repository_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-primary transition-colors truncate"
-                      >
-                        {project.repository_url.replace('https://', '')}
-                      </a>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-center text-xs text-muted-foreground">
-                    <span className="flex items-center"><Calendar className="w-3 h-3 mr-1" /> {formatDate(project.created_at)}</span>
-                    {project.owner_id !== user?.id && (
-                      <span className="ml-3 flex min-w-0 items-center gap-1" title={translate("projects:owner")}>
-                        <Users className="size-3 shrink-0" />
-                        <span className="truncate">{project.owner?.full_name || project.owner?.email || project.owner_id}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {project.programming_languages && (
-                  <div className="flex flex-wrap gap-1">
-                    {JSON.parse(project.programming_languages).slice(0, 4).map((lang: string) => (
-                      <span key={lang} className="text-xs border border-border bg-muted px-1.5 py-0.5 text-muted-foreground">
-                        {lang}
-                      </span>
-                    ))}
-                    {JSON.parse(project.programming_languages).length > 4 && (
-                      <span className="text-xs font-semibold border border-border px-1.5 py-0.5 bg-muted text-muted-foreground rounded">
-                        +{JSON.parse(project.programming_languages).length - 4}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Card Footer */}
-              <div className="flex flex-wrap gap-2 border-t border-border bg-muted/50 p-4">
-                <Button asChild variant="outline" className="w-full cyber-btn-outline h-8 text-xs">
-                  <Link to={`/projects/${project.id}`}>
-                    <Code className="w-3 h-3 mr-2" />
-                    {translate("common:viewDetails")}
-                    <ArrowUpRight className="w-3 h-3 ml-auto" />
-                  </Link>
-                </Button>
-                {caps.can_scan && (
-                  <Button size="sm" className="cyber-btn-primary h-8 flex-1 text-xs" onClick={() => handleCreateTask(project.id)}>
-                    <Shield className="w-3 h-3 mr-2" />
-                    {translate("projects:audit")}
-                  </Button>
-                )}
-                {caps.can_edit && (
-                  <Button size="sm" variant="outline" aria-label={translate("projects:editProjectSettings")} className="cyber-btn-ghost h-8 w-12 px-0" onClick={() => handleEditClick(project)}>
-                    <Edit className="w-3 h-3" />
-                  </Button>
-                )}
-                {caps.can_delete && (
-                  <Button size="sm" variant="outline" aria-label={translate("projects:moveProjectToRecycleBin", { name: project.name })} className="cyber-btn-ghost h-8 w-12 px-0 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-500/30" onClick={() => handleDeleteClick(project)}>
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                )}
-              </div>
-            </div>;
-          })
-        ) : (
-          <div className="col-span-full">
-            <div className="cyber-card p-16 text-center border-dashed">
-              <Code className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-foreground mb-2">
-                {hasFilters ? translate("projects:noMatches") : translate("projects:noProjectsYet")}
-              </h3>
-              <p className="text-muted-foreground mb-6">
-                {hasFilters ? translate("audit:tryChangingYourSearchOrFilters") : translate("projects:initializeYourFirstProjectToGetStarted")}
-              </p>
-              {!hasFilters && (
-                <Button onClick={() => handleCreateDialogOpenChange(true)} className="cyber-btn-primary">
-                  <Plus className="w-4 h-4 mr-2" />
-                  {translate("projects:initializeProject")}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+          : projects.length === 0 ? <EmptyRow title={translate(hasFilters ? "projects:noMatches" : "projects:noProjectsYet")}
+            hint={translate(hasFilters ? "audit:tryChangingYourSearchOrFilters" : "projects:initializeYourFirstProjectToGetStarted")} />
+          : <div className="overflow-x-auto"><table className="cyber-table">
+            <thead><tr>
+              <th scope="col">{translate("common:project")}</th>
+              <th scope="col" className="max-lg:hidden">{translate("common:source")}</th>
+              <th scope="col" className="max-xl:hidden">{translate("common:programmingLanguage")}</th>
+              <th scope="col" className="max-md:hidden">{translate("projects:memberRole")}</th>
+              <th scope="col" className="!text-right max-lg:hidden">{translate("common:created")}</th>
+              <th scope="col"><span className="sr-only">{translate("auth:actions")}</span></th>
+            </tr></thead>
+            <tbody>{projects.map(project => {
+              const caps = getProjectCapabilities(project, user);
+              const role = getProjectRole(project, user);
+              const languages: string[] = project.programming_languages ? JSON.parse(project.programming_languages) : [];
+              return <tr key={project.id}>
+                <td className="min-w-40 max-w-96">
+                  <Link to={`/projects/${project.id}`} className="row-link">{project.name}</Link>
+                  {project.description && <span className="line-clamp-1 text-muted-foreground">{project.description}</span>}
+                  {!project.is_active && <span className="cyber-badge-muted">{translate("common:pausedStatus")}</span>}
+                </td>
+                <td className="max-w-72 text-muted-foreground max-lg:hidden">
+                  {project.repository_url ? <a href={project.repository_url} target="_blank" rel="noopener noreferrer" className="block truncate hover:text-foreground hover:underline">{project.repository_url.replace("https://", "")}</a>
+                    : isZipProject(project) ? translate("common:zipUpload") : translate("common:remoteRepository")}
+                </td>
+                <td className="text-muted-foreground max-xl:hidden">{languages.slice(0, 3).join(", ") || "—"}{languages.length > 3 && ` +${languages.length - 3}`}</td>
+                <td className="max-md:hidden">
+                  {role ? <span>{translate(projectRoleLabels[role])}</span> : "—"}
+                  {project.owner_id !== user?.id && <span className="block text-xs text-muted-foreground" title={translate("projects:owner")}>{project.owner?.full_name || project.owner?.email || project.owner_id}</span>}
+                </td>
+                <td className="whitespace-nowrap text-right tabular-nums text-muted-foreground max-lg:hidden">{formatDate(project.created_at)}</td>
+                <td><div className="flex items-center justify-end gap-1">
+                  {caps.can_scan && <Button size="sm" variant="outline" onClick={() => handleCreateTask(project.id)}>{translate("projects:audit")}</Button>}
+                  {caps.can_edit && <Button size="icon" variant="ghost" className="size-8" aria-label={translate("projects:editProjectSettings")} title={translate("projects:editProjectSettings")} onClick={() => handleEditClick(project)}><Edit /></Button>}
+                  {caps.can_delete && <Button size="icon" variant="ghost" className="size-8 hover:text-destructive" aria-label={translate("projects:moveProjectToRecycleBin", { name: project.name })} title={translate("projects:moveProjectToRecycleBin", { name: project.name })} onClick={() => handleDeleteClick(project)}><Trash2 /></Button>}
+                </div></td>
+              </tr>;
+            })}</tbody>
+          </table></div>}
+        </div>
+      </Panel>
 
       {totalPages > 1 && (
         <nav aria-label={translate("common:uiPagination")} className="relative z-10 flex flex-wrap items-center justify-center gap-3">
@@ -1039,7 +848,7 @@ export default function Projects() {
             <div className="space-y-4">
               <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2">{translate("common:profileDetails")}</h3>
               <div>
-                <Label htmlFor="edit-name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                <Label htmlFor="edit-name" className="text-sm font-semibold">{translate("projects:projectName")}</Label>
                 <Input
                   id="edit-name"
                   value={editForm.name}
@@ -1048,7 +857,7 @@ export default function Projects() {
                 />
               </div>
               <div>
-                <Label htmlFor="edit-description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
+                <Label htmlFor="edit-description" className="text-sm font-semibold">{translate("common:description")}</Label>
                 <Textarea
                   id="edit-description"
                   value={editForm.description}
@@ -1068,7 +877,7 @@ export default function Projects() {
                 </h3>
 
                 <div>
-                  <Label htmlFor="edit-repo-url" className="font-semibold text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
+                  <Label htmlFor="edit-repo-url" className="text-sm font-semibold">{translate("projects:repositoryUrl")}</Label>
                   <Input
                     id="edit-repo-url"
                     value={editForm.repository_url}
@@ -1083,7 +892,7 @@ export default function Projects() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="edit-repo-type" className="font-semibold text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
+                    <Label htmlFor="edit-repo-type" className="text-sm font-semibold">{translate("common:repositoryPlatform")}</Label>
                     <Select
                       value={editForm.repository_type}
                       onValueChange={(value: any) => setEditForm({ ...editForm, repository_type: value })}
@@ -1102,7 +911,7 @@ export default function Projects() {
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-default-branch" className="font-mono font-semibold text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
+                    <Label htmlFor="edit-default-branch" className="text-sm font-semibold">{translate("common:defaultBranch")}</Label>
                     <Input
                       id="edit-default-branch"
                       value={editForm.default_branch}
@@ -1167,7 +976,7 @@ export default function Projects() {
 
                 {/* 上传新文件 */}
                 <div className="space-y-2">
-                  <Label className="font-semibold text-xs text-muted-foreground">
+                  <Label className="text-sm font-semibold">
                     {editZipInfo?.has_file ? translate("projects:updateZip") : translate("projects:uploadZip")}
                   </Label>
                   <input

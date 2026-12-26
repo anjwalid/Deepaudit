@@ -1,40 +1,18 @@
-/**
- * Audit Rules Management Page
- * Cyberpunk Terminal Aesthetic
- */
-
+import { severityClass } from "@/components/audit/severity";
+import { EmptyRow, Facts, Panel } from "@/components/layout/Panel";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/shared/context/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-import {
-  Plus,
-  Trash2,
-  Edit,
-  Download,
-  Upload,
-  Shield,
-  Bug,
-  Zap,
-  Code,
-  Settings,
-  ChevronDown,
-  ChevronRight,
-  ExternalLink,
-  Activity,
-  CheckCircle,
-  Terminal,
-} from 'lucide-react';
+import { Trash2, Edit, Download, Shield, Bug, Zap, Code, Settings, ChevronRight } from "lucide-react";
 import {
   getRuleSets,
   createRuleSet,
@@ -252,211 +230,89 @@ export default function AuditRules() {
   return (
     <div className="space-y-4 p-3 md:p-4">
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:totalRuleSets")}</p>
-              <p className="stat-value">{ruleSets.length}</p>
-            </div>
-            <div className="stat-icon text-primary">
-              <Shield className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:systemRuleSets")}</p>
-              <p className="stat-value">{ruleSets.filter(r => r.is_system).length}</p>
-            </div>
-            <div className="stat-icon text-sky-400">
-              <Settings className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:totalRules")}</p>
-              <p className="stat-value">{ruleSets.reduce((acc, r) => acc + r.rules_count, 0)}</p>
-            </div>
-            <div className="stat-icon text-emerald-400">
-              <CheckCircle className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("rulesPrompts:enabledRules")}</p>
-              <p className="stat-value">{ruleSets.reduce((acc, r) => acc + r.enabled_rules_count, 0)}</p>
-            </div>
-            <div className="stat-icon text-amber-400">
-              <Activity className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Action Bar */}
-      <div className="cyber-card p-0 relative z-10">
-        <div className="cyber-card-header">
-          <h3 className="text-lg font-semibold text-foreground">{translate("rulesPrompts:auditRuleManagement")}</h3>
-          <div className="ml-auto flex gap-2">
-            <Button variant="outline" onClick={() => setShowImportDialog(true)} className="cyber-btn-outline h-9">
-              <Upload className="w-4 h-4 mr-2" />
-              {translate("rulesPrompts:importRuleSet")}
-            </Button>
-            <Button onClick={() => setShowCreateDialog(true)} className="cyber-btn-primary h-9">
-              <Plus className="w-4 h-4 mr-2" />
-              {translate("rulesPrompts:newRuleSet")}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Rule Sets List */}
-      <div className="space-y-4 relative z-10">
-        {ruleSets.length === 0 ? (
-          <div className="cyber-card p-16">
-            <div className="empty-state">
-              <Shield className="empty-state-icon" />
-              <p className="empty-state-title">{translate("rulesPrompts:noRuleSetsYet")}</p>
-              <p className="empty-state-description">{translate("rulesPrompts:selectNewRuleSetToDefineCustomAuditRules")}</p>
-              <Button className="cyber-btn-primary h-12 px-8 mt-6" onClick={() => setShowCreateDialog(true)}>
-                <Plus className="w-5 h-5 mr-2" />
-                {translate("rulesPrompts:createRuleSet")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          ruleSets.map(ruleSet => (
-            <div key={ruleSet.id} className={`cyber-card p-0 ${!ruleSet.is_active ? 'opacity-60' : ''}`}>
-              {/* Rule Set Header */}
-              <div className="p-6 border-b border-border">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4 cursor-pointer" onClick={() => toggleExpand(ruleSet.id)}>
-                    <div className="w-10 h-10 bg-muted border border-border flex items-center justify-center rounded">
-                      {expandedSets.has(ruleSet.id) ? <ChevronDown className="w-5 h-5 text-muted-foreground" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg text-foreground flex items-center gap-2">
-                        {ruleSet.name}
-                        {ruleSet.is_system && <Badge className="cyber-badge-info">{translate("common:system")}</Badge>}
-                        {ruleSet.is_default && <Badge className="cyber-badge-success">{translate("rulesPrompts:default")}</Badge>}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">{ruleSet.description}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Badge className="cyber-badge-muted">{LANGUAGES.find(l => l.value === ruleSet.language)?.label}</Badge>
-                    <Badge className="cyber-badge-muted">{RULE_TYPES.find(t => t.value === ruleSet.rule_type)?.label}</Badge>
-                    <span className="text-sm text-muted-foreground px-3 py-1 bg-muted border border-border rounded">
-                      {ruleSet.enabled_rules_count}/{ruleSet.rules_count} {translate("rulesPrompts:enable")}
-                    </span>
-                    <Button variant="ghost" size="icon" onClick={() => handleExport(ruleSet)} className="cyber-btn-ghost h-9 w-9">
-                      <Download className="w-4 h-4" />
-                    </Button>
-                    {!ruleSet.is_system && (
-                      <>
-                        <Button variant="ghost" size="icon" onClick={() => openEditRuleSetDialog(ruleSet)} className="cyber-btn-ghost h-9 w-9">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteRuleSet(ruleSet.id)} className="h-9 w-9 hover:bg-rose-500/20 hover:text-rose-400">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
+      <Panel tools={<>
+        <Facts className="mr-auto" items={[
+          { label: translate("rulesPrompts:totalRuleSets"), value: ruleSets.length },
+          { label: translate("rulesPrompts:activeRules"), value: `${ruleSets.reduce((sum, set) => sum + set.enabled_rules_count, 0)}/${ruleSets.reduce((sum, set) => sum + set.rules_count, 0)}` },
+        ]} />
+        <Button variant="outline" onClick={() => setShowImportDialog(true)}>{translate("rulesPrompts:importRuleSet")}</Button>
+        <Button onClick={() => setShowCreateDialog(true)}>{translate("rulesPrompts:newRuleSet")}</Button>
+      </>}>
+        {!ruleSets.length && <EmptyRow title={translate("rulesPrompts:noRuleSetsYet")} hint={translate("rulesPrompts:selectNewRuleSetToDefineCustomAuditRules")} />}
+        {ruleSets.map(ruleSet => {
+          const open = expandedSets.has(ruleSet.id);
+          return <section key={ruleSet.id} className={`border-b border-border last:border-b-0 ${ruleSet.is_active ? "" : "opacity-60"}`}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pr-3 hover:bg-muted/60">
+              <button type="button" aria-expanded={open} onClick={() => toggleExpand(ruleSet.id)} className="flex min-w-0 flex-[1_1_16rem] items-start gap-2.5 px-3 py-3 text-left">
+                <ChevronRight aria-hidden="true" className={`mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform ${open ? "rotate-90" : ""}`} />
+                <span className="min-w-0"><strong className="font-semibold">{ruleSet.name}</strong>
+                  <span className="block text-sm text-muted-foreground">{ruleSet.description}</span></span>
+              </button>
+              <p className="text-sm text-muted-foreground max-sm:pl-9">{[
+                ruleSet.is_system && translate("common:system"), ruleSet.is_default && translate("rulesPrompts:default"),
+                RULE_TYPES.find(type => type.value === ruleSet.rule_type)?.label, LANGUAGES.find(item => item.value === ruleSet.language)?.label,
+              ].filter(Boolean).join(", ")}</p>
+              <span className="w-16 text-right font-semibold tabular-nums" title={translate("rulesPrompts:activeRules")}>{ruleSet.enabled_rules_count}/{ruleSet.rules_count}</span>
+              <div className="flex">
+                <Button variant="ghost" size="icon" className="size-8" aria-label={translate("common:exportAs", { name: ruleSet.name })} title={translate("common:exportAs", { name: ruleSet.name })} onClick={() => handleExport(ruleSet)}><Download /></Button>
+                {!ruleSet.is_system && <>
+                  <Button variant="ghost" size="icon" className="size-8" aria-label={translate("rulesPrompts:editRuleSet")} title={translate("rulesPrompts:editRuleSet")} onClick={() => openEditRuleSetDialog(ruleSet)}><Edit /></Button>
+                  <Button variant="ghost" size="icon" className="size-8 hover:text-destructive" aria-label={`${translate("common:delete")} ${ruleSet.name}`} title={translate("common:delete")} onClick={() => handleDeleteRuleSet(ruleSet.id)}><Trash2 /></Button>
+                </>}
               </div>
-
-              {/* Rules List */}
-              {expandedSets.has(ruleSet.id) && (
-                <div className="p-6">
-                  {!ruleSet.is_system && (
-                    <Button variant="outline" size="sm" onClick={() => openAddRuleDialog(ruleSet)} className="mb-4 cyber-btn-outline h-8">
-                      <Plus className="w-4 h-4 mr-2" />
-                      {translate("rulesPrompts:addRule")}
-                    </Button>
-                  )}
-                  <ScrollArea className="h-[400px]">
-                    <div className="space-y-3">
-                      {ruleSet.rules.map(rule => {
-                        const categoryInfo = getCategoryInfo(rule.category);
-                        const severityInfo = getSeverityInfo(rule.severity);
-                        const CategoryIcon = categoryInfo.icon;
-                        return (
-                          <div key={rule.id} className={`cyber-card p-4 hover:border-border transition-all ${!rule.enabled ? 'opacity-50' : ''}`}>
-                            <div className="flex items-start justify-between">
-                              <div className="flex items-start gap-4">
-                                <div className={`w-10 h-10 ${categoryInfo.bg} border border-border flex items-center justify-center rounded`}>
-                                  <CategoryIcon className={`w-5 h-5 ${categoryInfo.color}`} />
-                                </div>
-                                <div>
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <span className="text-xs bg-muted text-primary px-2 py-0.5 rounded">{rule.rule_code}</span>
-                                    <span className="font-semibold text-foreground">{rule.name}</span>
-                                    <Badge className={severityInfo.color}>{severityInfo.label}</Badge>
-                                  </div>
-                                  {rule.description && <p className="text-sm text-muted-foreground mb-2">{rule.description}</p>}
-                                  {rule.reference_url && (
-                                    <a href={rule.reference_url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline flex items-center gap-1">
-                                      {translate("rulesPrompts:references")} <ExternalLink className="w-3 h-3" />
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Switch aria-label={rule.name} disabled={ruleSet.is_system && !isAdmin} checked={rule.enabled} onCheckedChange={() => handleToggleRule(ruleSet.id, rule.id)} />
-                                {!ruleSet.is_system && (
-                                  <>
-                                    <Button variant="ghost" size="icon" onClick={() => openEditRuleDialog(ruleSet, rule)} className="cyber-btn-ghost h-8 w-8"><Edit className="w-4 h-4" /></Button>
-                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRule(ruleSet.id, rule.id)} className="h-8 w-8 hover:bg-rose-500/20 hover:text-rose-400"><Trash2 className="w-4 h-4" /></Button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </ScrollArea>
-                </div>
-              )}
             </div>
-          ))
-        )}
-      </div>
+            {open && <div className="border-t border-border bg-background/60">
+              {!ruleSet.is_system && <div className="px-4 pt-3"><Button variant="outline" size="sm" onClick={() => openAddRuleDialog(ruleSet)}>{translate("rulesPrompts:addRule")}</Button></div>}
+              <div className="overflow-x-auto"><table className="cyber-table">
+                <thead><tr>
+                  <th scope="col" className="max-md:hidden">Code</th><th scope="col">{translate("rulesPrompts:rule")}</th>
+                  <th scope="col">{translate("agent:severity")}</th><th scope="col" className="max-md:hidden">{translate("rulesPrompts:category")}</th>
+                  <th scope="col" className="!text-right">{translate("common:activeStatus")}</th>
+                </tr></thead>
+                <tbody>{ruleSet.rules.map(rule => {
+                  const severity = getSeverityInfo(rule.severity);
+                  return <tr key={rule.id}>
+                    <td className="whitespace-nowrap font-mono text-xs text-muted-foreground max-md:hidden">{rule.rule_code}</td>
+                    <td className={`min-w-44 ${rule.enabled ? "" : "text-muted-foreground"}`}><strong className="font-semibold">{rule.name}</strong>
+                      {rule.description && <span className="block text-muted-foreground">{rule.description}</span>}
+                      {rule.reference_url && <a href={rule.reference_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{translate("rulesPrompts:references")}</a>}</td>
+                    <td><span className={`sev-count ${severityClass(rule.severity)}`}>{severity.label}</span></td>
+                    <td className="text-muted-foreground max-md:hidden">{getCategoryInfo(rule.category).label}</td>
+                    <td><div className="flex items-center justify-end gap-1">
+                      {!ruleSet.is_system && <>
+                        <Button variant="ghost" size="icon" className="size-8" aria-label={`${translate("rulesPrompts:editRule")} ${rule.name}`} onClick={() => openEditRuleDialog(ruleSet, rule)}><Edit /></Button>
+                        <Button variant="ghost" size="icon" className="size-8 hover:text-destructive" aria-label={`${translate("common:delete")} ${rule.name}`} onClick={() => handleDeleteRule(ruleSet.id, rule.id)}><Trash2 /></Button>
+                      </>}
+                      <Switch aria-label={rule.name} disabled={ruleSet.is_system && !isAdmin} checked={rule.enabled} onCheckedChange={() => handleToggleRule(ruleSet.id, rule.id)} />
+                    </div></td>
+                  </tr>;
+                })}</tbody>
+              </table></div>
+            </div>}
+          </section>;
+        })}
+      </Panel>
 
       {/* Create Rule Set Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="!w-[min(90vw,500px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-              </div>
               <span className="text-base font-semibold">{translate("rulesPrompts:newRuleSet")}</span>
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:name")}</Label>
+              <Label className="text-sm font-semibold">{translate("rulesPrompts:name")}</Label>
               <Input value={ruleSetForm.name} onChange={e => setRuleSetForm({ ...ruleSetForm, name: e.target.value })} placeholder={translate("rulesPrompts:ruleSetName")} className="cyber-input" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:description")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:description")}</Label>
               <Textarea value={ruleSetForm.description} onChange={e => setRuleSetForm({ ...ruleSetForm, description: e.target.value })} placeholder={translate("rulesPrompts:ruleSetDescription")} className="cyber-input" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:languages")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:languages")}</Label>
                 <Select value={ruleSetForm.language} onValueChange={v => setRuleSetForm({ ...ruleSetForm, language: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
@@ -465,7 +321,7 @@ export default function AuditRules() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:ruleType")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:ruleType")}</Label>
                 <Select value={ruleSetForm.rule_type} onValueChange={v => setRuleSetForm({ ...ruleSetForm, rule_type: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
@@ -485,33 +341,30 @@ export default function AuditRules() {
       {/* Edit Rule Set Dialog */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="!w-[min(90vw,500px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <Edit className="w-5 h-5 text-primary" />
-              </div>
               <span className="text-base font-semibold">{translate("rulesPrompts:editRuleSet")}</span>
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:nameLabel")}</Label>
+              <Label className="text-sm font-semibold">{translate("rulesPrompts:nameLabel")}</Label>
               <Input value={ruleSetForm.name} onChange={e => setRuleSetForm({ ...ruleSetForm, name: e.target.value })} className="cyber-input" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:description")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:description")}</Label>
               <Textarea value={ruleSetForm.description} onChange={e => setRuleSetForm({ ...ruleSetForm, description: e.target.value })} className="cyber-input" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:languages")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:languages")}</Label>
                 <Select value={ruleSetForm.language} onValueChange={v => setRuleSetForm({ ...ruleSetForm, language: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">{LANGUAGES.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:ruleType")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:ruleType")}</Label>
                 <Select value={ruleSetForm.rule_type} onValueChange={v => setRuleSetForm({ ...ruleSetForm, rule_type: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">{RULE_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
@@ -529,39 +382,36 @@ export default function AuditRules() {
       {/* Rule Edit Dialog */}
       <Dialog open={showRuleDialog} onOpenChange={setShowRuleDialog}>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <Code className="w-5 h-5 text-primary" />
-              </div>
               <span className="text-base font-semibold">{selectedRule ? translate("rulesPrompts:editRule") : translate("rulesPrompts:addRule")}</span>
             </DialogTitle>
           </DialogHeader>
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:ruleId")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:ruleId")}</Label>
                 <Input value={ruleForm.rule_code} onChange={e => setRuleForm({ ...ruleForm, rule_code: e.target.value })} placeholder={translate("rulesPrompts:eGSec001")} className="cyber-input" />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:ruleName")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:ruleName")}</Label>
                 <Input value={ruleForm.name} onChange={e => setRuleForm({ ...ruleForm, name: e.target.value })} placeholder={translate("rulesPrompts:ruleNameLabel")} className="cyber-input" />
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:description")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:description")}</Label>
               <Textarea value={ruleForm.description} onChange={e => setRuleForm({ ...ruleForm, description: e.target.value })} placeholder={translate("rulesPrompts:ruleDescription")} className="cyber-input" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:category")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:category")}</Label>
                 <Select value={ruleForm.category} onValueChange={v => setRuleForm({ ...ruleForm, category: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">{CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:severity")}</Label>
+                <Label className="text-sm font-semibold">{translate("rulesPrompts:severity")}</Label>
                 <Select value={ruleForm.severity} onValueChange={v => setRuleForm({ ...ruleForm, severity: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">{SEVERITIES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
@@ -569,15 +419,15 @@ export default function AuditRules() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:customDetectionPrompt")}</Label>
+              <Label className="text-sm font-semibold">{translate("rulesPrompts:customDetectionPrompt")}</Label>
               <Textarea value={ruleForm.custom_prompt} onChange={e => setRuleForm({ ...ruleForm, custom_prompt: e.target.value })} placeholder={translate("rulesPrompts:aCustomPromptToGuideLlmDetection")} rows={3} className="cyber-input" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:remediation")}</Label>
+              <Label className="text-sm font-semibold">{translate("common:remediation")}</Label>
               <Textarea value={ruleForm.fix_suggestion} onChange={e => setRuleForm({ ...ruleForm, fix_suggestion: e.target.value })} placeholder={translate("rulesPrompts:remediationTemplate")} rows={2} className="cyber-input" />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:references")}</Label>
+              <Label className="text-sm font-semibold">{translate("rulesPrompts:references")}</Label>
               <Input value={ruleForm.reference_url} onChange={e => setRuleForm({ ...ruleForm, reference_url: e.target.value })} placeholder={translate("rulesPrompts:eGHttpsOwaspOrg")} className="cyber-input" />
             </div>
           </div>
@@ -591,11 +441,8 @@ export default function AuditRules() {
       {/* Import Dialog */}
       <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <Upload className="w-5 h-5 text-primary" />
-              </div>
               <div>
                 <span className="text-base font-semibold">{translate("rulesPrompts:importRuleSet")}</span>
                 <p className="text-xs text-muted-foreground font-normal mt-0.5">{translate("rulesPrompts:pasteExportedJson")}</p>

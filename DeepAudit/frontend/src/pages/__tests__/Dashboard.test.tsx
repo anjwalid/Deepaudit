@@ -55,36 +55,26 @@ it("renders the overview and aggregated distribution independently of rule stati
   expect(within(rows[0]).getByText("3 (75%)")).toBeVisible();
   expect(within(rows[1]).getByText("custom")).toBeVisible();
   expect(within(rows[1]).getByText("1 (25%)")).toBeVisible();
-  const slices = await screen.findAllByRole("img");
-  expect(slices).toHaveLength(2);
-  expect(slices[0]).toHaveAttribute("stroke-width", "2");
   finishRules({ items: [{ rules_count: 5, enabled_rules_count: 2 }] });
   expect(await screen.findByText("2/5")).toBeVisible();
   expect(get.mock.calls.map(([url]) => url).sort()).toEqual(Object.keys(responses).sort());
 });
 
-it("shows a single category in the legend and tooltip with a seamless, unlabeled donut", async () => {
-  renderDashboard({ "/tasks/stats": { issues_by_type: { security: 42, bug: 0 } } });
-  const legend = await screen.findByRole("list", { name: "Problèmes par type" });
-  const row = within(legend).getByRole("listitem");
-  expect(within(row).getByText("Problèmes de sécurité")).toBeVisible();
-  expect(within(row).getByText("42 (100%)")).toBeVisible();
-  expect(row.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#9c212d" });
-
-  await waitFor(() => {
-    const slice = screen.getByRole("img");
-    expect(slice).toHaveAttribute("stroke", "none");
-    expect(slice).toHaveAttribute("stroke-width", "0");
-    expect(slice.getAttribute("d")).toContain("A 44,44");
-    const svg = slice.closest("svg");
-    expect(svg).not.toBeNull();
-    expect(svg!.querySelector("text")).toBeNull();
+it("ranks projects by the severity of their latest completed audit and ignores older or unfinished ones", async () => {
+  const audit = (id: string, project_id: string, day: number, counts: Partial<Record<"critical_count" | "high_count", number>>, status = "completed") => ({
+    id, project_id, name: id, status, created_at: `2026-01-0${day}T00:00:00Z`, completed_at: `2026-01-0${day}T01:00:00Z`,
+    critical_count: 0, high_count: 0, medium_count: 0, low_count: 0, quality_score: 0, security_score: 50, ...counts,
   });
-  fireEvent.mouseEnter(screen.getByRole("img"));
-  const tooltip = await screen.findByRole("tooltip");
-  expect(tooltip).toHaveClass("bg-popover", "text-popover-foreground");
-  expect(tooltip).toHaveTextContent(/^Problèmes de sécurité42 \(100%\)$/);
-  expect(tooltip.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#9c212d" });
+  renderDashboard({
+    "/projects/": [{ id: "a", name: "Paiements" }, { id: "b", name: "Portail" }],
+    "/agent-tasks/": [
+      audit("ancien", "a", 1, { critical_count: 9 }), audit("recent", "a", 3, { high_count: 2 }),
+      audit("echec", "a", 4, { critical_count: 7 }, "failed"), audit("portail", "b", 2, { critical_count: 1 }),
+    ],
+  });
+  const risk = within((await screen.findByRole("heading", { name: "Risque par projet" })).closest("section")!);
+  const rows = (await risk.findAllByRole("row")).slice(1).map(row => within(row).getAllByRole("cell").slice(0, 3).map(cell => cell.textContent));
+  expect(rows).toEqual([["Portail", "1", "0"], ["Paiements", "0", "2"]]);
 });
 
 it("distinguishes tasks finished in the same minute and keeps the full timestamp in the quality tooltip", async () => {

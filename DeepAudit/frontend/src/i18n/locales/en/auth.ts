@@ -1,4 +1,8 @@
 export default {
+  "session": "Session",
+  "sessionHint": "You are signed in with this account.",
+  "hostingHint": "Used to link your repositories to your account.",
+  "passwordHint": "Changing it signs out your other devices.",
   "users": "Users",
   "journal": "Administration log",
   "journalLoadFailed": "Could not load the log.",

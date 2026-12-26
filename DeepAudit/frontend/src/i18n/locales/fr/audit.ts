@@ -1,4 +1,5 @@
 export default {
+  "showIssue": "Voir le détail",
   "activeFilterCount": "Filtres actifs ({{count}})",
   "advancedOptions": "Options avancées",
   "agentAudit": "Audit par agents - {{name}}",
@@ -170,7 +171,7 @@ export default {
   "nodeJsDependencies": "Dépendances Node.js",
   "okStatusFilesIssuesMs": "[OK] Statut : {{status}}, fichiers : {{scanned_files}}/{{total_files}}, problèmes : {{issues_count}} ({{requestDuration}} ms)",
   "otherIssues": "Autres problèmes",
-  "pasteCodeOrUploadAFile": "// Collez du code ou envoyez un fichier…",
+  "pasteCodeOrUploadAFile": "Collez du code ou envoyez un fichier…",
   "patterns": "motifs",
   "pdfFormat": "Format PDF",
   "pdfReportExported": "Rapport PDF exporté",

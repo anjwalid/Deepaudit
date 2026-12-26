@@ -167,9 +167,8 @@ export function ThemeToggleCompact({ className }: { className?: string }) {
     <button
       onClick={handleToggle}
       className={cn(
-        "relative flex items-center justify-center h-8 w-8 rounded",
-        "dark:bg-card dark:border dark:border-border dark:hover:border-primary/50",
-        "bg-muted border border-border hover:border-primary/50",
+        "relative flex items-center justify-center h-9 w-9 rounded",
+        "hover:bg-muted",
         "group transition-colors duration-200",
         className
       )}

@@ -1,30 +1,13 @@
-/**
- * Account Page
- * Cyberpunk Terminal Aesthetic
- */
-
 import { uiLocale } from "@/i18n";
+import { FormSection } from "@/components/layout/Panel";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import {
-  User,
-  Mail,
-  Phone,
-  Shield,
-  Calendar,
-  Save,
-  KeyRound,
-  LogOut,
-  UserPlus,
-  GitBranch,
-  Terminal
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { apiClient } from "@/shared/api/serverClient";
 import { useAuth } from "@/shared/context/AuthContext";
 import { toast } from "sonner";
@@ -115,12 +98,6 @@ export default function Account() {
     });
   };
 
-  const getInitials = (name?: string, email?: string) => {
-    if (name) return name.charAt(0).toUpperCase();
-    if (email) return email.charAt(0).toUpperCase();
-    return "U";
-  };
-
   const handleLogout = () => {
     logout();
     toast.success(translate("auth:signedOut"));
@@ -146,214 +123,56 @@ export default function Account() {
   return (
     <div className="space-y-4 p-3 md:p-4">
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Card */}
-        <div className="cyber-card p-0">
-          <div className="cyber-card-header">
-            <User className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-semibold text-foreground">{translate("auth:profile")}</h3>
-          </div>
-          <div className="p-6 text-center">
-            <div className="relative inline-block mb-4">
-              <Avatar className="w-24 h-24 border-2 border-primary/30">
-                <AvatarImage src={profile?.avatar_url} />
-                <AvatarFallback className="bg-primary/20 text-primary text-2xl font-semibold">
-                  {getInitials(profile?.full_name, profile?.email)}
-                </AvatarFallback>
-              </Avatar>
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full border-2 border-background flex items-center justify-center">
-                <div className="w-2 h-2 bg-foreground rounded-full" />
-              </div>
+      <div className="border border-border bg-card">
+        <FormSection title={translate("common:profileDetails")} hint={`${translate(isAdmin ? "auth:administrator" : "auth:member")}. ${translate("auth:registered")} ${formatDate(profile?.created_at)}`}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="email">{translate("auth:email")}</Label>
+              <Input id="email" type="text" value={profile?.email || ""} disabled  />
+              <p className="text-xs text-muted-foreground">{translate("auth:emailAddressCannotBeChanged")}</p>
             </div>
-            <h4 className="text-lg font-semibold text-foreground mb-1">
-              {profile?.full_name || translate("auth:nameNotSet")}
-            </h4>
-            <p className="text-muted-foreground text-sm">{profile?.email}</p>
-
-            <div className="mt-6 pt-6 border-t border-border space-y-3 text-left">
-              <div className="flex items-center gap-3 text-sm">
-                <Shield className="w-4 h-4 text-violet-700 dark:text-violet-400" />
-                <span className="text-muted-foreground">{translate("auth:role")}</span>
-                <span className="text-violet-700 dark:text-violet-400 font-semibold">
-                  {isAdmin ? translate("auth:administrator") : translate("auth:member")}
-                </span>
-              </div>
-              <div className="flex items-center gap-3 text-sm">
-                <Calendar className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span className="text-muted-foreground">{translate("auth:registered")}</span>
-                <span className="text-foreground">{formatDate(profile?.created_at)}</span>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="full_name">{translate("auth:name")}</Label>
+              <Input id="full_name" type="text" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} placeholder={translate("auth:enterName")} />
             </div>
-
-            <div className="mt-6 pt-6 border-t border-border space-y-2">
-              <Button
-                variant="outline"
-                onClick={handleSwitchAccount}
-                className="w-full cyber-btn-outline h-10"
-              >
-                <UserPlus className="w-4 h-4 mr-2" />
-                {translate("auth:switchAccount")}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => setShowLogoutDialog(true)}
-                className="w-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-400 border border-rose-500/40 dark:border-rose-500/30 font-semibold h-10"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                {translate("auth:signOut")}
-              </Button>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">{translate("auth:phoneNumber")}</Label>
+              <Input id="phone" type="text" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder={translate("auth:enterPhoneNumber")} />
             </div>
           </div>
-        </div>
-
-        {/* Edit Form */}
-        <div className="lg:col-span-2 cyber-card p-0">
-          <div className="cyber-card-header">
-            <h3 className="text-lg font-semibold text-foreground">{translate("common:profileDetails")}</h3>
-          </div>
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                  <Mail className="w-3 h-3" /> {translate("auth:email")}
-                </Label>
-                <Input
-                  id="email"
-                  value={profile?.email || ""}
-                  disabled
-                  className="cyber-input bg-muted text-muted-foreground cursor-not-allowed"
-                />
-                <p className="text-xs text-muted-foreground">{translate("auth:emailAddressCannotBeChanged")}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="full_name" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                  <User className="w-3 h-3" /> {translate("auth:name")}
-                </Label>
-                <Input
-                  id="full_name"
-                  value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                  placeholder={translate("auth:enterName")}
-                  className="cyber-input"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                  <Phone className="w-3 h-3" /> {translate("auth:phoneNumber")}
-                </Label>
-                <Input
-                  id="phone"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder={translate("auth:enterPhoneNumber")}
-                  className="cyber-input"
-                />
-              </div>
+        </FormSection>
+        <FormSection title={translate("auth:codeHostingAccounts")} hint={translate("auth:hostingHint")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="github">{translate("auth:githubUsername")}</Label>
+              <Input id="github" type="text" value={form.github_username} onChange={(e) => setForm({ ...form, github_username: e.target.value })}  />
             </div>
-
-            <div className="pt-6 border-t border-border">
-              <h3 className="section-title text-sm mb-4 flex items-center gap-2">
-                <GitBranch className="w-4 h-4" />
-                {translate("auth:codeHostingAccounts")}
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="github" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                    <GitBranch className="w-3 h-3" /> {translate("auth:githubUsername")}
-                  </Label>
-                  <Input
-                    id="github"
-                    value={form.github_username}
-                    onChange={(e) => setForm({ ...form, github_username: e.target.value })}
-                    placeholder="your-github-username"
-                    className="cyber-input"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="gitlab" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                    <GitBranch className="w-3 h-3" /> {translate("auth:gitlabUsername")}
-                  </Label>
-                  <Input
-                    id="gitlab"
-                    value={form.gitlab_username}
-                    onChange={(e) => setForm({ ...form, gitlab_username: e.target.value })}
-                    placeholder="your-gitlab-username"
-                    className="cyber-input"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-4">
-              <Button onClick={handleSave} disabled={saving} className="cyber-btn-primary h-10">
-                {saving ? (
-                  <>
-                    <div className="loading-spinner w-4 h-4 mr-2" />
-                    {translate("auth:saving")}
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 mr-2" />
-                    {translate("common:saveChanges")}
-                  </>
-                )}
-              </Button>
+            <div className="space-y-1.5">
+              <Label htmlFor="gitlab">{translate("auth:gitlabUsername")}</Label>
+              <Input id="gitlab" type="text" value={form.gitlab_username} onChange={(e) => setForm({ ...form, gitlab_username: e.target.value })}  />
             </div>
           </div>
-        </div>
-
-        {/* Password Change */}
-        <div className="lg:col-span-3 cyber-card p-0">
-          <div className="cyber-card-header">
-            <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h3 className="text-lg font-semibold text-foreground">{translate("auth:changePassword")}</h3>
-          </div>
-          <div className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="new_password" className="text-xs font-semibold text-muted-foreground">{translate("auth:newPassword")}</Label>
-                <Input
-                  id="new_password"
-                  type="password"
-                  value={passwordForm.new_password}
-                  onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
-                  placeholder={translate("auth:enterNewPassword")}
-                  className="cyber-input"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="confirm_password" className="text-xs font-semibold text-muted-foreground">{translate("auth:confirmPassword")}</Label>
-                <Input
-                  id="confirm_password"
-                  type="password"
-                  value={passwordForm.confirm_password}
-                  onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
-                  placeholder={translate("auth:reEnterNewPassword")}
-                  className="cyber-input"
-                />
-              </div>
-              <div className="flex items-end">
-                <Button
-                  onClick={handleChangePassword}
-                  disabled={changingPassword}
-                  className="cyber-btn-outline h-10"
-                >
-                  {changingPassword ? (
-                    <>
-                      <div className="loading-spinner w-4 h-4 mr-2" />
-                      {translate("auth:updating")}
-                    </>
-                  ) : (
-                    <>
-                      <KeyRound className="w-4 h-4 mr-2" />
-                      {translate("auth:updatePassword")}
-                    </>
-                  )}
-                </Button>
-              </div>
+          <Button onClick={handleSave} disabled={saving} className="mt-5">{translate(saving ? "auth:saving" : "common:saveChanges")}</Button>
+        </FormSection>
+        <FormSection title={translate("auth:changePassword")} hint={translate("auth:passwordHint")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="new_password">{translate("auth:newPassword")}</Label>
+              <Input id="new_password" type="password" value={passwordForm.new_password} autoComplete="new-password" onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}  />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="confirm_password">{translate("auth:confirmPassword")}</Label>
+              <Input id="confirm_password" type="password" value={passwordForm.confirm_password} autoComplete="new-password" onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}  />
             </div>
           </div>
-        </div>
+          <Button variant="outline" onClick={handleChangePassword} disabled={changingPassword} className="mt-5">{translate(changingPassword ? "auth:updating" : "auth:updatePassword")}</Button>
+        </FormSection>
+        <FormSection title={translate("auth:session")} hint={translate("auth:sessionHint")}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setShowLogoutDialog(true)}>{translate("auth:signOut")}</Button>
+            <Button variant="ghost" onClick={handleSwitchAccount}>{translate("auth:switchAccount")}</Button>
+          </div>
+        </FormSection>
       </div>
 
       {/* Logout Confirmation Dialog */}

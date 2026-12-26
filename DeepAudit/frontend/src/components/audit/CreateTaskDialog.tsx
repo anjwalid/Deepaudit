@@ -350,11 +350,8 @@ export default function CreateTaskDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="!w-[min(94vw,38rem)] !max-w-none max-h-[88dvh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
           {/* Header */}
-          <DialogHeader className="px-5 py-4 border-b border-border flex-shrink-0 bg-muted">
+          <DialogHeader className="px-5 py-4 border-b border-border flex-shrink-0">
             <DialogTitle className="flex items-center gap-3 text-foreground">
-              <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <Shield className="w-5 h-5 text-primary" />
-              </div>
               <div>
                 <span className="text-base font-semibold">{translate("audit:startCodeAudit")}</span>
                 <p className="text-xs text-muted-foreground font-normal mt-0.5">

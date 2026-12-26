@@ -1,4 +1,8 @@
 export default {
+  "session": "Session",
+  "sessionHint": "Vous êtes connecté avec ce compte.",
+  "hostingHint": "Servent à relier vos dépôts à votre compte.",
+  "passwordHint": "La modification déconnecte vos autres appareils.",
   "users": "Utilisateurs",
   "journal": "Journal d'administration",
   "journalLoadFailed": "Impossible de charger le journal.",

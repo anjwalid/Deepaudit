@@ -1,9 +1,6 @@
-/**
- * Task Detail Page
- * Cyberpunk Terminal Aesthetic
- */
-
 import { uiLocale } from "@/i18n";
+import { IssueItem } from "@/components/audit/IssueItem";
+import { EmptyRow, Facts, Panel } from "@/components/layout/Panel";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -14,28 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IssueStatusMenu, issueStatusLabel } from "@/components/audit/IssueStatusMenu";
-import {
-  ArrowLeft,
-  Activity,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  FileText,
-  Calendar,
-  GitBranch,
-  Shield,
-  Bug,
-  TrendingUp,
-  Download,
-  Code,
-  Lightbulb,
-  Info,
-  Zap,
-  XCircle,
-  Terminal,
-  ChevronDown,
-  ChevronRight
-} from "lucide-react";
+import { ArrowLeft, Activity, AlertTriangle, CheckCircle, Clock, XCircle } from "lucide-react";
 import { AUDIT_ISSUE_STATUSES, ISSUE_TYPES } from "@/shared/constants";
 import { useAuth } from "@/shared/context/AuthContext";
 import { useTaskPermissions } from "@/shared/utils/permissions";
@@ -57,19 +33,19 @@ const issueTypeLabels = {
 
 const severityTabs = [
   {
-    severity: "critical", activeClass: "data-[state=active]:bg-rose-500 data-[state=active]:text-foreground",
+    severity: "critical",
     emptyTitle: "audit:noCriticalIssuesFound", emptyDetail: "audit:theCodePassedCriticalSeverityChecks",
   },
   {
-    severity: "high", activeClass: "data-[state=active]:bg-orange-500 data-[state=active]:text-foreground",
+    severity: "high",
     emptyTitle: "audit:noHighPriorityIssuesFound", emptyDetail: "audit:theCodePassedHighPriorityChecks",
   },
   {
-    severity: "medium", activeClass: "data-[state=active]:bg-amber-500 data-[state=active]:text-background",
+    severity: "medium",
     emptyTitle: "audit:noMediumPriorityIssuesFound", emptyDetail: "audit:theCodePassedMediumPriorityChecks",
   },
   {
-    severity: "low", activeClass: "data-[state=active]:bg-sky-500 data-[state=active]:text-foreground",
+    severity: "low",
     emptyTitle: "audit:noLowPriorityIssuesFound", emptyDetail: "audit:theCodePassedLowPriorityChecks",
   },
 ] as const;
@@ -102,209 +78,24 @@ function IssuesList({ issues, onStatusChange }: {
     setSeverity("all");
   }
 
-  const getSeverityClasses = (severity: string) => {
-    switch (severity) {
-      case 'critical': return 'severity-critical';
-      case 'high': return 'severity-high';
-      case 'medium': return 'severity-medium';
-      case 'low': return 'severity-low';
-      default: return 'severity-info';
-    }
-  };
+  const renderIssue = (issue: AuditIssue, index: number) => <IssueItem key={issue.id || index}
+    severity={issue.severity} title={issue.title || issue.message} description={issue.description} code={issue.code_snippet} suggestion={issue.suggestion}
+    location={[issue.file_path, issue.line_number, issue.column_number].filter(Boolean).join(":")}
+    type={translate(issueTypeLabels[issue.issue_type as keyof typeof issueTypeLabels] ?? issue.issue_type)}
+    explanation={issue.ai_explanation ? parseAiExplain(issue.ai_explanation) : null}
+    status={onStatusChange ? <IssueStatusMenu status={issue.status} options={AUDIT_ISSUE_STATUSES} onChange={value => onStatusChange(issue, value)} />
+      : <span className="text-sm text-muted-foreground">{issueStatusLabel(issue.status)}</span>} />;
 
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'security': return <Shield className="w-4 h-4" />;
-      case 'bug': return <AlertTriangle className="w-4 h-4" />;
-      case 'performance': return <Zap className="w-4 h-4" />;
-      case 'style': return <Code className="w-4 h-4" />;
-      case 'maintainability': return <FileText className="w-4 h-4" />;
-      default: return <Info className="w-4 h-4" />;
-    }
-  };
-
-  const renderIssue = (issue: AuditIssue, index: number) => (
-    <div key={issue.id || index} className="cyber-card p-4 hover:border-border transition-all group">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-start space-x-3">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${issue.severity === 'critical' ? 'bg-rose-500/20 text-rose-700 dark:text-rose-400' :
-              issue.severity === 'high' ? 'bg-orange-500/20 text-orange-700 dark:text-orange-400' :
-                issue.severity === 'medium' ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' :
-                  'bg-sky-500/20 text-sky-700 dark:text-sky-400'
-            }`}>
-            {getTypeIcon(issue.issue_type)}
-          </div>
-          <div className="flex-1">
-            <h4 className="font-semibold text-base text-foreground mb-1 group-hover:text-primary transition-colors">{issue.title || issue.message}</h4>
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-              <FileText className="w-3 h-3" />
-              <span className="bg-muted px-2 py-0.5 rounded border border-border">{issue.file_path}</span>
-            </div>
-            {issue.line_number && (
-              <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
-                <span className="text-primary">&gt;</span>
-                <span>{translate("common:uiLine")} {issue.line_number}</span>
-                {issue.column_number && <span>{translate("common:uiCol")} {issue.column_number}</span>}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {onStatusChange ? (
-            <IssueStatusMenu status={issue.status} options={AUDIT_ISSUE_STATUSES} onChange={value => onStatusChange(issue, value)} />
-          ) : <Badge className="cyber-badge-muted">{issueStatusLabel(issue.status)}</Badge>}
-          <Badge className={`${getSeverityClasses(issue.severity)} font-semibold px-2 py-1 rounded text-xs`}>
-            {issue.severity === 'critical' ? translate("common:critical") :
-              issue.severity === 'high' ? translate("common:high") :
-                issue.severity === 'medium' ? translate("common:medium") : translate("common:low")}
-          </Badge>
-        </div>
-      </div>
-
-      {issue.description && (
-        <div className="bg-muted border border-border p-3 mb-3 rounded">
-          <div className="flex items-center mb-1 border-b border-border pb-1">
-            <Info className="w-3 h-3 text-muted-foreground mr-1" />
-            <span className="font-semibold text-muted-foreground text-xs">{translate("audit:issueDetails")}</span>
-          </div>
-          <p className="text-foreground text-xs leading-relaxed mt-1">
-            {issue.description}
-          </p>
-        </div>
-      )}
-
-      {issue.code_snippet && (
-        <div className="cyber-bg-elevated p-3 mb-3 border border-border rounded">
-          <div className="flex items-center justify-between mb-2 border-b border-border pb-1">
-            <div className="flex items-center space-x-1">
-              <div className="w-4 h-4 bg-primary rounded flex items-center justify-center">
-                <Code className="w-2 h-2 text-foreground" />
-              </div>
-              <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold font-mono">CODE_SNIPPET</span>
-            </div>
-            {issue.line_number && (
-              <span className="text-muted-foreground text-xs font-mono">{translate("common:uiLine")} {issue.line_number}</span>
-            )}
-          </div>
-          <div className="bg-slate-100 dark:bg-black/40 p-2 border border-border rounded">
-            <pre className="text-xs text-emerald-700 dark:text-emerald-400 font-mono overflow-x-auto">
-              <code>{issue.code_snippet}</code>
-            </pre>
-          </div>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {issue.suggestion && (
-          <div className="bg-sky-500/10 border border-sky-500/30 p-3 rounded">
-            <div className="flex items-center mb-2 border-b border-sky-500/20 pb-1">
-              <div className="w-5 h-5 bg-sky-500/20 border border-sky-500/40 rounded flex items-center justify-center mr-2">
-                <Lightbulb className="w-3 h-3 text-sky-600 dark:text-sky-400" />
-              </div>
-              <span className="font-semibold text-sky-700 dark:text-sky-300 text-sm">{translate("common:remediation")}</span>
-            </div>
-            <p className="text-sky-800 dark:text-sky-200/80 text-xs leading-relaxed">{issue.suggestion}</p>
-          </div>
-        )}
-
-        {issue.ai_explanation && (() => {
-          const parsedExplanation = parseAiExplain(issue.ai_explanation);
-
-          if (typeof parsedExplanation !== "string") {
-            return (
-              <div className="bg-violet-500/10 border border-violet-500/30 p-3 rounded">
-                <div className="flex items-center mb-2 border-b border-violet-500/20 pb-1">
-                  <div className="w-5 h-5 bg-violet-500/20 border border-violet-500/40 rounded flex items-center justify-center mr-2">
-                    <Zap className="w-3 h-3 text-violet-600 dark:text-violet-400" />
-                  </div>
-                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  {parsedExplanation.what && (
-                    <div className="border-l-2 border-rose-500 pl-2">
-                      <span className="font-semibold text-rose-600 dark:text-rose-400">{translate("audit:issue")}</span>
-                      <span className="text-foreground ml-1">{parsedExplanation.what}</span>
-                    </div>
-                  )}
-
-                  {parsedExplanation.why && (
-                    <div className="border-l-2 border-amber-500 pl-2">
-                      <span className="font-semibold text-amber-600 dark:text-amber-400">{translate("audit:cause")}</span>
-                      <span className="text-foreground ml-1">{parsedExplanation.why}</span>
-                    </div>
-                  )}
-
-                  {parsedExplanation.how && (
-                    <div className="border-l-2 border-emerald-500 pl-2">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{translate("audit:solution")}</span>
-                      <span className="text-foreground ml-1">{parsedExplanation.how}</span>
-                    </div>
-                  )}
-
-                  {parsedExplanation.learn_more && (
-                    <div className="border-l-2 border-sky-500 pl-2">
-                      <span className="font-semibold text-sky-600 dark:text-sky-400">{translate("audit:link")}</span>
-                      <a
-                        href={parsedExplanation.learn_more}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline ml-1 font-semibold"
-                      >
-                        {parsedExplanation.learn_more}
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          } else {
-            return (
-              <div className="bg-violet-500/10 border border-violet-500/30 p-3 rounded">
-                <div className="flex items-center mb-2 border-b border-violet-500/20 pb-1">
-                  <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400 mr-2" />
-                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
-                </div>
-                <p className="text-foreground text-xs leading-relaxed">{parsedExplanation}</p>
-              </div>
-            );
-          }
-        })()}
-      </div>
-    </div>
-  );
-
-  if (issues.length === 0) {
-    return (
-      <div className="cyber-card p-16 text-center border-dashed">
-        <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-        <h3 className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mb-2">{translate("audit:excellentCodeQuality")}</h3>
-        <p className="text-emerald-600 dark:text-emerald-400/80 mb-4">{translate("audit:noIssuesFound")}</p>
-        <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 max-w-md mx-auto rounded">
-          <p className="text-emerald-700 dark:text-emerald-300/80 text-sm">
-            {translate("audit:theCodePassedAllQualityChecksIncludingSecurityPerformance")}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  if (issues.length === 0) return <EmptyRow title={translate("audit:noIssuesFound")} />;
 
   const activeTab = tabs.find(tab => tab.severity === severity);
   const visibleIssues = activeTab?.issues ?? matchingIssues;
-  const emptyState = activeTab && listFilterCount === 0 ? (
-    <div className="cyber-card p-12 text-center border-dashed">
-      <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-      <h3 className="text-lg font-semibold text-foreground mb-2">{translate(activeTab.emptyTitle)}</h3>
-      <p className="text-muted-foreground">{translate(activeTab.emptyDetail)}</p>
-    </div>
-  ) : (
-    <p className="cyber-card border-dashed p-6 text-center text-sm text-muted-foreground">
-      {translate("agent:noFindingsMatchTheseFilters")}
-    </p>
-  );
+  const emptyState = activeTab && listFilterCount === 0
+    ? <EmptyRow title={translate(activeTab.emptyTitle)} hint={translate(activeTab.emptyDetail)} />
+    : <EmptyRow title={translate("agent:noFindingsMatchTheseFilters")} />;
   return (
-    <Tabs value={severity} onValueChange={setSeverity} className="w-full">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <Tabs value={severity} onValueChange={setSeverity} className="w-full gap-0">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <Input type="search" aria-label={translate("audit:searchIssues")} placeholder={translate("audit:searchIssues")}
           value={search} onChange={event => setSearch(event.target.value)} className="h-9 flex-[1_1_14rem] px-3 py-1 text-sm" />
         <Select value={issueType} onValueChange={setIssueType}>
@@ -326,17 +117,17 @@ function IssuesList({ issues, onStatusChange }: {
           <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>{translate("agent:clearFilters")}</Button>
         </>}
       </div>
-      <TabsList className="grid w-full grid-cols-5">
-        <TabsTrigger value="all" className="text-xs">
+      <TabsList className="w-full justify-start px-2">
+        <TabsTrigger value="all">
           {translate("audit:allIssuesTab")}{matchingIssues.length})
         </TabsTrigger>
-        {tabs.map(tab => <TabsTrigger key={tab.severity} value={tab.severity} className={`${tab.activeClass} font-semibold py-2 text-muted-foreground transition-all rounded-sm text-xs`}>
+        {tabs.map(tab => <TabsTrigger key={tab.severity} value={tab.severity}>
           {translate(`audit:${tab.severity}`)}{tab.issues.length})
         </TabsTrigger>)}
       </TabsList>
 
       {["all", ...tabs.map(tab => tab.severity)].map(value => (
-        <TabsContent key={value} value={value} className="space-y-4 mt-6">
+        <TabsContent key={value} value={value} className="divide-y divide-border">
           {value === severity && (visibleIssues.length ? visibleIssues.map(renderIssue) : emptyState)}
         </TabsContent>
       ))}
@@ -354,7 +145,6 @@ export default function TaskDetail() {
   const [loading, setLoading] = useState(true);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [scanConfigExpanded, setScanConfigExpanded] = useState(false);
 
   // Zombie task detection
   const [lastProgressTime, setLastProgressTime] = useState<number>(Date.now());
@@ -530,253 +320,58 @@ export default function TaskDetail() {
             </Button>
           </Link>
         </div>
-        <div className="cyber-card p-16 text-center">
-          <AlertTriangle className="w-16 h-16 text-rose-700 dark:text-rose-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-foreground mb-2">{translate("audit:taskNotFound")}</h3>
-          <p className="text-muted-foreground">{translate("audit:checkTheTaskId")}</p>
-        </div>
+        <Panel><EmptyRow title={translate("audit:taskNotFound")} hint={translate("audit:checkTheTaskId")} /></Panel>
       </div>
     );
   }
 
+  const exclusions: string[] = task.exclude_patterns ? JSON.parse(task.exclude_patterns) : [];
   const progressPercentage = calculateTaskProgress(task.scanned_files, task.total_files, task.status);
 
   return (
     <div className="space-y-4 p-3 md:p-4">
 
-      {/* Top Action Bar */}
-      <div className="flex items-center justify-between relative z-10">
-        <Link to="/audit-tasks">
-          <Button variant="outline" size="sm" className="cyber-btn-ghost h-10 w-10 p-0">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
-
-        <div className="flex items-center space-x-3">
-          {getStatusBadge(task.status)}
-
-          {canCancel && (task.status === 'running' || task.status === 'pending') && (
-            <Button
-              size="sm"
-              className="cyber-btn cyber-btn-primary h-10"
-              onClick={handleCancelTask}
-              disabled={cancelling}
-            >
-              <XCircle className="w-4 h-4 mr-2" />
-              {cancelling ? translate("audit:cancelling") : translate("audit:cancelTask")}
-            </Button>
-          )}
-
-          {task.status === 'completed' && (
-            <Button
-              size="sm"
-              className="cyber-btn-primary h-10"
-              onClick={() => setExportDialogOpen(true)}
-            >
-              <Download className="w-4 h-4 mr-2" />
-              {translate("common:exportReport")}
-            </Button>
-          )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Button asChild variant="ghost" size="icon"><Link to="/audit-tasks" aria-label={translate("agent:backToAuditTasks")} title={translate("agent:backToAuditTasks")}><ArrowLeft /></Link></Button>
+        <h2 className="min-w-0 break-words text-xl">{task.project ? <Link to={`/projects/${task.project.id}`} className="underline-offset-4 hover:underline">{task.project.name}</Link>
+          : translate("audit:projectDetailsUnavailable")}</h2>
+        {getStatusBadge(task.status)}
+        <div className="ml-auto flex gap-2">
+          {canCancel && (task.status === "running" || task.status === "pending") && <Button variant="outline" onClick={handleCancelTask} disabled={cancelling}>
+            {translate(cancelling ? "audit:cancelling" : "audit:cancelTask")}</Button>}
+          {task.status === "completed" && <Button onClick={() => setExportDialogOpen(true)}>{translate("common:exportReport")}</Button>}
         </div>
       </div>
+      {task.status !== "completed" && <Progress aria-label={translate("audit:scanProgress")} value={progressPercentage} className="h-1.5 bg-muted [&>div]:bg-primary" />}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div className="w-full">
-              <p className="stat-label">{translate("audit:scanProgress")}</p>
-              <p className="stat-value mb-2">{progressPercentage}%</p>
-              <Progress value={progressPercentage} className="h-2 bg-muted [&>div]:bg-primary" />
-            </div>
-            <div className="stat-icon text-primary ml-4">
-              <Activity className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("common:issuesFound")}</p>
-              <p className="stat-value">{task.issues_count}</p>
-            </div>
-            <div className="stat-icon text-amber-600 dark:text-amber-400">
-              <Bug className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("common:qualityScore")}</p>
-              <p className="stat-value">{task.quality_score.toFixed(1)}</p>
-            </div>
-            <div className="stat-icon text-emerald-600 dark:text-emerald-400">
-              <TrendingUp className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="cyber-card p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="stat-label">{translate("common:linesOfCode")}</p>
-              <p className="stat-value">{task.total_lines.toLocaleString()}</p>
-            </div>
-            <div className="stat-icon text-violet-600 dark:text-violet-400">
-              <FileText className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Task Info */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 relative z-10">
-        <div className="lg:col-span-2">
-          <div className="cyber-card p-0">
-            <div className="cyber-card-header">
-              <Shield className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold text-foreground">{translate("audit:taskInformation")}</h3>
-            </div>
-            <div className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:taskType")}</p>
-                  <p className="text-base font-semibold text-foreground">
-                    {task.task_type === 'repository' ? translate("audit:repositoryAuditTask") : translate("common:instantAnalysisTask")}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:targetBranch")}</p>
-                  <p className="text-base font-semibold text-foreground flex items-center">
-                    <GitBranch className="w-4 h-4 mr-1" />
-                    {task.branch_name || translate("common:defaultBranch")}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:created")}</p>
-                  <p className="text-base font-semibold text-foreground flex items-center">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    {formatDate(task.created_at)}
-                  </p>
-                </div>
-                {task.completed_at && (
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:completedAt")}</p>
-                    <p className="text-base font-semibold text-foreground flex items-center">
-                      <CheckCircle className="w-4 h-4 mr-1" />
-                      {formatDate(task.completed_at)}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {task.exclude_patterns && (
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-2">{translate("audit:exclusionPatterns")}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {JSON.parse(task.exclude_patterns).map((pattern: string) => (
-                      <Badge key={pattern} className="cyber-badge-muted">
-                        {pattern}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {task.scan_config && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setScanConfigExpanded(!scanConfigExpanded)}
-                    className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-2 hover:text-foreground transition-colors"
-                  >
-                    {scanConfigExpanded ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4" />
-                    )}
-                    {translate("audit:scanSettings")}
-                  </button>
-                  {scanConfigExpanded && (
-                    <div className="cyber-bg-elevated border border-border p-3 rounded">
-                      <pre className="text-xs text-emerald-700 dark:text-emerald-400 font-mono overflow-x-auto">
-                        {JSON.stringify(JSON.parse(task.scan_config), null, 2)}
-                      </pre>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="cyber-card p-0">
-            <div className="cyber-card-header">
-              <FileText className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold text-foreground">{translate("common:projectInformation")}</h3>
-            </div>
-            <div className="p-6 space-y-4">
-              {task.project ? (
-                <>
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:projectNameLabel")}</p>
-                    <Link to={`/projects/${task.project.id}`} className="text-base font-semibold text-primary hover:underline">
-                      {task.project.name}
-                    </Link>
-                  </div>
-                  {task.project.description && (
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:projectDescription")}</p>
-                      <p className="text-sm text-foreground">{task.project.description}</p>
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:projectType")}</p>
-                    <p className="text-base font-semibold text-foreground">{getSourceTypeLabel(task.project.source_type)}</p>
-                  </div>
-                  {isRepositoryProject(task.project) && (
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:repositoryPlatform")}</p>
-                      <p className="text-base font-semibold text-foreground">{getRepositoryPlatformLabel(task.project.repository_type)}</p>
-                    </div>
-                  )}
-                  {task.project.programming_languages && (
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground mb-2">{translate("common:programmingLanguage")}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {JSON.parse(task.project.programming_languages).map((lang: string) => (
-                          <Badge key={lang} className="cyber-badge-primary">
-                            {lang}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p className="text-muted-foreground font-semibold">{translate("audit:projectDetailsUnavailable")}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <Panel tools={<Facts items={[
+        { label: translate("common:issuesFound"), value: task.issues_count },
+        { label: translate("common:qualityScore"), value: task.quality_score.toFixed(1) },
+        { label: translate("common:files"), value: `${task.scanned_files || 0}/${task.total_files || 0}`, note: `${progressPercentage} %` },
+        { label: translate("common:linesOfCode"), value: task.total_lines.toLocaleString(uiLocale()) },
+      ]} />}>
+        <dl className="grid gap-x-8 gap-y-2 px-4 py-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "audit:taskType", value: translate(task.task_type === "repository" ? "audit:repositoryAuditTask" : "common:instantAnalysisTask") },
+            { label: "audit:targetBranch", value: task.branch_name || translate("common:defaultBranch") },
+            { label: "common:created", value: formatDate(task.created_at) },
+            task.completed_at && { label: "audit:completedAt", value: formatDate(task.completed_at) },
+            task.project && { label: "common:projectType", value: getSourceTypeLabel(task.project.source_type) },
+            task.project && isRepositoryProject(task.project) && { label: "common:repositoryPlatform", value: getRepositoryPlatformLabel(task.project.repository_type) },
+            task.project?.programming_languages && { label: "common:programmingLanguage", value: (JSON.parse(task.project.programming_languages) as string[]).join(", ") },
+            exclusions.length > 0 && { label: "audit:exclusionPatterns", value: exclusions.join(", ") },
+          ].map(row => row && <div key={row.label} className="min-w-0"><dt className="text-xs text-muted-foreground">{translate(row.label)}</dt><dd className="break-words">{row.value}</dd></div>)}
+        </dl>
+        {task.scan_config && <details className="border-t border-border px-4 py-2.5 text-sm">
+          <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">{translate("audit:scanSettings")}</summary>
+          <pre className="mt-2 overflow-x-auto bg-muted px-3 py-2 text-xs leading-5">{JSON.stringify(JSON.parse(task.scan_config), null, 2)}</pre>
+        </details>}
+      </Panel>
 
       {/* Issues List */}
-      {issues.length > 0 && (
-        <div className="cyber-card p-0 relative z-10">
-          <div className="cyber-card-header">
-            <Bug className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h3 className="text-lg font-semibold text-foreground">{translate("audit:issuesHeading")}{issues.length})</h3>
-          </div>
-          <div className="p-6">
-            <IssuesList issues={issues} onStatusChange={canTriage ? handleIssueStatusChange : undefined} />
-          </div>
-        </div>
-      )}
+      {issues.length > 0 && <Panel title={`${translate("audit:issuesHeading")}${issues.length})`}>
+        <IssuesList issues={issues} onStatusChange={canTriage ? handleIssueStatusChange : undefined} />
+      </Panel>}
 
       {/* Export Report Dialog */}
       {task && (

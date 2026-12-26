@@ -1,4 +1,6 @@
 export default {
+  "rule": "Règle",
+  "activeRules": "Règles actives",
   "setDefault": "Définir par défaut",
   "toggleTemplate": "Activer le modèle « {{name}} »",
   "aCustomPromptToGuideLlmDetection": "Un prompt personnalisé pour guider la détection par le LLM",

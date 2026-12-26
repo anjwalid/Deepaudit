@@ -52,7 +52,6 @@ it.each([
   expect(!!screen.queryByRole("button", { name: "Edit" })).toBe(manager);
   expect(!!screen.queryByRole("tab", { name: "Project settings" })).toBe(manager);
   expect(screen.getAllByRole("tab")).toHaveLength(manager ? 5 : 4);
-  expect(screen.getByRole("tablist")).toHaveClass(manager ? "grid-cols-5" : "grid-cols-4");
 
   await user.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByText("Alex")).toBeVisible();

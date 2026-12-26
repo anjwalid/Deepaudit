@@ -24,22 +24,11 @@ export function issueStatusLabel(status = "open") {
   return typeof key === "string" ? i18n.t(key) : status;
 }
 
-function statusBadgeClass(status?: string) {
-  switch (status) {
-    case "open":
-      return "bg-sky-500/20 text-sky-700 dark:text-sky-400 border-sky-500/30";
-    case "confirmed":
-      return "bg-rose-500/20 text-rose-700 dark:text-rose-400 border-rose-500/30";
-    case "resolved":
-    case "fixed":
-      return "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30";
-    case "false_positive":
-    case "wont_fix":
-    case "duplicate":
-      return "bg-gray-500/20 text-gray-600 dark:text-gray-400 border-gray-500/30";
-    default:
-      return "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30";
-  }
+function statusDot(status?: string) {
+  if (status === "confirmed") return "bg-[#c8401f]";
+  if (status === "resolved" || status === "fixed") return "bg-emerald-500";
+  if (status === "suspicious" || status === "needs_review") return "bg-[#f8b818]";
+  return "bg-muted-foreground/50";
 }
 
 export function IssueStatusMenu<T extends string>({ status, options, onChange }: {
@@ -51,9 +40,10 @@ export function IssueStatusMenu<T extends string>({ status, options, onChange }:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className={`text-xs ${statusBadgeClass(status)}`}>
+        <Button variant="outline" size="sm" className="font-normal">
+          <span aria-hidden="true" className={`size-2 ${statusDot(status)}`} />
           {issueStatusLabel(status)}
-          <ChevronDown className="w-3 h-3 ml-1" />
+          <ChevronDown className="!size-3" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

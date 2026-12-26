@@ -93,7 +93,7 @@ export default {
   "projectCreated": "Projet créé",
   "projectCreationError": "Impossible de créer le projet : {{errorMessage}}",
   "projectDeletionError": "Impossible de supprimer le projet : {{errorMessage}}",
-  "projectDescription": "// Description du projet…",
+  "projectDescription": "Description du projet…",
   "projectDetailsSaved": "Informations du projet enregistrées",
   "projectMovedToTheRecycleBin": "Projet « {{name}} » mis à la corbeille",
   "projectMovesToTheRecycleBin": "Le projet est mis à la corbeille",

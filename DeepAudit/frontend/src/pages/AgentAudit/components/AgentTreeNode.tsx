@@ -39,12 +39,12 @@ export function AgentTreeNodeItem({ node, depth = 0, selectedId, onSelect, slice
           <span title={translate("agent:rounds", { value1: node.iterations ?? 0 })} className="inline-flex items-center gap-1 rounded border border-border bg-background px-1 text-xs tabular-nums text-muted-foreground">
             <Repeat2 className="size-3" />{node.iterations ?? 0}<span className="sr-only">{translate("agent:roundUnit")}</span>
           </span>
-          {!!node.findings_count && <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1 text-xs text-rose-700 dark:text-rose-300">
+          {!!node.findings_count && <span className="inline-flex items-center gap-1 rounded bg-muted px-1 text-xs font-semibold">
             <Bug className="size-3" />{node.findings_count}<span className="sr-only">{translate("agent:findingCountUnit")}</span>
           </span>}
         </button>
       </div>
-      {node.slice_id && onSlice && <button type="button" className="mb-1.5 inline-flex max-w-full items-center gap-1 rounded text-xs text-primary hover:underline" onClick={() => onSlice(node.slice_id!)}>
+      {node.slice_id && onSlice && <button type="button" className="mb-1.5 inline-flex max-w-full items-center gap-1 rounded text-xs underline-offset-2 hover:underline" onClick={() => onSlice(node.slice_id!)}>
         <Layers3 className="size-3 shrink-0" /><span className="truncate">{formatTitle(slice?.title || slice?.slice_key || node.slice_id)}</span>
       </button>}
     </div>

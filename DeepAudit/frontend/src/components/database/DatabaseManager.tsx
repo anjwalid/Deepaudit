@@ -3,22 +3,12 @@
  * Cyberpunk Terminal Aesthetic
  */
 
+import { Facts } from "@/components/layout/Panel";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-  Download,
-  Upload,
-  Trash2,
-  AlertCircle,
-  CheckCircle2,
-  Activity,
-  RefreshCw,
-  Database,
-  AlertTriangle,
-  Info
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Activity, RefreshCw, Database, AlertTriangle, Info } from "lucide-react";
 import { api } from '@/shared/api/database';
 import { toast } from 'sonner';
 
@@ -223,7 +213,7 @@ export function DatabaseManager() {
             </Button>
           </div>
         </div>
-        <div className="p-6">
+        <div className="px-4 py-3">
           {healthLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="loading-spinner" />
@@ -307,34 +297,18 @@ export function DatabaseManager() {
             </Button>
           </div>
         </div>
-        <div className="p-6">
+        <div className="px-4 py-3">
           {statsLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="loading-spinner" />
             </div>
           ) : stats ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="cyber-card p-4">
-                <p className="stat-label">{translate("common:project")}</p>
-                <p className="stat-value">{stats.total_projects}</p>
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1">{translate("common:active")} {stats.active_projects}</p>
-              </div>
-              <div className="cyber-card p-4">
-                <p className="stat-label">{translate("system:taskRecords")}</p>
-                <p className="stat-value">{stats.total_tasks}</p>
-                <p className="text-xs text-muted-foreground mt-1">{translate("system:completed")} {stats.completed_tasks} {translate("system:inProgress")} {stats.running_tasks}</p>
-              </div>
-              <div className="cyber-card p-4">
-                <p className="stat-label">{translate("common:issues")}</p>
-                <p className="stat-value">{stats.total_issues}</p>
-                <p className="text-xs text-muted-foreground mt-1">{translate("system:open")} {stats.open_issues} {translate("system:resolved")} {stats.resolved_issues}</p>
-              </div>
-              <div className="cyber-card p-4">
-                <p className="stat-label">{translate("system:analysisRecords")}</p>
-                <p className="stat-value">{stats.total_analyses}</p>
-                <p className="text-xs text-muted-foreground mt-1">{translate("common:instantAnalysis")}</p>
-              </div>
-            </div>
+            <Facts items={[
+              { label: translate("common:projects"), value: stats.total_projects, note: `${translate("common:active")} ${stats.active_projects}` },
+              { label: translate("system:taskRecords"), value: stats.total_tasks, note: `${translate("system:completed")} ${stats.completed_tasks}` },
+              { label: translate("common:issues"), value: stats.total_issues, note: `${translate("system:open")} ${stats.open_issues}` },
+              { label: translate("system:analysisRecords"), value: stats.total_analyses },
+            ]} />
           ) : (
             <div className="bg-sky-500/10 border border-sky-500/30 p-4 flex items-start gap-3 rounded-lg">
               <Info className="h-5 w-5 text-sky-700 dark:text-sky-400 mt-0.5" />
@@ -350,7 +324,7 @@ export function DatabaseManager() {
           <Database className="w-5 h-5 text-primary" />
           <h3 className="text-lg font-semibold text-foreground">{translate("system:dataManagement")}</h3>
         </div>
-        <div className="p-6 space-y-6">
+        <div className="px-4 py-3 space-y-6">
           {message && (
             <div className={`p-4 flex items-start gap-3 rounded-lg ${
               message.type === 'success'
@@ -368,70 +342,22 @@ export function DatabaseManager() {
             </div>
           )}
 
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Download className="h-4 w-4 text-sky-700 dark:text-sky-400" />
-                {translate("system:exportData")}
-              </h4>
-              <p className="text-xs text-muted-foreground">{translate("system:databaseBackupScope")}</p>
-              <Button
-                onClick={handleExport}
-                disabled={loading}
-                className="w-full cyber-btn-outline h-10"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                {translate("system:exportData")}
-              </Button>
+          <div className="!mt-0 divide-y divide-border">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+              <div className="min-w-0 flex-[1_1_20rem]"><h4 className="text-sm font-semibold">{translate("system:exportData")}</h4>
+                <p className="max-w-[80ch] text-sm text-muted-foreground">{translate("system:databaseBackupScope")}</p></div>
+              <Button variant="outline" onClick={handleExport} disabled={loading}>{translate("system:exportData")}</Button>
             </div>
-
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Upload className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                {translate("system:importData")}
-              </h4>
-              <p className="text-xs text-muted-foreground">{translate("system:restoreDataFromAJsonFileUpTo50")}</p>
-              <Button
-                onClick={() => document.getElementById('import-file')?.click()}
-                disabled={loading}
-                className="w-full cyber-btn-outline h-10"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {translate("system:importData")}
-              </Button>
-              <input
-                id="import-file"
-                type="file"
-                accept=".json"
-                onChange={handleImport}
-                className="hidden"
-              />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+              <div className="min-w-0 flex-[1_1_20rem]"><h4 className="text-sm font-semibold">{translate("system:importData")}</h4>
+                <p className="max-w-[80ch] text-sm text-muted-foreground">{translate("system:restoreDataFromAJsonFileUpTo50")}</p></div>
+              <Button variant="outline" onClick={() => document.getElementById("import-file")?.click()} disabled={loading}>{translate("system:importData")}</Button>
+              <input id="import-file" type="file" accept=".json" onChange={handleImport} className="hidden" />
             </div>
-
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-2">
-                <Trash2 className="h-4 w-4" />
-                {translate("system:clearData")}
-              </h4>
-              <p className="text-xs text-muted-foreground">{translate("system:permanentlyDeleteAllData")}</p>
-              <Button
-                onClick={handleClear}
-                disabled={loading}
-                className="w-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-700 dark:text-rose-400 border border-rose-500/30 h-10"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                {translate("system:clearData")}
-              </Button>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-border border-dashed">
-            <div className="bg-sky-500/10 border border-sky-500/30 p-4 flex items-start gap-3 rounded-lg">
-              <Info className="h-5 w-5 text-sky-700 dark:text-sky-400 mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-sky-700 dark:text-sky-300/90">
-                <strong className="text-sky-700 dark:text-sky-400">{translate("system:tip")}</strong>
-                {translate("system:dataIsStoredInPostgresqlAndSyncsAcrossUsers")}
-              </p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+              <div className="min-w-0 flex-[1_1_20rem]"><h4 className="text-sm font-semibold">{translate("system:clearData")}</h4>
+                <p className="max-w-[80ch] text-sm text-muted-foreground">{translate("system:permanentlyDeleteAllData")}</p></div>
+              <Button variant="outline" onClick={handleClear} disabled={loading} className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground">{translate("system:clearData")}</Button>
             </div>
           </div>
         </div>

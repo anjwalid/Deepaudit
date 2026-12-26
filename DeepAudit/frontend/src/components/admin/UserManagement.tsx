@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AxiosError } from "axios";
-import { ChevronLeft, ChevronRight, Download, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { uiLocale } from "@/i18n";
 import { createUser, deleteUser, getUsers, toggleUserStatus, updateUser, type UserPage } from "@/shared/api/users";
 import { downloadBlob } from "@/shared/utils/utils";
 import { UserDetails } from "./UserDetails";
+import { Facts } from "@/components/layout/Panel";
 import { useAuth } from "@/shared/context/AuthContext";
 import { DEFAULT_CONFIG } from "@/shared/constants";
 import { useDebounce } from "@/shared/hooks/useDebounce";
@@ -57,12 +58,7 @@ function UserSummary({ version }: { version: number }) {
     return () => { active = false; };
   }, [version]);
 
-  return <dl className="grid gap-px border border-border bg-border sm:grid-cols-3">
-    {["auth:totalUsers", "auth:admins", "auth:disabledUsers"].map((label, index) => <div key={label} className="bg-card px-4 py-3">
-      <dt className="stat-label">{t(label)}</dt>
-      <dd className="stat-value">{totals[index] ?? "—"}</dd>
-    </div>)}
-  </dl>;
+  return <Facts items={["auth:totalUsers", "auth:admins", "auth:disabledUsers"].map((label, index) => ({ label: t(label), value: totals[index] ?? "—" }))} />;
 }
 
 export function UserManagement() {
@@ -196,9 +192,9 @@ export function UserManagement() {
             <SelectItem value="disabled">{t("auth:disabled")}</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" disabled={busy || !result?.total} onClick={() => void exportCsv()}><Download />{t("auth:exportCsv")}</Button>
+        <Button variant="outline" disabled={busy || !result?.total} onClick={() => void exportCsv()}>{t("auth:exportCsv")}</Button>
         <Button className="cyber-btn-primary" onClick={() => setAction({ kind: "create" })}>
-          <Plus />{t("auth:createUser")}
+          {t("auth:createUser")}
         </Button>
       </div>
       {selected.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm">
@@ -226,7 +222,7 @@ export function UserManagement() {
                   onCheckedChange={checked => setSelected(current => checked ? [...current, target.id] : current.filter(id => id !== target.id))} /></td>
                 <td className="min-w-52 max-w-80 break-words">
                   <button type="button" aria-expanded={openId === target.id} onClick={() => setOpenId(openId === target.id ? null : target.id)}
-                    className="text-left font-semibold text-primary hover:underline">{name}</button>
+                    className="row-link max-w-full text-left">{name}</button>
                   {target.full_name && <div className="text-muted-foreground">{target.email}</div>}
                   {target.phone && <div className="text-muted-foreground">{target.phone}</div>}
                 </td>

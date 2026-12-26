@@ -88,7 +88,7 @@ export function SurfacePanel({ task, notes, signals, onSignal }: {
             </summary>
             <RecordFields record={note.payload} />
             {!!hits?.length && <ul className="space-y-1 border-t border-border pt-2 text-xs">{hits.map(hit =>
-              <li key={hit.id}><button type="button" onClick={() => onSignal(hit.id)} className="rounded py-1 text-left text-primary hover:underline">
+              <li key={hit.id}><button type="button" onClick={() => onSignal(hit.id)} className="rounded py-1 text-left underline-offset-2 hover:underline">
                 <code className="break-all">{locationLabel(hit.file_path, hit.line_start, hit.line_end)}</code> {formatTitle(hit.message)} <ArrowRight className="inline size-3" />
               </button></li>)}</ul>}
           </details>;

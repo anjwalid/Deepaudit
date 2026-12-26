@@ -123,7 +123,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
         <div className="space-y-1.5">
-          <Label htmlFor="agent-project-select" className="block text-xs font-semibold text-muted-foreground">
+          <Label htmlFor="agent-project-select" className="block text-sm font-semibold">
             {translate("common:project")}
           </Label>
           <Select value={projectId} onValueChange={setProjectId} disabled={loading || saving || !projects.length}>
@@ -253,11 +253,8 @@ export default function CreateAgentTaskDialog({ open, onOpenChange, createStatic
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="audit-config cyber-dialog flex max-h-[88dvh] w-[min(94vw,38rem)] max-w-none flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="cyber-dialog-header flex-shrink-0 px-5 py-4">
+        <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/40 bg-primary/15">
-              <Bot className="h-5 w-5 text-primary" />
-            </div>
             <div>
               <DialogTitle className="text-base font-semibold tracking-normal text-foreground">
                 {translate("agent:newWhiteBoxAudit")}

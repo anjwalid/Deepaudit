@@ -93,7 +93,7 @@ export default {
   "projectCreated": "Project created",
   "projectCreationError": "Could not create project: {{errorMessage}}",
   "projectDeletionError": "Could not delete project: {{errorMessage}}",
-  "projectDescription": "// Project description…",
+  "projectDescription": "Project description…",
   "projectDetailsSaved": "Project details saved",
   "projectMovedToTheRecycleBin": "Project “{{name}}” moved to the recycle bin",
   "projectMovesToTheRecycleBin": "Project moves to the recycle bin",

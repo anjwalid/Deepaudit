@@ -1,4 +1,8 @@
 export default {
+  "riskByProject": "Risk by project",
+  "riskNote": "Latest completed agent audit of each project, highest risk first",
+  "noRiskYet": "No completed agent audit yet. Run one to see where the risk is.",
+  "lastAudit": "Last audit",
   "agentTaskCompleted": "Agent task completed",
   "agentTaskFailed": "Agent task failed",
   "agentTaskPending": "Agent task pending",

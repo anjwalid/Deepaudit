@@ -23,30 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
-import {
-  FileText,
-  FileJson,
-  FileCode,
-  Download,
-  Loader2,
-  Copy,
-  Check,
-  AlertTriangle,
-  RefreshCw,
-  Eye,
-  Terminal,
-  Bug,
-  CheckCircle2,
-  Sparkles,
-  Settings2,
-  ChevronDown,
-  ChevronUp,
-  Search,
-  Keyboard,
-  FileDown,
-  Zap,
-  Clock,
-} from "lucide-react";
+import { FileText, FileJson, FileCode, Download, Loader2, Copy, Check, AlertTriangle, RefreshCw, Eye, Settings2, ChevronDown, ChevronUp, Search } from "lucide-react";
 import { apiClient } from "@/shared/api/serverClient";
 import type { AgentTask, AgentFinding } from "@/shared/api/agentTasks";
 
@@ -142,148 +119,8 @@ const safeReportUrl = (href?: string | null): string | null => {
 };
 
 // 获取安全评分颜色
-function getScoreColor(score: number): { text: string; bg: string; glow: string } {
-  if (score >= 80) return { text: "text-emerald-600 dark:text-emerald-400", bg: "stroke-emerald-500", glow: "" };
-  if (score >= 60) return { text: "text-amber-600 dark:text-amber-400", bg: "stroke-amber-500", glow: "" };
-  if (score >= 40) return { text: "text-orange-600 dark:text-orange-400", bg: "stroke-orange-500", glow: "" };
-  return { text: "text-rose-600 dark:text-rose-400", bg: "stroke-rose-500", glow: "" };
-}
 
 // ============ Sub Components ============
-
-// 环形进度条组件
-const CircularProgress = memo(function CircularProgress({
-  value,
-  size = 80,
-  strokeWidth = 6,
-  className = "",
-}: {
-  value: number;
-  size?: number;
-  strokeWidth?: number;
-  className?: string;
-}) {
-  const { t: translate } = useTranslation();
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const offset = circumference - (value / 100) * circumference;
-  const colors = getScoreColor(value);
-
-  return (
-    <div className={`relative inline-flex items-center justify-center ${className}`}>
-      <svg width={size} height={size} className="-rotate-90">
-        {/* Background circle */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          className="text-slate-300 dark:text-slate-700"
-        />
-        {/* Progress circle */}
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={strokeWidth}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className={`${colors.bg} ${colors.glow} transition-all duration-1000 ease-out`}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-xl font-semibold ${colors.text}`}>
-          {value.toFixed(0)}
-        </span>
-        <span className="text-[8px] text-muted-foreground">{translate("agent:points")}</span>
-      </div>
-    </div>
-  );
-});
-
-// 增强统计卡片组件
-const EnhancedStatsPanel = memo(function EnhancedStatsPanel({
-  task,
-}: {
-  task: AgentTask;
-  findings: AgentFinding[];
-}) {
-  const { t: translate } = useTranslation();
-  const totalFindings = task.findings_count || 0;
-  const criticalAndHigh = (task.critical_count || 0) + (task.high_count || 0);
-  const verified = task.verified_count || 0;
-  const score = task.security_score;
-
-  const stats = [
-    {
-      icon: <Bug className="w-4 h-4" />,
-      label: translate("agent:totalVulnerabilities"),
-      value: totalFindings,
-      color: "text-foreground",
-      iconColor: "text-rose-600 dark:text-rose-400",
-      trend: totalFindings > 0 ? "up" : null,
-    },
-    {
-      icon: <AlertTriangle className="w-4 h-4" />,
-      label: translate("agent:highSeverityIssues"),
-      value: criticalAndHigh,
-      color: criticalAndHigh > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground",
-      iconColor: "text-orange-600 dark:text-orange-400",
-      trend: criticalAndHigh > 0 ? "critical" : null,
-    },
-    {
-      icon: <CheckCircle2 className="w-4 h-4" />,
-      label: translate("common:verified"),
-      value: verified,
-      color: "text-emerald-600 dark:text-emerald-400",
-      iconColor: "text-emerald-600 dark:text-emerald-400",
-      trend: null,
-    },
-  ];
-
-  return (
-    <div className="flex items-stretch gap-4">
-      {/* 环形安全评分 */}
-      <div className="flex items-center justify-center p-3 rounded-xl bg-muted/50 border border-border">
-        {score == null ? translate("agent:unscored") : <CircularProgress value={score} size={72} strokeWidth={5} />}
-      </div>
-
-      {/* 统计数字网格 */}
-      <div className="flex-1 grid grid-cols-3 gap-2">
-        {stats.map((stat, index) => (
-          <div
-            key={index}
-            className="relative p-3 rounded-xl bg-muted/50 border border-border group hover:border-border transition-all duration-300"
-          >
-            <div className="flex items-center gap-2 mb-1.5">
-              <div className={`${stat.iconColor} opacity-80`}>
-                {stat.icon}
-              </div>
-              <span className="text-xs text-muted-foreground font-medium">
-                {stat.label}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className={`text-2xl font-semibold ${stat.color}`}>
-                {stat.value}
-              </span>
-              {stat.trend === "critical" && stat.value > 0 && (
-                <Zap className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-              )}
-            </div>
-
-            {/* 悬浮光效 */}
-            <div className="absolute inset-0 rounded-xl bg-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-});
 
 // 格式选择卡片组件
 const FormatSelector = memo(function FormatSelector({
@@ -472,7 +309,6 @@ const MarkdownPreview = memo(function MarkdownPreview({
                     {codeLanguage || "code"}
                   </span>
                 </div>
-                <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
               <div className="relative">
                 {/* 行号 */}
@@ -519,7 +355,6 @@ const MarkdownPreview = memo(function MarkdownPreview({
       if (line.startsWith("## ")) {
         elements.push(
           <h2 key={index} className="text-lg font-semibold text-foreground mt-6 mb-3 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary/60" />
             {highlightText(line.slice(3), searchQuery)}
           </h2>
         );
@@ -1643,50 +1478,30 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl h-[90vh] bg-background border-border p-0 gap-0 overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="relative px-6 py-5 border-b border-border bg-card">
-          <DialogHeader className="relative">
+        <div className="border-b border-border px-6 py-4">
+          <DialogHeader className="p-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="relative p-3 rounded-xl bg-primary/10 border border-primary/30">
-                  <FileDown className="w-6 h-6 text-primary" />
-                </div>
                 <div>
                   <DialogTitle className="text-xl font-semibold text-foreground flex items-center gap-2">
                     {translate("common:exportAuditReport")}
-                    <Sparkles className="w-4 h-4 text-primary/60" />
                   </DialogTitle>
-                  {exportOptions.includeMetadata && <p className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
-                    <Clock className="w-3 h-3" />
+                  {exportOptions.includeMetadata && <p className="text-sm text-muted-foreground">
                     {formatTitle(task.name || "") || `Task ${task.id.slice(0, 8)}`}
                   </p>}
                 </div>
               </div>
 
-              {/* 快捷键提示 */}
-              <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground">
-                <div className="flex items-center gap-1 px-2 py-1 rounded bg-muted border border-border">
-                  <Keyboard className="w-3 h-3" />
-                  <span>{translate("agent:sDownload")}</span>
-                </div>
-                <div className="flex items-center gap-1 px-2 py-1 rounded bg-muted border border-border">
-                  <span>{translate("agent:label13Switch")}</span>
-                </div>
-              </div>
             </div>
           </DialogHeader>
         </div>
 
         {/* 主体内容区域 */}
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Stats Summary - 增强统计卡片 */}
-          <div className="px-6 py-4 border-b border-border bg-card/80">
-            <EnhancedStatsPanel task={task} findings={findings} />
-          </div>
-
           {/* 两栏布局：左侧配置，右侧预览 */}
-          <div className="flex-1 flex min-h-0">
+          <div className="flex min-h-0 flex-1 max-md:flex-col">
             {/* 左侧：格式选择和配置 */}
-            <div className="w-72 flex-shrink-0 border-r border-border bg-card/50 p-4 space-y-4 overflow-y-auto">
+            <div className="shrink-0 space-y-4 overflow-y-auto border-border p-4 max-md:max-h-52 max-md:border-b md:w-60 md:border-r">
               {/* 格式选择 */}
               <div>
                 <h3 className="text-xs font-semibold text-muted-foreground mb-3 flex items-center gap-2">
@@ -1707,26 +1522,10 @@ export const ReportExportDialog = memo(function ReportExportDialog({
                 onToggle={() => setOptionsExpanded(!optionsExpanded)}
               />
 
-              {/* 格式信息 */}
-              <div className="p-3 rounded-xl bg-muted border border-border">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className={FORMAT_CONFIG[activeFormat].color}>
-                    {FORMAT_CONFIG[activeFormat].icon}
-                  </div>
-                  <span className="text-sm font-medium text-foreground">
-                    {FORMAT_CONFIG[activeFormat].label}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {activeFormat === "markdown" && translate("agent:openMarkdownInAnyTextEditorForEditingAnd")}
-                  {activeFormat === "json" && translate("agent:useTheCompleteStructuredJsonDataForProcessingAnd")}
-                  {activeFormat === "html" && translate("agent:openTheStyledHtmlReportDirectlyInABrowser")}
-                </p>
-              </div>
             </div>
 
             {/* 右侧：预览区域 */}
-            <div className="flex-1 flex flex-col min-h-0 cyber-dialog">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {/* 预览工具栏 */}
               <div className="flex-shrink-0 flex items-center justify-between px-4 py-2.5 border-b border-border bg-muted/50">
                 <div className="flex items-center gap-3">
@@ -1788,7 +1587,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
 
               {/* 预览内容 */}
               <div className="flex-1 min-h-0 overflow-hidden">
-                <ScrollArea className="h-full">
+                <ScrollArea className="h-full [&_[data-radix-scroll-area-viewport]>div]:!block">
                   <div className="p-5">
                   {preview.loading ? (
                     <PreviewSkeleton />
@@ -1838,18 +1637,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
         {/* Footer - 增强设计 */}
         <div className="px-6 py-4 border-t border-border bg-card">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${FORMAT_CONFIG[activeFormat].bgColor}`}>
-                <span className={FORMAT_CONFIG[activeFormat].color}>
-                  {FORMAT_CONFIG[activeFormat].icon}
-                </span>
-                <span className="">
-                  {FORMAT_CONFIG[activeFormat].label} ({FORMAT_CONFIG[activeFormat].extension})
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
               <Button
                 variant="ghost"
                 onClick={() => onOpenChange(false)}
