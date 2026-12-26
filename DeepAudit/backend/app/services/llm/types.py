@@ -40,6 +40,7 @@ class LLMProvider(str, Enum):
     FIREWORKS = "fireworks"
     AZURE = "azure"
     OPENAI_COMPATIBLE = "openai_compatible"
+    CLAUDE_CODE = "claude_code"  # Commande « claude -p », usage personnel
 
 
 @dataclass
@@ -287,6 +288,7 @@ DEFAULT_MODELS: dict[LLMProvider, str] = {
     LLMProvider.FIREWORKS: "accounts/fireworks/models/deepseek-v4",
     LLMProvider.AZURE: "gpt-6.2-astra",
     LLMProvider.OPENAI_COMPATIBLE: "gpt-6.2-astra",
+    LLMProvider.CLAUDE_CODE: "sonnet",
 }
 
 
@@ -312,6 +314,7 @@ DEFAULT_BASE_URLS: dict[LLMProvider, str] = {
     LLMProvider.FIREWORKS: "https://api.fireworks.ai/inference/v1",
     LLMProvider.AZURE: "",
     LLMProvider.OPENAI_COMPATIBLE: "",
+    LLMProvider.CLAUDE_CODE: "",
 }
 
 

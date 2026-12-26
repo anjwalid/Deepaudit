@@ -5,7 +5,7 @@
 import json
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -20,6 +20,7 @@ from app.core.encryption import (
     without_embedding_key,
 )
 from app.db.session import get_db
+from app.core.permissions import is_system_admin
 from app.models.user import User
 from app.models.user_config import UserConfig
 from app.services.llm.factory import NATIVE_ONLY_PROVIDERS, LLMFactory
@@ -168,12 +169,22 @@ def get_default_config() -> dict:
     }
 
 
+def _check_claude_code_access(provider: str | None, user: User) -> None:
+    """L'abonnement relié au serveur est personnel : il ne sert pas aux autres comptes."""
+    if provider == LLMProvider.CLAUDE_CODE.value and not (
+        settings.CLAUDE_CODE_ENABLED and is_system_admin(user)
+    ):
+        raise HTTPException(
+            status_code=403, detail="Le fournisseur Claude Code est réservé à l'administrateur"
+        )
+
+
 def _env_metadata(llm_config: dict) -> dict:
     try:
         provider = LLMService._parse_provider(
             llm_config.get("llmProvider") or settings.LLM_PROVIDER
         )
-        has_env_key = provider == LLMProvider.OLLAMA or bool(LLMService.env_api_key(provider))
+        has_env_key = provider in {LLMProvider.OLLAMA, LLMProvider.CLAUDE_CODE} or bool(LLMService.env_api_key(provider))
     except ValueError:
         # A legacy row with an unknown provider must still be editable.
         has_env_key = False
@@ -266,6 +277,8 @@ async def update_my_config(
     current_user: User = Depends(deps.get_current_user),
 ) -> Any:
     """更新当前用户的配置"""
+    if config_in.llmConfig:
+        _check_claude_code_access(config_in.llmConfig.llmProvider, current_user)
     result = await db.execute(select(UserConfig).where(UserConfig.user_id == current_user.id))
     config = result.scalar_one_or_none()
 
@@ -434,6 +447,7 @@ async def test_llm_connection(
         },
     }
 
+    _check_claude_code_access(request.provider.strip().lower(), current_user)
     secrets = (request.apiKey,)
     try:
         try:
@@ -597,7 +611,7 @@ async def test_llm_connection(
 
 
 @router.get("/llm-providers")
-async def get_llm_providers() -> Any:
+async def get_llm_providers(current_user: User = Depends(deps.get_current_user)) -> Any:
     """获取支持的LLM提供商列表"""
     catalog = {
         LLMProvider.OPENAI: ("OpenAI", "international"),
@@ -621,6 +635,8 @@ async def get_llm_providers() -> Any:
         LLMProvider.OLLAMA: ("Ollama", "local"),
         LLMProvider.OPENAI_COMPATIBLE: ("Custom OpenAI-compatible relay", "custom"),
     }
+    if settings.CLAUDE_CODE_ENABLED and is_system_admin(current_user):
+        catalog[LLMProvider.CLAUDE_CODE] = ("Claude Code (abonnement personnel)", "local")
     return {
         "providers": [
             {
@@ -631,7 +647,7 @@ async def get_llm_providers() -> Any:
                 "defaultModel": LLMFactory.get_default_model(provider),
                 "models": LLMFactory.get_available_models(provider),
                 "defaultBaseUrl": DEFAULT_BASE_URLS[provider],
-                "requiresApiKey": provider != LLMProvider.OLLAMA,
+                "requiresApiKey": provider not in {LLMProvider.OLLAMA, LLMProvider.CLAUDE_CODE},
                 "requiresBaseUrl": provider in {LLMProvider.OPENAI_COMPATIBLE, LLMProvider.AZURE},
                 "supportsReasoningEffort": provider not in NATIVE_ONLY_PROVIDERS,
             }

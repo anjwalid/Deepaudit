@@ -46,6 +46,16 @@ fi
 cd "$SRC"
 FICHIERS=(-f docker-compose.prod.yml -f "$ICI/compose.local.yml" -f "$ICI/regles/compose.regles.yml")
 if grep -qE '^LLM_CA_BUNDLE=.+' .env 2>/dev/null; then FICHIERS+=(-f "$ICI/compose.llm.yml"); fi
+if grep -qE '^CLAUDE_CODE_OAUTH_TOKEN=.+' .env 2>/dev/null; then
+  if grep -qE '^DOMAINE=.+' .env; then
+    echo "Claude Code est réservé à un usage personnel : retirez CLAUDE_CODE_OAUTH_TOKEN ou DOMAINE de .env." >&2
+    exit 1
+  fi
+  if [[ $CIBLE == backend || $CIBLE == tout ]] || ! docker image inspect deepaudit-backend:claude >/dev/null 2>&1; then
+    docker build -t deepaudit-backend:claude - < "$ICI/Dockerfile.claude-code"
+  fi
+  FICHIERS+=(-f "$ICI/compose.claude-code.yml")
+fi
 if grep -qE '^DOMAINE=.+' .env 2>/dev/null; then
   export SAAS_DIR="$ICI/saas"
   mkdir -p "$SAAS_DIR/sauvegardes"

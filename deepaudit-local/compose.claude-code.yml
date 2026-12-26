@@ -1,0 +1,8 @@
+# Claude Code comme fournisseur d'IA : usage personnel seulement, avec votre propre abonnement.
+services:
+  backend:
+    image: deepaudit-backend:claude
+    environment:
+      CLAUDE_CODE_ENABLED: "true"
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:?Lancez « claude setup-token » puis renseignez .env}
+      CLAUDE_CODE_MAX_PROCESSES: ${CLAUDE_CODE_MAX_PROCESSES:-2}

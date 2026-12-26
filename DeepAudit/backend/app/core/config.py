@@ -109,6 +109,12 @@ class Settings(BaseSettings):
     DOUBAO_API_KEY: str | None = None
     OLLAMA_BASE_URL: str | None = "http://localhost:11434/v1"
 
+    # Claude Code comme fournisseur : usage personnel, réservé aux administrateurs
+    CLAUDE_CODE_ENABLED: bool = False
+    CLAUDE_CODE_PATH: str = "claude"
+    CLAUDE_CODE_OAUTH_TOKEN: str | None = None  # créé avec « claude setup-token »
+    CLAUDE_CODE_MAX_PROCESSES: int = Field(default=2, ge=1, le=16)
+
     # 允许访问的内部 Git 主机名、通配符或 CIDR，以逗号分隔
     GIT_ALLOWED_HOSTS: str = ""
     SSH_ALLOWED_HOSTS: str = ""

@@ -78,7 +78,10 @@ def dns_record(ip):
 async def test_catalog_matches_factory():
     providers = (await api.get_llm_providers())["providers"]
     assert len(providers) == 20
-    assert {p["id"] for p in providers} == set(LLMFactory.get_supported_providers())
+    # Claude Code n'apparaît que si l'exploitant l'active (voir test_claude_code_provider.py).
+    assert {p["id"] for p in providers} == set(LLMFactory.get_supported_providers()) - {
+        LLMProvider.CLAUDE_CODE
+    }
     assert "kimi-k2.5" in next(p["models"] for p in providers if p["id"] == "moonshot")
     for row in providers:
         provider = LLMProvider(row["id"])
@@ -239,7 +242,9 @@ async def test_top_p_partial_save_and_clear(api_env, monkeypatch):  # noqa: F811
         assert (await api.get_my_config(db, owner)).llmConfig["llmTopP"] is None
 
 
-@pytest.mark.parametrize("name", [p.value for p in LLMProvider] + ["custom"])
+@pytest.mark.parametrize(
+    "name", [p.value for p in LLMProvider if p != LLMProvider.CLAUDE_CODE] + ["custom"]
+)
 async def test_connection_endpoint_uses_effective_provider(name, monkeypatch):
     provider = LLMService._parse_provider(name)
     base = RELAY if provider in {LLMProvider.AZURE, LLMProvider.OPENAI_COMPATIBLE} else None

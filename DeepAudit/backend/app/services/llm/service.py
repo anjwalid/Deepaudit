@@ -16,7 +16,7 @@ from typing import Any
 from app.core.config import settings
 
 from .base_adapter import BaseLLMAdapter
-from .factory import NATIVE_ONLY_PROVIDERS, LLMFactory
+from .factory import NATIVE_ONLY_PROVIDERS, NATIVE_TOOL_PROVIDERS, LLMFactory
 from .types import (
     DEFAULT_BASE_URLS,
     DEFAULT_MODELS,
@@ -132,6 +132,9 @@ class LLMService:
                 api_key = self.env_api_key(provider)
             if not api_key and provider == LLMProvider.OLLAMA:
                 api_key = "ollama"
+            if provider == LLMProvider.CLAUDE_CODE:
+                # Connexion du serveur, jamais une clé saisie dans l'interface.
+                api_key, base_url = settings.CLAUDE_CODE_OAUTH_TOKEN or "claude-code", None
 
             model = (
                 (user_llm_config.get("llmModel") or "").strip()
@@ -472,7 +475,7 @@ Please analyze the following code:
         reasoning_effort,
         extra_body,
     ):
-        if self.config.provider in NATIVE_ONLY_PROVIDERS and (
+        if self.config.provider in NATIVE_ONLY_PROVIDERS - NATIVE_TOOL_PROVIDERS and (
             tools or any(m.get("tool_calls") or m["role"] == "tool" for m in messages)
         ):
             raise LLMError(

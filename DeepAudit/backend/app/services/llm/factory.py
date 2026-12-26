@@ -11,6 +11,7 @@ from dataclasses import asdict
 
 from .adapters import (
     BaiduAdapter,
+    ClaudeCodeAdapter,
     DoubaoAdapter,
     LiteLLMAdapter,
     MinimaxAdapter,
@@ -23,7 +24,10 @@ NATIVE_ONLY_PROVIDERS = {
     LLMProvider.BAIDU,
     LLMProvider.MINIMAX,
     LLMProvider.DOUBAO,
+    LLMProvider.CLAUDE_CODE,
 }
+# Adaptateurs natifs capables de demander des appels d'outils
+NATIVE_TOOL_PROVIDERS = {LLMProvider.CLAUDE_CODE}
 
 
 class LLMFactory:
@@ -75,6 +79,7 @@ class LLMFactory:
             LLMProvider.BAIDU: BaiduAdapter,
             LLMProvider.MINIMAX: MinimaxAdapter,
             LLMProvider.DOUBAO: DoubaoAdapter,
+            LLMProvider.CLAUDE_CODE: ClaudeCodeAdapter,
         }
 
         adapter_class = native_adapter_map.get(config.provider)
@@ -109,6 +114,7 @@ class LLMFactory:
     def get_available_models(cls, provider: LLMProvider) -> list[str]:
         """获取提供商的可用模型列表"""
         models = {
+            LLMProvider.CLAUDE_CODE: ["sonnet", "opus", "haiku"],
             LLMProvider.OPENROUTER: [
                 "deepseek/deepseek-v4.1-flash-1017",
                 "openai/gpt-6.2-astra",

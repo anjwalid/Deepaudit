@@ -31,6 +31,15 @@ Puis relancer sans reconstruire : `./deepaudit-local/recompiler.sh config`
 
 Les réglages enregistrés dans l'interface passent avant ceux de `.env`.
 
+## Utiliser Claude Code et son abonnement (usage personnel)
+
+1. Sur votre ordinateur : `npm install -g @anthropic-ai/claude-code`, puis `claude setup-token` (abonnement Claude nécessaire).
+2. Ajouter dans `DeepAudit/.env` : `CLAUDE_CODE_OAUTH_TOKEN=le-jeton-affiché`. Ce jeton donne accès à votre abonnement : ne le partagez pas.
+3. `./deepaudit-local/recompiler.sh backend`
+4. Dans l'application, avec le compte administrateur : Paramètres > « Claude Code (abonnement personnel) », modèle `sonnet`, `opus` ou `haiku`, puis « Tester ».
+
+Seuls les administrateurs peuvent le choisir, et `recompiler.sh` refuse de l'associer à `DOMAINE` : pour des clients, il faut une clé API. Commencer par quelques fichiers avec un budget de tokens. Chaque tour renvoie toute la conversation, donc la limite de l'abonnement s'atteint vite. Quand elle est atteinte, l'audit s'arrête et peut être repris plus tard.
+
 ## Mettre en ligne (production)
 
 Il faut un serveur Linux dédié (le backend pilote Docker, il a donc de fait les droits root), Docker + Compose, Node.js 20, les ports 80 et 443 ouverts et un nom de domaine dont l'enregistrement DNS pointe vers ce serveur.
