@@ -15,10 +15,11 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Literal
 
+from docker.errors import DockerException
+
 from app.services.llm import LLMService
 from app.services.llm.types import FatalLLMError
 from app.utils.async_utils import prepare_in_thread
-from docker.errors import DockerException
 
 from ..blackboard import AuditBlackboard, AuditSlice, CustomTaintSpec, HardGateValidator, SastSignal
 from ..blackboard.artifacts import MAX_INLINE_CHARS, MAX_INLINE_LINES
@@ -26,6 +27,7 @@ from ..blackboard.store import blackboard_delta
 from ..intelligence import CodeIndex, CodeIntelligenceService, LSPBridge
 from ..intelligence._detection import TEST_PATH
 from ..intelligence.backends import ProjectTaintSpec, TaintBackendResult, create_taint_backend
+from ..intelligence.unmapped import unmapped_sources
 from ..pipeline import (
     AgentTreeNodeRecord,
     AuditCoverage,
@@ -156,6 +158,7 @@ class AuditOrchestrator:
         self.error: str | None = None
         self.warnings: list[str] = []
         self.repo_stats = {}
+        self.unmapped_sources = {}
         self.in_scope_files: set[str] | None = None
         self.sandbox = None
         self.custom_rules = None
@@ -401,6 +404,9 @@ class AuditOrchestrator:
         self.index = stack.enter_context(CodeIndex(self.root, database))
         if self.config.target_files is not None or self.config.exclude_patterns:
             self.in_scope_files = self.index.file_paths()
+        self.unmapped_sources = await asyncio.to_thread(
+            unmapped_sources, self.root, self.index.file_paths()
+        )
         languages = sorted(repo.languages, key=lambda lang: (-repo.languages[lang], lang))
         if self.config.use_sandbox:
             try:
@@ -887,6 +893,8 @@ class AuditOrchestrator:
             "languages": self.repo_stats["languages"],
             "sandbox_available": self.sandbox is not None,
         }
+        if self.unmapped_sources:
+            task["unmapped_sources"] = self.unmapped_sources
         if self.config.target_vulnerabilities:
             task["target_vulnerabilities"] = self.config.target_vulnerabilities
         if not any(n.role == "architect" and n.status == "completed" for n in self.nodes.values()):
