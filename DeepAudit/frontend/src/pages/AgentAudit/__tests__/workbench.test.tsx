@@ -26,7 +26,7 @@ const project: Project = {
 vi.mock("@/shared/api/agentTasks", async importOriginal => ({
   ...await importOriginal<typeof api>(),
   getAgentTask: vi.fn(), getAgentFindings: vi.fn(), getAgentTree: vi.fn(), getAgentSlices: vi.fn(),
-  getAgentBlackboard: vi.fn(), getAgentSignals: vi.fn(), getAgentEvents: vi.fn(), listAgentEvents: vi.fn(), updateAgentFinding: vi.fn(),
+  getAgentBlackboard: vi.fn(), getAgentHandoffs: vi.fn(), getAgentSignals: vi.fn(), getAgentEvents: vi.fn(), listAgentEvents: vi.fn(), updateAgentFinding: vi.fn(),
   streamAgentEvents: vi.fn(), resumeAgentTask: vi.fn(),
 }));
 afterEach(cleanup);
@@ -156,6 +156,32 @@ describe("workbench route", () => {
     </MemoryRouter>);
     if (path.endsWith("/task")) expect(await screen.findByRole("tab", { name: "Trace en direct" })).toBeVisible();
     else expect(await screen.findByRole("button", { name: "Nouvel audit" })).toBeVisible();
+  });
+
+  it("follows a finding across agents in the diagram, then opens its evidence", async () => {
+    vi.mocked(api.getAgentFindings).mockResolvedValue([finding({ candidate_id: "cand", is_verified: true })]);
+    vi.mocked(api.getAgentTree).mockResolvedValue({
+      task_id: "task", root_agent_id: "orchestrator", total_agents: 3, running_agents: 1, completed_agents: 2, failed_agents: 0, total_findings: 1,
+      nodes: treeNodes([
+        { agent_id: "hunter-1", agent_name: "Paiements", role: "hunter" }, { agent_id: "hunter-2", agent_name: "Cache", role: "hunter" },
+        { agent_id: "critic-3", role: "critic", status: "running" },
+      ]),
+    });
+    vi.mocked(api.getAgentHandoffs).mockResolvedValue({ planned_slices: [], findings: [{
+      finding_id: "cand", title: "Montant modifiable", severity: "high", found_by: "hunter-1", reviewed_by: "critic-3", verdict: null,
+      verified_by: null, verification_status: null, verification_tier: null,
+    }] });
+    renderTask();
+    await userEvent.click(await screen.findByRole("tab", { name: "Schéma" }));
+    const hunters = within(await screen.findByRole("region", { name: "Chasseurs" }));
+    const found = await hunters.findByRole("button", { name: "Suivre la faille : Montant modifiable" });
+    expect(hunters.getByText("1 zone sans faille").closest("details")).not.toHaveAttribute("open");
+    expect(within(screen.getByRole("region", { name: "Critic" })).getByRole("button", { name: /Montant modifiable, Examen en cours/ })).toBeVisible();
+    await userEvent.click(found);
+    expect(found).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Voir la chaîne de preuves" }));
+    expect(screen.getByRole("tab", { name: "Constats et chaînes de preuves" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("校验缺失")).toBeVisible();
   });
 
   it("shows the rerun label on a superseded tree node", async () => {

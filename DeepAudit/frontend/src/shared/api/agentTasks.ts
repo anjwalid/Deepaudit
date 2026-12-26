@@ -377,6 +377,27 @@ export async function getAgentSignals(taskId: string, params?: {
   return response.data;
 }
 
+export interface FindingHandoff {
+  finding_id: string;
+  title: string | null;
+  severity: string | null;
+  found_by: string | null;
+  reviewed_by: string | null;
+  verdict: CriticVerdict | null;
+  verified_by: string | null;
+  verification_status: string | null;
+  verification_tier: VerificationTier | null;
+}
+
+export interface AgentHandoffs {
+  findings: FindingHandoff[];
+  planned_slices: string[];
+}
+
+export async function getAgentHandoffs(taskId: string): Promise<AgentHandoffs> {
+  return (await apiClient.get(`/agent-tasks/${taskId}/handoffs`)).data;
+}
+
 export async function getAgentBlackboard(taskId: string, noteType?: string): Promise<AuditBlackboardNote[]> {
   const response = await apiClient.get(`/agent-tasks/${taskId}/blackboard`, {
     params: noteType ? { note_type: noteType } : undefined,

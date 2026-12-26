@@ -1093,6 +1093,112 @@ async def get_agent_tree(
     return _build_tree_response(task_id, rows)
 
 
+class FindingHandoff(BaseModel):
+    """Parcours d'un constat : qui l'a trouvé, contesté, puis vérifié."""
+
+    finding_id: str
+    title: str | None = None
+    severity: str | None = None
+    found_by: str | None = None
+    reviewed_by: str | None = None
+    verdict: str | None = None
+    verified_by: str | None = None
+    verification_status: str | None = None
+    verification_tier: str | None = None
+
+
+class AgentHandoffsResponse(BaseModel):
+    findings: list[FindingHandoff]
+    planned_slices: list[str]
+
+
+@router.get("/{task_id}/handoffs", response_model=AgentHandoffsResponse)
+async def list_agent_handoffs(
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_user),
+) -> AgentHandoffsResponse:
+    """Ce qui passe d'un agent à l'autre, lu dans le journal durable et les points de contrôle."""
+    await _get_authorized_task(db, task_id, current_user)
+    events = await db.execute(
+        select(
+            AgentEvent.event_type, AgentEvent.agent_id, AgentEvent.finding_id, AgentEvent.event_metadata
+        )
+        .where(
+            AgentEvent.task_id == task_id,
+            AgentEvent.event_type.in_(
+                (
+                    "finding_new",
+                    "finding_update",
+                    "finding_rejected_fp",
+                    "finding_verified",
+                    "artifact_submitted",
+                )
+            ),
+        )
+        .order_by(AgentEvent.sequence)
+    )
+    findings: dict[str, FindingHandoff] = {}
+    planned: list[str] = []
+    for kind, agent_id, finding_id, metadata in events:
+        artifact = (metadata or {}).get("artifact")
+        artifact = artifact if isinstance(artifact, dict) else {}
+        if kind == "artifact_submitted":
+            if artifact.get("artifact_type") == "architecture_plan":
+                planned = [
+                    item["slice_id"]
+                    for item in artifact.get("slices") or []
+                    if isinstance(item, dict) and isinstance(item.get("slice_id"), str)
+                ]
+            continue
+        if not finding_id:
+            continue
+        item = findings.setdefault(finding_id, FindingHandoff(finding_id=finding_id))
+        # Un agent relancé remplace le précédent : la dernière ligne fait foi.
+        if kind == "finding_new":
+            item.found_by = agent_id
+            item.title = artifact.get("title")
+            item.severity = artifact.get("severity")
+        elif kind == "finding_verified":
+            item.verified_by = agent_id
+            item.verification_status = artifact.get("verification_status")
+            item.verification_tier = artifact.get("verification_tier")
+        else:
+            item.reviewed_by = agent_id
+            item.verdict = artifact.get("verdict")
+            item.severity = artifact.get("calibrated_severity") or item.severity
+
+    # Constats confiés à un agent qui travaille encore : son verdict n'est pas dans le journal.
+    running = await db.execute(
+        select(AgentTreeNode.agent_id, AgentTreeNode.role, AgentCheckpoint.state_data)
+        .join(
+            AgentCheckpoint,
+            (AgentCheckpoint.task_id == AgentTreeNode.task_id)
+            & (AgentCheckpoint.agent_id == AgentTreeNode.agent_id),
+        )
+        .where(
+            AgentTreeNode.task_id == task_id,
+            AgentTreeNode.status == "running",
+            AgentTreeNode.role.in_(("critic", "verifier")),
+        )
+        .order_by(AgentCheckpoint.created_at)
+    )
+    for agent_id, role, state in running:
+        try:
+            assigned = json.loads(state).get("finding_ids") or []
+        except (ValueError, AttributeError):
+            continue
+        for finding_id in assigned:
+            item = findings.get(finding_id)
+            if item is None:
+                continue
+            if role == "critic" and item.verdict is None:
+                item.reviewed_by = agent_id
+            elif role == "verifier" and item.verification_status is None:
+                item.verified_by = agent_id
+    return AgentHandoffsResponse(findings=list(findings.values()), planned_slices=planned)
+
+
 @router.get("/{task_id}/events/list", response_model=list[AgentEventResponse])
 async def list_agent_events(
     task_id: str,

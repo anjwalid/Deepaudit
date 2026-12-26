@@ -31,6 +31,25 @@
   }
 }
 
+/* Schéma des agents : quatre colonnes, l'intervalle laisse passer les liens. */
+.schema-lanes {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.8fr) repeat(3, minmax(13.5rem, 1fr));
+  column-gap: 4rem;
+  min-width: 62rem;
+  align-items: start;
+}
+
+.schema-links path { transition: opacity 0.15s ease; }
+
+.schema-links .is-pending {
+  stroke-dasharray: 5 5;
+  animation: schema-flow 0.8s linear infinite;
+}
+
+@keyframes schema-flow { to { stroke-dashoffset: -10; } }
+
 .audit-toolbar { flex-wrap: wrap; }
 
 .audit-tab-strip { width: 100%; }

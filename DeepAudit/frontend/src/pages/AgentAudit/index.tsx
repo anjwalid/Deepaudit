@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, Fingerprint, ListFilter, ShieldCheck, Terminal } from "lucide-react";
+import { AlertTriangle, Fingerprint, ListFilter, ShieldCheck, Terminal, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cancelAgentTask, resumeAgentTask } from "@/shared/api/agentTasks";
@@ -15,8 +15,10 @@ import { AuditSidebar } from "./components/AuditSidebar";
 import { TraceSection } from "./components/LiveTrace";
 import { SurfacePanel } from "./components/SurfacePanel";
 import { SignalsPanel } from "./components/SignalsPanel";
+import { SchemaPanel } from "./components/SchemaPanel";
 import { ResourceView } from "./components/WorkbenchUI";
 import ReportExportDialog from "./components/LazyReportExportDialog";
+import { cn } from "@/shared/utils/utils";
 import { useAuth } from "@/shared/context/AuthContext";
 import { useTaskPermissions } from "@/shared/utils/permissions";
 import { useAgentAuditState } from "./hooks/useAgentAuditState";
@@ -87,7 +89,8 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
       const panels = [
         { key: "trace", label: translate("agent:liveTrace"), icon: Terminal },
         { key: "findings", label: translate("agent:findingsAndEvidenceChains"), icon: ShieldCheck, count: audit.findings.data?.filter(f => !audit.v2 || f.critic_verdict !== "rejected_fp").length ?? task.findings_count },
-        ...(audit.v2 ? [{ key: "surface", label: translate("agent:attackSurfaceAndSharedBlackboard"), icon: Fingerprint },
+        ...(audit.v2 ? [{ key: "schema", label: translate("agent:schema"), icon: Workflow },
+          { key: "surface", label: translate("agent:attackSurfaceAndSharedBlackboard"), icon: Fingerprint },
           { key: "signals", label: translate("agent:sastSignalPool"), icon: ListFilter, count: audit.signals.data?.length ?? task.signals_total }] : []),
       ];
       return <>
@@ -115,6 +118,9 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
               <ResourceView resource={audit.findings} label={translate("agent:vulnerabilityFindings")}>{findings => <FindingsPanel key={focusId} findings={findings} legacy={!audit.v2} canTriage={canTriage} focusId={focusId} refresh={audit.findings.refresh} />}</ResourceView>
             </TabsContent>
             {audit.v2 && <>
+              <TabsContent value="schema" className={content}>
+                <SchemaPanel audit={audit} task={task} onAgent={selectAgent} onFinding={selectFinding} onBoard={() => setTab("surface")} />
+              </TabsContent>
               <TabsContent value="surface" className={content}>
                 <ResourceView resource={audit.blackboard} label={translate("agent:sharedBlackboard")}>{notes => <SurfacePanel task={task} notes={notes} signals={audit.signals.data} onSignal={selectSignal} />}</ResourceView>
               </TabsContent>
@@ -123,7 +129,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
               </TabsContent>
             </>}
           </Tabs>
-          <aside aria-label={translate("agent:auditNavigation")} className="flex min-h-0 w-full shrink-0 flex-col border-t border-border bg-background lg:w-[320px] lg:border-t-0 xl:w-[360px]">
+          <aside aria-label={translate("agent:auditNavigation")} className={cn(tab === "schema" && "lg:hidden", "flex min-h-0 w-full shrink-0 flex-col border-t border-border bg-background lg:w-[320px] lg:border-t-0 xl:w-[360px]")}>
             <AuditSidebar audit={audit} agent={agent} onAgent={selectAgent} tab={sideTab} onTab={selectSideTab} />
             <StatsPanel task={task} findings={audit.findings.data} onFindings={() => { setFocusId(null); setTab("findings"); }} />
           </aside>
