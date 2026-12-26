@@ -361,14 +361,14 @@ export function SystemConfig() {
       </div>
 
       <Tabs defaultValue="llm" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-6">
-          <TabsTrigger value="llm" className="text-xs flex items-center gap-2">
+        <TabsList className="mb-4 w-full justify-start">
+          <TabsTrigger value="llm" >
             <Zap className="w-3 h-3" /> {translate("system:llmSettings")}
           </TabsTrigger>
-          <TabsTrigger value="analysis" className="text-xs flex items-center gap-2">
+          <TabsTrigger value="analysis" >
             <Settings className="w-3 h-3" /> {translate("system:analysisParameters")}
           </TabsTrigger>
-          <TabsTrigger value="git" className="text-xs flex items-center gap-2">
+          <TabsTrigger value="git" >
             <Globe className="w-3 h-3" /> {translate("system:gitIntegration")}
           </TabsTrigger>
         </TabsList>

@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AxiosError } from "axios";
-import { ChevronLeft, ChevronRight, KeyRound, Pencil, Plus, Power, ShieldCheck, Trash2, UserRoundX, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { uiLocale } from "@/i18n";
 import { createUser, deleteUser, getUsers, toggleUserStatus, updateUser, type UserPage } from "@/shared/api/users";
+import { downloadBlob } from "@/shared/utils/utils";
+import { UserDetails } from "./UserDetails";
 import { useAuth } from "@/shared/context/AuthContext";
 import { DEFAULT_CONFIG } from "@/shared/constants";
 import { useDebounce } from "@/shared/hooks/useDebounce";
@@ -22,7 +24,13 @@ import type { UserRecord } from "@/shared/types";
 const pageSize = 20;
 const roles = { admin: "auth:administrator", member: "auth:member" };
 type Editor = { kind: "create"; target?: never } | { kind: "edit" | "password"; target: UserRecord };
-type Action = Editor | { kind: "toggle"; target: UserRecord } | { kind: "delete"; target: UserRecord };
+type Action = Editor | { kind: "toggle"; target: UserRecord } | { kind: "delete"; target: UserRecord } | { kind: "bulk"; target?: never; enable: boolean };
+
+// Un tableur exécuterait une cellule qui commence par l'un de ces signes.
+const csvCell = (value: unknown) => {
+  const text = String(value ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
+};
 
 function RoleSelect({ value, onChange, disabled, filter }: {
   value: string; onChange: (value: string) => void; disabled?: boolean; filter?: boolean;
@@ -49,19 +57,12 @@ function UserSummary({ version }: { version: number }) {
     return () => { active = false; };
   }, [version]);
 
-  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-    {[
-      { label: "auth:totalUsers", icon: Users, color: "text-primary" },
-      { label: "auth:admins", icon: ShieldCheck, color: "text-violet-700 dark:text-violet-400" },
-      { label: "auth:disabledUsers", icon: UserRoundX, color: "text-destructive" },
-    ].map(({ label, icon: Icon, color }, index) => (
-      <div key={label} className="cyber-card flex items-center gap-3 p-4">
-        <Icon className={`size-5 ${color}`} />
-        <span className="text-sm text-muted-foreground">{t(label)}</span>
-        <span className="ml-auto text-2xl font-semibold tabular-nums">{totals[index] ?? "—"}</span>
-      </div>
-    ))}
-  </div>;
+  return <dl className="grid gap-px border border-border bg-border sm:grid-cols-3">
+    {["auth:totalUsers", "auth:admins", "auth:disabledUsers"].map((label, index) => <div key={label} className="bg-card px-4 py-3">
+      <dt className="stat-label">{t(label)}</dt>
+      <dd className="stat-value">{totals[index] ?? "—"}</dd>
+    </div>)}
+  </dl>;
 }
 
 export function UserManagement() {
@@ -77,7 +78,17 @@ export function UserManagement() {
   const [result, setResult] = useState<UserPage | null>(null);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
-  const reload = () => setVersion(v => v + 1);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const reload = () => { setSelected([]); setVersion(v => v + 1); };
+
+  const filters = {
+    search: search || undefined,
+    role: role === "admin" || role === "member" ? role : undefined,
+    is_active: status === "all" ? undefined : status === "active",
+  } as const;
+
+  useEffect(() => { setSelected([]); }, [page, role, status, search]);
 
   useEffect(() => {
     setFailed(false);
@@ -85,9 +96,7 @@ export function UserManagement() {
     if (query.trim() !== search) return;
     let active = true;
     void getUsers({
-      skip: (page - 1) * pageSize, limit: pageSize, search: search || undefined,
-      role: role === "admin" || role === "member" ? role : undefined,
-      is_active: status === "all" ? undefined : status === "active",
+      ...filters, skip: (page - 1) * pageSize, limit: pageSize,
     }).then(data => {
       if (!active) return;
       const lastPage = Math.max(1, Math.ceil(data.total / pageSize));
@@ -124,11 +133,55 @@ export function UserManagement() {
     }
   };
 
+  async function changeSelected(enable: boolean) {
+    if (busy) return;
+    setBusy(true);
+    let done = 0;
+    let reason = "";
+    for (const id of selected) {
+      try {
+        await updateUser(id, { is_active: enable });
+        done += 1;
+      } catch (error) {
+        const detail = (error as AxiosError<{ detail?: string }>).response?.data?.detail;
+        if (typeof detail === "string") reason = detail;
+      }
+    }
+    if (done === selected.length) toast.success(t("auth:bulkDone", { count: done }));
+    else toast.error([t("auth:bulkPartial", { done, total: selected.length }), reason].filter(Boolean).join(" "));
+    setBusy(false);
+    setAction(null);
+    reload();
+  }
+
+  async function exportCsv() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const all: UserRecord[] = [];
+      while (true) {
+        const { users, total } = await getUsers({ ...filters, skip: all.length, limit: 100 });
+        all.push(...users);
+        if (all.length >= total || !users.length) break;
+      }
+      const header = ["auth:name", "auth:email", "auth:userRole", "common:uiStatus", "auth:lastLogin", "common:created"].map(key => t(key));
+      const lines = all.map(item => [item.full_name, item.email, t(roles[item.role]), t(item.is_active ? "auth:active" : "auth:disabled"), item.last_login_at ?? "", item.created_at]);
+      downloadBlob(new Blob(["\ufeff" + [header, ...lines].map(line => line.map(csvCell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }), "utilisateurs.csv");
+    } catch {
+      toast.error(t("auth:usersLoadFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selectable = (result?.users ?? []).filter(item => item.id !== user?.id).map(item => item.id);
+  const opened = result?.users.find(item => item.id === openId);
   const totalPages = Math.ceil((result?.total ?? 0) / pageSize);
   const dialogProps = { busy, close, save };
   return <>
     <UserSummary version={version} />
-    <section className="cyber-card p-0">
+    <div className={opened ? "grid gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]" : undefined}>
+    <section className="cyber-card min-w-0 p-0">
       <div className="cyber-card-header flex-wrap">
         <Input type="search" className="cyber-input min-w-48 flex-1" placeholder={t("auth:searchUsers")}
           aria-label={t("auth:searchUsers")} value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} />
@@ -143,53 +196,44 @@ export function UserManagement() {
             <SelectItem value="disabled">{t("auth:disabled")}</SelectItem>
           </SelectContent>
         </Select>
+        <Button variant="outline" disabled={busy || !result?.total} onClick={() => void exportCsv()}><Download />{t("auth:exportCsv")}</Button>
         <Button className="cyber-btn-primary" onClick={() => setAction({ kind: "create" })}>
           <Plus />{t("auth:createUser")}
         </Button>
       </div>
+      {selected.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-4 py-2 text-sm">
+        <span role="status" className="mr-auto font-semibold">{t("auth:selectedCount", { count: selected.length })}</span>
+        <Button size="sm" variant="outline" onClick={() => setAction({ kind: "bulk", enable: true })}>{t("auth:enableSelected")}</Button>
+        <Button size="sm" variant="outline" onClick={() => setAction({ kind: "bulk", enable: false })}>{t("auth:disableSelected")}</Button>
+      </div>}
       {failed ? <div role="alert" className="flex items-center justify-center gap-3 p-6">
         {t("auth:usersLoadFailed")}<Button variant="outline" onClick={reload}>{t("common:retry")}</Button>
       </div> : !result?.users.length ? <p role="status" className="p-8 text-center text-muted-foreground">
         {result ? t("auth:noUsers") : t("common:loading")}
       </p> : <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-muted-foreground">
-            <tr>{["auth:user", "auth:userRole", "common:uiStatus", "common:created", "auth:actions"].map(key =>
-              <th scope="col" className="whitespace-nowrap px-4 py-3 last:text-right" key={key}>{t(key)}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-border border-t border-border">
+        <table className="cyber-table">
+          <thead><tr>
+            <th scope="col" className="w-10"><Checkbox aria-label={t("auth:selectAll")} disabled={!selectable.length}
+              checked={selectable.length > 0 && selected.length === selectable.length} onCheckedChange={checked => setSelected(checked ? selectable : [])} /></th>
+            {["auth:user", "auth:userRole", "common:uiStatus", "auth:lastLogin", "common:created"].map(key => <th scope="col" key={key}>{t(key)}</th>)}
+          </tr></thead>
+          <tbody>
             {result.users.map(target => {
-              const self = target.id === user?.id;
               const name = target.full_name || target.email;
-              return <tr key={target.id} className="hover:bg-muted/40 motion-safe:transition-colors">
-                <td className="px-4 py-3"><div className="flex items-center gap-3">
-                  <Avatar className="size-9">
-                    <AvatarImage src={target.avatar_url} alt="" />
-                    <AvatarFallback className="bg-primary/10 text-primary">{name?.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-40 max-w-80 break-words">
-                    <div className="font-semibold">{name}</div>
-                    {target.full_name && <div className="text-xs text-muted-foreground">{target.email}</div>}
-                    {target.phone && <div className="text-xs text-muted-foreground">{target.phone}</div>}
-                  </div>
-                </div></td>
-                <td className="px-4"><Badge className={target.role === "admin" ? "cyber-badge-primary" : "cyber-badge-muted"}>{t(roles[target.role])}</Badge></td>
-                <td className="px-4"><Badge className={target.is_active ? "cyber-badge-success" : "cyber-badge-danger"}>{t(target.is_active ? "auth:active" : "auth:disabled")}</Badge></td>
-                <td className="whitespace-nowrap px-4 text-muted-foreground">{new Date(target.created_at).toLocaleDateString(uiLocale())}</td>
-                <td className="px-4"><div className="flex justify-end gap-1">
-                  {([
-                    ["edit", Pencil, "auth:editUser"],
-                    ["password", KeyRound, "auth:resetPassword"],
-                    ["toggle", Power, target.is_active ? "auth:disableUser" : "auth:enableUser"],
-                    ["delete", Trash2, "auth:deleteUser"],
-                  ] as const).map(([kind, Icon, label]) => (
-                    <Button key={kind} variant="ghost" size="icon" title={t(label)} aria-label={t(label)}
-                      className={`cyber-btn-ghost size-9 [&_svg]:size-4 ${kind === "delete" ? "text-destructive" : ""}`}
-                      disabled={self && (kind === "toggle" || kind === "delete")} onClick={() => setAction({ kind, target })}>
-                      <Icon />
-                    </Button>
-                  ))}
-                </div></td>
+              const self = target.id === user?.id;
+              return <tr key={target.id} className={openId === target.id ? "bg-muted" : undefined}>
+                <td><Checkbox aria-label={t("auth:selectUser", { name })} disabled={self} checked={selected.includes(target.id)}
+                  onCheckedChange={checked => setSelected(current => checked ? [...current, target.id] : current.filter(id => id !== target.id))} /></td>
+                <td className="min-w-52 max-w-80 break-words">
+                  <button type="button" aria-expanded={openId === target.id} onClick={() => setOpenId(openId === target.id ? null : target.id)}
+                    className="text-left font-semibold text-primary hover:underline">{name}</button>
+                  {target.full_name && <div className="text-muted-foreground">{target.email}</div>}
+                  {target.phone && <div className="text-muted-foreground">{target.phone}</div>}
+                </td>
+                <td><Badge className={target.role === "admin" ? "cyber-badge-primary" : "cyber-badge-muted"}>{t(roles[target.role])}</Badge></td>
+                <td><Badge className={target.is_active ? "cyber-badge-success" : "cyber-badge-danger"}>{t(target.is_active ? "auth:active" : "auth:disabled")}</Badge></td>
+                <td className="whitespace-nowrap text-muted-foreground">{target.last_login_at ? new Date(target.last_login_at).toLocaleString(uiLocale(), { dateStyle: "short", timeStyle: "short" }) : t("auth:neverConnected")}</td>
+                <td className="whitespace-nowrap text-muted-foreground">{new Date(target.created_at).toLocaleDateString(uiLocale())}</td>
               </tr>;
             })}
           </tbody>
@@ -201,7 +245,23 @@ export function UserManagement() {
         <Button variant="outline" size="icon" aria-label={t("common:uiNext")} disabled={page === totalPages} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
       </nav>}
     </section>
-    {action && (action.kind === "toggle" ?
+    {opened && <UserDetails target={opened} self={opened.id === user?.id} onClose={() => setOpenId(null)} onAction={kind => setAction({ kind, target: opened })} />}
+    </div>
+    {action && (action.kind === "bulk" ?
+      <AlertDialog open onOpenChange={close}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(action.enable ? "auth:enableSelected" : "auth:disableSelected")}</AlertDialogTitle>
+            <AlertDialogDescription>{t(action.enable ? "auth:confirmBulkEnable" : "auth:confirmBulkDisable", { count: selected.length })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t("common:cancel")}</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void changeSelected(action.enable); }}>
+              {t(action.enable ? "auth:enableSelected" : "auth:disableSelected")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog> : action.kind === "toggle" ?
       <AlertDialog open onOpenChange={close}>
         <AlertDialogContent className="cyber-dialog motion-reduce:animate-none">
           <AlertDialogHeader>

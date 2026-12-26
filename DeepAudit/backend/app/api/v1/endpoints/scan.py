@@ -517,6 +517,7 @@ async def export_instant_report_pdf(
     """
     from fastapi.responses import Response
 
+    from app.services.branding import get_brand
     from app.services.report_generator import ReportGenerator
 
     # 获取即时分析记录
@@ -538,7 +539,7 @@ async def export_instant_report_pdf(
 
     # 生成 PDF
     pdf_bytes = ReportGenerator.generate_instant_report(
-        analysis_result, analysis.language, analysis.analysis_time, locale=locale
+        analysis_result, analysis.language, analysis.analysis_time, locale=locale, brand=await get_brand(db)
     )
 
     # 返回 PDF 文件

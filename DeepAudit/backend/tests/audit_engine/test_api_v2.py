@@ -483,7 +483,7 @@ async def test_sync_pipeline_state_workbench_endpoints_and_reports(api_env):
 
     class _FakeReportGenerator:
         @classmethod
-        def generate_agent_report(cls, task_dict, findings_list, project="Projet", *, locale):
+        def generate_agent_report(cls, task_dict, findings_list, project="Projet", *, locale, brand=None):
             assert locale == "en"
             assert task_dict["id"] == task_id
             assert len(findings_list) == 1

@@ -6,6 +6,7 @@
  */
 
 import { useTranslation } from "react-i18next";
+import { useBranding } from "@/shared/context/BrandingContext";
 import { uiLocale } from "@/i18n";
 import { useState, useEffect, useLayoutEffect, useCallback, memo, useMemo, useRef } from "react";
 import { Marked } from "marked";
@@ -783,6 +784,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     return (preview.content.match(regex) || []).length;
   }, [searchQuery, preview.content]);
 
+  const { branding } = useBranding();
   const generateHtmlReport = useCallback(async (markdown: string, task: AgentTask): Promise<string> => {
     const safeMarked = new Marked({
       renderer: {
@@ -814,6 +816,8 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     const lowCount = task.low_count || 0;
     const verifiedCount = task.verified_count || 0;
     const reportTitle = translate("agent:securityAuditReport");
+    const brandName = escapeHtml(branding.name);
+    const brandInitial = escapeHtml(Array.from(branding.name)[0]?.toUpperCase() ?? "");
     const taskName = exportOptions.includeMetadata ? escapeHtml(formatTitle(task.name || "") || `Task ${task.id.slice(0, 8)}`) : "";
     const generateDate = new Date().toLocaleString(uiLocale(), {
       year: 'numeric',
@@ -853,8 +857,8 @@ export const ReportExportDialog = memo(function ReportExportDialog({
       --text-primary: #f8fafc;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent: #ff6b2c;
-      --accent-glow: rgba(255, 107, 44, 0.2);
+      --accent: #bf3a1c;
+      --accent-glow: rgba(191, 58, 28, 0.15);
       --border: #1e293b;
       --border-light: #334155;
       --success: #10b981;
@@ -919,7 +923,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     .brand-logo {
       width: 28px;
       height: 28px;
-      background: linear-gradient(135deg, var(--accent), #ff8f5a);
+      background: var(--accent);
       border-radius: 6px;
       display: flex;
       align-items: center;
@@ -929,6 +933,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
       color: white;
     }
 
+    .brand-image { height: 28px; max-width: 140px; object-fit: contain; background: white; padding: 2px; }
     .brand-text { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
 
     .header-title {
@@ -1308,7 +1313,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     .footer-brand-icon {
       width: 16px;
       height: 16px;
-      background: linear-gradient(135deg, var(--accent), #ff8f5a);
+      background: var(--accent);
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -1364,8 +1369,8 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     <div class="container">
       <div class="header-content">
         <div class="brand">
-          <div class="brand-logo">D</div>
-          <span class="brand-text">DeepAudit</span>
+          ${branding.logo ? `<img class="brand-image" src="${escapeHtml(branding.logo)}" alt="">` : `<div class="brand-logo">${brandInitial}</div>`}
+          ${branding.show_name || !branding.logo ? `<span class="brand-text">${brandName}</span>` : ""}
         </div>
         <h1 class="header-title">${taskName || reportTitle}</h1>
         ${exportOptions.includeMetadata ? `<div class="header-meta">${generateDate}</div>` : ""}
@@ -1457,8 +1462,8 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     <div class="container">
       <div class="footer-content">
         <div class="footer-brand">
-          <div class="footer-brand-icon">D</div>
-          DeepAudit
+          <div class="footer-brand-icon">${brandInitial}</div>
+          ${brandName}
         </div>
         ${exportOptions.includeMetadata ? `<span>${generateDate}</span>` : ""}
       </div>
@@ -1466,7 +1471,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
   </footer>
 </body>
 </html>`;
-  }, [translate, exportOptions.includeMetadata, exportOptions.compactMode]);
+  }, [translate, branding, exportOptions.includeMetadata, exportOptions.compactMode]);
 
   const fetchPreview = useCallback(async (forceRefresh = false) => {
     if (!task) return;

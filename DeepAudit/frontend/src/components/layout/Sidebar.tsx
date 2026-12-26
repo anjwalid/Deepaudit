@@ -5,8 +5,10 @@ import {
   Settings, Shield, Trash2, Users, Zap, type LucideIcon,
 } from "lucide-react";
 import { routeMetadata } from "@/app/navigation";
+import { useBranding } from "@/shared/context/BrandingContext";
 import { useAuth } from "@/shared/context/AuthContext";
 import { cn } from "@/shared/utils/utils";
+import BrandMark from "./BrandMark";
 import { version } from "../../../package.json";
 
 const icons: Record<string, LucideIcon> = {
@@ -39,6 +41,7 @@ interface SidebarProps {
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, onNavigate }: SidebarProps) {
   const { t: translate } = useTranslation();
   const { isAdmin } = useAuth();
+  const { branding } = useBranding();
   const { pathname } = useLocation();
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = translate(collapsed ? "common:expandMenu" : "common:collapseMenu");
@@ -50,10 +53,9 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
       collapsed && "md:w-14",
       mobileOpen ? "visible translate-x-0" : "max-md:invisible max-md:-translate-x-full",
     )}>
-      <Link to="/dashboard" onClick={onNavigate} aria-label="DeepAudit"
+      <Link to="/dashboard" onClick={onNavigate} aria-label={branding.name}
         className={cn("flex h-12 shrink-0 items-center gap-2.5 bg-[#bf3a1c] px-3 text-white", collapsed && "md:justify-center md:px-0")}>
-        <span className="grid size-8 shrink-0 place-items-center bg-white"><img src="/logo_deepaudit.png" alt="" className="size-6 object-contain" /></span>
-        <span className={cn("text-lg font-semibold", collapsed && "md:hidden")}>DeepAudit</span>
+        <BrandMark branding={branding} compact={collapsed} />
       </Link>
 
       <nav aria-label={translate("common:mainNavigation")} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-2">

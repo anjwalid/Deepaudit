@@ -10,6 +10,7 @@ import sys
 from datetime import datetime
 from typing import Any
 
+from app.services.branding import Brand
 from app.services.report_locale import ReportLocale
 from app.services.task_markdown_report import build_task_markdown_report
 from jinja2 import Template
@@ -38,10 +39,7 @@ class ReportGenerator:
                     vertical-align: middle;
                 }
                 @top-right {
-                    content: "DeepAudit Audit Report";
-                    font-size: 8pt;
-                    color: #666;
-                    font-family: sans-serif;
+                    content: element(brandRunning);
                     vertical-align: middle;
                 }
                 @bottom-center {
@@ -65,6 +63,14 @@ class ReportGenerator:
                 height: 30px;
                 width: auto;
                 margin-bottom: 10px;
+            }
+
+            .running-brand {
+                position: running(brandRunning);
+                font-size: 8pt;
+                color: #666;
+                font-family: sans-serif;
+                text-align: right;
             }
 
             /* En-tête */
@@ -287,6 +293,7 @@ class ReportGenerator:
         {% if logo_b64 %}
         <img src="data:image/png;base64,{{ logo_b64 }}" class="running-logo" alt="Logo"/>
         {% endif %}
+        <div class="running-brand">{{ brand.name }}</div>
 
         <div class="header">
             <div class="header-left">
@@ -482,7 +489,7 @@ class ReportGenerator:
         return processed
 
     @classmethod
-    def _render_pdf(cls, context: dict[str, Any]) -> bytes:
+    def _render_pdf(cls, context: dict[str, Any], brand: Brand) -> bytes:
         # Load the native renderer only for PDF downloads.
         if sys.platform == "darwin":
             fallback = os.environ.get("DYLD_FALLBACK_LIBRARY_PATH", "")
@@ -498,8 +505,9 @@ class ReportGenerator:
             URLFetcherResponse = None
 
         # 注入 Logo
-        logo_b64 = cls._get_logo_base64()
+        logo_b64 = brand.logo_png or cls._get_logo_base64()
         context["logo_b64"] = logo_b64
+        context["brand"] = brand
 
         def fetch_report_resource(url):
             if logo_b64 and url == f"data:image/png;base64,{logo_b64}":
@@ -521,7 +529,7 @@ class ReportGenerator:
 
     @classmethod
     def generate_instant_report(
-        cls, result: dict[str, Any], language: str, time: float, *, locale: str = "fr"
+        cls, result: dict[str, Any], language: str, time: float, *, locale: str = "fr", brand: Brand = Brand()
     ) -> bytes:
         score = result.get("quality_score", 0)
         issues = result.get("issues", [])
@@ -540,7 +548,7 @@ class ReportGenerator:
             ],
             "issues": cls._process_issues(issues),
         }
-        return cls._render_pdf(context)
+        return cls._render_pdf(context, brand)
 
     generate_task_markdown_report = staticmethod(build_task_markdown_report)
 
@@ -552,6 +560,7 @@ class ReportGenerator:
         project: str | None = None,
         *,
         locale: str = "fr",
+        brand: Brand = Brand(),
     ) -> bytes:
         score = task.get("quality_score", 0)
 
@@ -571,7 +580,7 @@ class ReportGenerator:
             ],
             "issues": cls._process_issues(issues),
         }
-        return cls._render_pdf(context)
+        return cls._render_pdf(context, brand)
 
     @classmethod
     def generate_agent_report(
@@ -581,6 +590,7 @@ class ReportGenerator:
         project: str | None = None,
         *,
         locale: str = "fr",
+        brand: Brand = Brand(),
     ) -> bytes:
         score = task.get("security_score")
         if score is None:
@@ -603,4 +613,4 @@ class ReportGenerator:
             ],
             "issues": cls._process_issues(findings),
         }
-        return cls._render_pdf(context)
+        return cls._render_pdf(context, brand)

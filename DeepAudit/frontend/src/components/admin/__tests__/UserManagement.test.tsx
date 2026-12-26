@@ -45,6 +45,12 @@ function row(email: string) {
   return within(screen.getByText(email).closest("tr")!);
 }
 
+// Les actions d'un compte sont dans le panneau de détail.
+async function details(user: ReturnType<typeof userEvent.setup>, target: UserRecord) {
+  await user.click(row(target.email).getByRole("button", { name: target.full_name }));
+  return within(screen.getByRole("complementary", { name: "Account details" }));
+}
+
 async function choose(container: ReturnType<typeof within>, name: string, option: string) {
   fireEvent.keyDown(container.getByRole("combobox", { name }), { key: "ArrowDown" });
   fireEvent.click(await screen.findByRole("option", { name: option }));
@@ -102,9 +108,10 @@ it("validates password length in characters and UTF-8 bytes before creating an i
 it("protects the current administrator and refreshes the signed-in profile after an edit", async () => {
   const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: me });
   const user = await open();
-  expect(row(me.email).getByRole("button", { name: "Disable account" })).toBeDisabled();
-  expect(row(me.email).getByRole("button", { name: "Delete user" })).toBeDisabled();
-  await user.click(row(me.email).getByRole("button", { name: "Edit user" }));
+  const panel = await details(user, me);
+  expect(panel.getByRole("button", { name: "Disable account" })).toBeDisabled();
+  expect(panel.getByRole("button", { name: "Delete user" })).toBeDisabled();
+  await user.click(panel.getByRole("button", { name: "Edit user" }));
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByRole("combobox", { name: "Role" })).toBeDisabled();
   expect(dialog.getByText(/own administrator role/)).toBeVisible();
@@ -117,7 +124,7 @@ it("protects the current administrator and refreshes the signed-in profile after
 it("updates a profile and role without changing the password or activation state", async () => {
   const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: member });
   const user = await open();
-  await user.click(row(member.email).getByRole("button", { name: "Edit user" }));
+  await user.click((await details(user, member)).getByRole("button", { name: "Edit user" }));
   const dialog = within(screen.getByRole("dialog"));
   await choose(dialog, "Role", "Administrator");
   await user.clear(dialog.getByLabelText("Phone (optional)"));
@@ -132,7 +139,7 @@ it("requires matching passwords, sends just the new password and reports success
   const put = vi.spyOn(apiClient, "put").mockResolvedValue({ data: member });
   const success = vi.spyOn(toast, "success");
   const user = await open();
-  await user.click(row(member.email).getByRole("button", { name: "Reset password" }));
+  await user.click((await details(user, member)).getByRole("button", { name: "Reset password" }));
   const dialog = within(screen.getByRole("dialog"));
   await user.type(dialog.getByLabelText("New password"), "secret123");
   await user.type(dialog.getByLabelText("Confirm password"), "secret12");
@@ -149,7 +156,7 @@ it("requires matching passwords, sends just the new password and reports success
 it.each([[member, "Disable account"], [disabled, "Enable account"]] as const)("confirms status changes for %o", async (target, label) => {
   const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: target });
   const user = await open();
-  await user.click(row(target.email).getByRole("button", { name: label }));
+  await user.click((await details(user, target)).getByRole("button", { name: label }));
   const dialog = within(screen.getByRole("alertdialog"));
   expect(post).not.toHaveBeenCalled();
   if (target.is_active) expect(dialog.getByText(/all devices/)).toBeVisible();
@@ -161,7 +168,7 @@ it("keeps deletion open on conflict, excludes inactive users and the target, the
   const remove = vi.spyOn(apiClient, "delete").mockRejectedValueOnce({ response: { status: 409 } })
     .mockResolvedValueOnce({ data: { message: "deleted" } });
   const user = await open();
-  await user.click(row(member.email).getByRole("button", { name: "Delete user" }));
+  await user.click((await details(user, member)).getByRole("button", { name: "Delete user" }));
   const dialog = within(screen.getByRole("dialog"));
   await user.click(dialog.getByRole("button", { name: "Confirm deletion" }));
   expect(remove.mock.calls[0]).toEqual(["/users/member"]);
@@ -180,7 +187,7 @@ it("switches to disabling instead of retrying DELETE on a conflict", async () =>
   const remove = vi.spyOn(apiClient, "delete").mockRejectedValue({ response: { status: 409 } });
   const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: member });
   const user = await open();
-  await user.click(row(member.email).getByRole("button", { name: "Delete user" }));
+  await user.click((await details(user, member)).getByRole("button", { name: "Delete user" }));
   await user.click(screen.getByRole("button", { name: "Confirm deletion" }));
   await user.click(await screen.findByRole("button", { name: "Disable instead" }));
   await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Disable account" }));
@@ -192,9 +199,24 @@ it("keeps backend protection errors visible and leaves the dialog open for corre
   vi.spyOn(apiClient, "delete").mockRejectedValue({ response: { status: 400, data: { detail: "Last active administrator" } } });
   const error = vi.spyOn(toast, "error");
   const user = await open();
-  await user.click(row(member.email).getByRole("button", { name: "Delete user" }));
+  await user.click((await details(user, member)).getByRole("button", { name: "Delete user" }));
   await user.click(screen.getByRole("button", { name: "Confirm deletion" }));
   await waitFor(() => expect(error).toHaveBeenCalledWith("Last active administrator"));
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.queryByText("Disable instead")).toBeNull();
+});
+
+it("changes several accounts at once, never the current one, and reports partial failures", async () => {
+  const put = vi.spyOn(apiClient, "put").mockResolvedValueOnce({ data: member })
+    .mockRejectedValueOnce({ response: { status: 400, data: { detail: "Last active administrator" } } });
+  const error = vi.spyOn(toast, "error");
+  const user = await open();
+  expect(screen.getByRole("checkbox", { name: "Select Admin One" })).toBeDisabled();
+  await user.click(screen.getByRole("checkbox", { name: "Select all" }));
+  expect(screen.getByText("2 accounts selected")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Disable selected" }));
+  expect(put).not.toHaveBeenCalled();
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Disable selected" }));
+  await waitFor(() => expect(error).toHaveBeenCalledWith("1 of 2 accounts updated. Last active administrator"));
+  expect(put.mock.calls).toEqual([["/users/member", { is_active: false }], ["/users/inactive", { is_active: false }]]);
 });

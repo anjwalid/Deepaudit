@@ -52,6 +52,7 @@ class UserInDBBase(UserBase):
     id: str
     created_at: object | None = None
     updated_at: object | None = None
+    last_login_at: object | None = None
 
 
 class User(UserInDBBase):

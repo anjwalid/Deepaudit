@@ -79,13 +79,14 @@ def build_task_markdown_report(
     project: str | None = None,
     *,
     locale: str = "fr",
+    brand_name: str = "DeepAudit",
 ) -> str:
     t = ReportLocale(locale)
     project = project or t("Projet", "Project")
     score = task.get("quality_score")
     score_label = f"{score:.1f}/100" if score is not None else "—"
     lines = [
-        f"# DeepAudit {t('Rapport d’analyse fichier par fichier', 'File-by-File Scan Report')}",
+        f"# {_text(brand_name)} {t('Rapport d’analyse fichier par fichier', 'File-by-File Scan Report')}",
         "",
         f"- **{t('Nom du projet', 'Project Name')}**: {_text(project)}",
         f"- **{t('ID de la tâche', 'Task ID')}**: {_inline_code(task.get('id') or '—')}",

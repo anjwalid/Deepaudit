@@ -21,6 +21,7 @@ from app.db.session import get_db
 from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project
 from app.models.user import User
+from app.services.branding import get_brand
 from app.services.report_generator import ReportGenerator
 from app.services.scanner import task_control
 
@@ -347,7 +348,9 @@ async def export_task_report_markdown(
     current_user: User = Depends(deps.get_current_user),
 ) -> Response:
     task, issues, project = await _load_task_report(id, db, current_user)
-    md_content = ReportGenerator.generate_task_markdown_report(task, issues, project, locale=locale)
+    md_content = ReportGenerator.generate_task_markdown_report(
+        task, issues, project, locale=locale, brand_name=(await get_brand(db)).name
+    )
     filename = f"audit-report-{id[:8]}.md"
     # Imported task IDs can contain characters which cannot go in a quoted HTTP header.
     encoded_filename = quote(filename, safe="")
@@ -373,7 +376,7 @@ async def export_task_report_pdf(
     """Export task audit report as PDF."""
     task_dict, issues_list, project_name = await _load_task_report(id, db, current_user)
     pdf_bytes = ReportGenerator.generate_task_report(
-        task_dict, issues_list, project_name, locale=locale
+        task_dict, issues_list, project_name, locale=locale, brand=await get_brand(db)
     )
 
     # 返回 PDF 文件

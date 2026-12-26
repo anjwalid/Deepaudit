@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/assets/styles/globals.css";
 import App from "./App.tsx";
+import { BrandingProvider } from "@/shared/context/BrandingContext";
 import { AppWrapper } from "@/components/layout/PageMeta";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { installDomPatch } from "@/shared/utils/domPatch";
@@ -24,7 +25,9 @@ async function main() {
           disableTransitionOnChange={false}
         >
           <AppWrapper>
-            <App />
+            <BrandingProvider>
+              <App />
+            </BrandingProvider>
           </AppWrapper>
         </ThemeProvider>
       </ErrorBoundary>

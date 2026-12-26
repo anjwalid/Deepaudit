@@ -49,6 +49,7 @@ from app.models.agent_task import (
 from app.models.project import Project
 from app.models.user import User
 from app.services import quotas
+from app.services.branding import get_brand
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -1444,6 +1445,7 @@ async def generate_audit_report(
             active_dicts,
             project=project.name,
             locale=locale,
+            brand=await get_brand(db),
         )
         return Response(
             content=pdf_bytes,
@@ -1453,7 +1455,9 @@ async def generate_audit_report(
             },
         )
 
-    markdown = build_markdown_report(task, project.name, findings, locale=locale)
+    markdown = build_markdown_report(
+        task, project.name, findings, locale=locale, brand_name=(await get_brand(db)).name
+    )
     return Response(
         content=markdown.encode("utf-8"),
         media_type="text/markdown; charset=utf-8",

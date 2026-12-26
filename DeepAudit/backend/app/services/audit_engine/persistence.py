@@ -44,6 +44,7 @@ from app.models.agent_task import (
 from app.models.project import Project
 from app.core.config import settings
 from app.models.user_config import UserConfig
+from app.services.branding import get_brand
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.llm import LLMError, LLMService
 from app.services.llm.factory import LLMFactory
@@ -1849,7 +1850,7 @@ async def stream_activity_log(
             yield '{"metadata": ' + json.dumps(metadata, ensure_ascii=False) + ', "events": ['
         else:
             yield (
-                "# DeepAudit Activity Log\n\n"
+                f"# {(await get_brand(db)).name} Activity Log\n\n"
                 f"- Task ID: {_log_inline(metadata['task_id'])}\n"
                 f"- Status: {_log_inline(metadata['task_status'])}\n"
                 f"- Exported at: {_log_inline(metadata['exported_at'])}\n"
@@ -1962,7 +1963,12 @@ def build_json_report(
 
 
 def build_markdown_report(
-    task: AgentTask, project_name: str, findings: list[AgentFinding], *, locale: str = "fr"
+    task: AgentTask,
+    project_name: str,
+    findings: list[AgentFinding],
+    *,
+    locale: str = "fr",
+    brand_name: str = "DeepAudit",
 ) -> str:
     """Build rich Markdown audit report with cross-file evidence chains and Critic verdicts."""
     t = ReportLocale(locale)
@@ -1978,7 +1984,7 @@ def build_markdown_report(
         " (Verified `{verified}`, Rejected by Critic as false positives `{rejected}`)",
     ).format(verified=sum(1 for f in active if f.is_verified), rejected=rejected_count)
     lines = [
-        f"# DeepAudit {t('Rapport d’audit de sécurité', 'Security Audit Report')} — {project_name}",
+        f"# {brand_name} {t('Rapport d’audit de sécurité', 'Security Audit Report')} — {project_name}",
         "",
         f"- **{t('ID de la tâche', 'Task ID')}**: `{task.id}`",
         f"- **{t('Version du moteur', 'Engine Version')}**: `{task.engine_version or 'v1'}` ({task.engine_mode or 'standard'} / {scope})",

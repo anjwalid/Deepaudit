@@ -27,7 +27,7 @@ from app.models import (
 )
 from app.schemas.user import User as UserSchema
 from app.schemas.user import UserCreate, UserListResponse, UserUpdate
-from app.services import quotas, zip_storage
+from app.services import admin_log, quotas, zip_storage
 
 router = APIRouter()
 
@@ -157,6 +157,7 @@ async def create_user(
         is_superuser=is_superuser,
     )
     db.add(db_user)
+    admin_log.record(db, current_user, "user.create", email, role)
     await db.commit()
     await db.refresh(db_user)
     return db_user
@@ -237,7 +238,20 @@ async def update_user(
         if is_system_admin(user) and update_data.get("role") == "member":
             raise HTTPException(status_code=400, detail="Vous ne pouvez pas retirer vos propres droits d'administrateur")
 
+    # Noms des champs modifiés seulement, jamais les valeurs : le mot de passe n'est pas journalisé.
+    changed = sorted(
+        key for key, value in update_data.items()
+        if key != "is_superuser" and (key == "password" or getattr(user, key) != value)
+    )
+    before = user.email
     await _apply_user_update(db, user, update_data)
+    if changed:
+        action = "user.update"
+        if changed == ["password"]:
+            action = "user.password"
+        elif changed == ["is_active"]:
+            action = "user.enable" if update_data["is_active"] else "user.disable"
+        admin_log.record(db, current_user, action, before, ", ".join(changed))
     await db.commit()
     await db.refresh(user)
     return user
@@ -344,6 +358,7 @@ async def delete_user(
                 detail="Cet utilisateur a encore des projets ou des tâches d'audit associés. Désactivez plutôt le compte, ou indiquez un utilisateur destinataire avant la suppression",
             )
         await _remove_personal_data(db, user_id)
+        admin_log.record(db, current_user, "user.delete", user.email)
         await db.delete(user)
         await db.commit()
         rollback.pop_all()
@@ -360,7 +375,9 @@ async def toggle_user_status(
     if user_id == current_user.id:
         raise HTTPException(status_code=400, detail="Vous ne pouvez pas désactiver votre propre compte")
     user = await _load_user_for_change(db, user_id)
-    await _apply_user_update(db, user, {"is_active": not user.is_active})
+    enabled = not user.is_active
+    await _apply_user_update(db, user, {"is_active": enabled})
+    admin_log.record(db, current_user, "user.enable" if enabled else "user.disable", user.email)
     await db.commit()
     await db.refresh(user)
     return user

@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageToggle } from "@/components/ui/language-toggle";
+import { useBranding } from "@/shared/context/BrandingContext";
+import BrandMark from "./BrandMark";
 import { version } from "../../../package.json";
 
 export default function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   const { t: translate } = useTranslation();
+  const { branding } = useBranding();
   return <div className="flex min-h-dvh flex-col bg-background">
     <header className="flex h-12 items-center gap-2.5 bg-[#bf3a1c] px-4 text-white">
-      <span className="grid size-8 place-items-center bg-white"><img src="/logo_deepaudit.png" alt="" className="size-6 object-contain" /></span>
-      <span className="mr-auto text-lg font-semibold">DeepAudit</span>
+      <BrandMark branding={branding} />
+      <span className="ml-auto" />
       <LanguageToggle compact />
     </header>
     <main className="flex flex-1 items-start justify-center px-4 pt-[12vh]">

@@ -7,6 +7,7 @@ from time import monotonic
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from pydantic import BaseModel, EmailStr, field_validator
@@ -80,11 +81,21 @@ async def login(
         raise HTTPException(status_code=400, detail="E-mail ou mot de passe incorrect")
     elif not user.is_active:
         raise HTTPException(status_code=400, detail="L'utilisateur a été désactivé")
-        
+
+    # updated_at est fixé à lui-même : se connecter ne modifie pas le profil.
+    token_version, user_id = user.token_version, user.id
+    await db.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(last_login_at=func.now(), updated_at=User.updated_at)
+        .execution_options(synchronize_session=False)
+    )
+    await db.commit()
+
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return {
         "access_token": security.create_access_token(
-            user.id, expires_delta=access_token_expires, token_version=user.token_version
+            user_id, expires_delta=access_token_expires, token_version=token_version
         ),
         "token_type": "bearer",
     }

@@ -459,18 +459,6 @@ export default function Projects() {
           </Button>
         </DialogTrigger>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          {/* Terminal Header */}
-          <div className="flex items-center gap-2 px-4 py-3 cyber-bg-elevated border-b border-border flex-shrink-0">
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/80" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-              <div className="w-3 h-3 rounded-full bg-green-500/80" />
-            </div>
-            <span className="ml-2 text-xs text-muted-foreground">
-              new_project@deepaudit
-            </span>
-          </div>
-
           <DialogHeader className="px-6 pt-4 flex-shrink-0">
             <DialogTitle className="text-lg flex items-center gap-2 text-foreground">
               {translate("projects:initializeNewProject")}
@@ -938,8 +926,8 @@ export default function Projects() {
                 {project.programming_languages && (
                   <div className="flex flex-wrap gap-1">
                     {JSON.parse(project.programming_languages).slice(0, 4).map((lang: string) => (
-                      <span key={lang} className="text-xs font-semibold border border-primary/30 px-1.5 py-0.5 bg-primary/10 text-primary rounded">
-                        {lang.toUpperCase()}
+                      <span key={lang} className="text-xs border border-border bg-muted px-1.5 py-0.5 text-muted-foreground">
+                        {lang}
                       </span>
                     ))}
                     {JSON.parse(project.programming_languages).length > 4 && (
@@ -1034,18 +1022,6 @@ export default function Projects() {
       {/* Edit Dialog */}
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
-          {/* Terminal Header */}
-          <div className="flex items-center gap-2 px-4 py-3 cyber-bg-elevated border-b border-border flex-shrink-0">
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/80" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-              <div className="w-3 h-3 rounded-full bg-green-500/80" />
-            </div>
-            <span className="ml-2 text-xs text-muted-foreground">
-              edit_project@deepaudit
-            </span>
-          </div>
-
           <DialogHeader className="px-6 pt-4 flex-shrink-0">
             <DialogTitle className="text-lg flex items-center gap-2 text-foreground">
               <Edit className="w-5 h-5 text-primary" />
@@ -1290,18 +1266,6 @@ export default function Projects() {
       {/* Delete Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent className="cyber-card border-border cyber-dialog p-0 !fixed">
-          {/* Terminal Header */}
-          <div className="flex items-center gap-2 px-4 py-3 bg-rose-500/10 border-b border-rose-500/30">
-            <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/80" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-              <div className="w-3 h-3 rounded-full bg-green-500/80" />
-            </div>
-            <span className="ml-2 text-xs text-rose-600 dark:text-rose-400">
-              confirm_delete@deepaudit
-            </span>
-          </div>
-
           <AlertDialogHeader className="p-6">
             <AlertDialogTitle className="text-lg flex items-center gap-2 text-foreground">
               <Trash2 className="w-5 h-5 text-rose-600 dark:text-rose-400" />

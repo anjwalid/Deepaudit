@@ -1,14 +1,16 @@
-import { Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AdminJournal } from "@/components/admin/AdminJournal";
 import { UserManagement } from "@/components/admin/UserManagement";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AdminDashboard() {
   const { t } = useTranslation();
-  return (
-    <div className="space-y-4 p-3 md:p-4">
-      <div className="relative z-10 space-y-6">
-        <UserManagement />
-      </div>
-    </div>
-  );
+  return <Tabs defaultValue="users" className="gap-4 p-3 md:p-4">
+    <TabsList className="w-full justify-start">
+      <TabsTrigger value="users">{t("auth:users")}</TabsTrigger>
+      <TabsTrigger value="journal">{t("auth:journal")}</TabsTrigger>
+    </TabsList>
+    <TabsContent value="users" className="space-y-4"><UserManagement /></TabsContent>
+    <TabsContent value="journal"><AdminJournal /></TabsContent>
+  </Tabs>;
 }

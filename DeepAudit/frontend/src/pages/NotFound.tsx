@@ -3,6 +3,7 @@
  * Cyberpunk Terminal Aesthetic
  */
 
+import { useBranding } from "@/shared/context/BrandingContext";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import PageMeta from "@/components/layout/PageMeta";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Terminal, AlertTriangle, Home } from "lucide-react";
 
 export default function NotFound() {
+  const { branding } = useBranding();
   const { t: translate } = useTranslation();
   return (
     <>
@@ -70,7 +72,7 @@ export default function NotFound() {
 
         {/* Footer */}
         <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} DeepAudit
+          &copy; {new Date().getFullYear()} {branding.name}
         </p>
       </div>
     </>

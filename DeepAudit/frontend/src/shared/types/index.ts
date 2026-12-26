@@ -18,6 +18,7 @@ export interface Profile {
   role: 'admin' | 'member';
   github_username?: string;
   gitlab_username?: string;
+  last_login_at?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -4,11 +4,13 @@ import { Menu, UserCircle } from "lucide-react";
 import { routeMetadata } from "@/app/navigation";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggleCompact } from "@/components/ui/theme-toggle";
+import { useBranding } from "@/shared/context/BrandingContext";
 import { useAuth } from "@/shared/context/AuthContext";
 
 export default function TopBar({ onMenu }: { onMenu: () => void }) {
   const { t: translate } = useTranslation();
   const { user } = useAuth();
+  const { branding } = useBranding();
   const { pathname } = useLocation();
   const route = routeMetadata.find(item => matchPath(item.path, pathname));
   // L'atelier d'audit affiche déjà le nom de la tâche comme titre principal.
@@ -18,7 +20,7 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
     <button type="button" onClick={onMenu} aria-label={translate("common:openMenu")} className="grid size-9 place-items-center text-muted-foreground hover:text-foreground md:hidden">
       <Menu aria-hidden="true" className="size-5" />
     </button>
-    <Title className="mr-auto min-w-0 truncate text-lg font-semibold">{route ? translate(route.titleKey) : "DeepAudit"}</Title>
+    <Title className="mr-auto min-w-0 truncate text-lg font-semibold">{route ? translate(route.titleKey) : branding.name}</Title>
     <LanguageToggle compact />
     <ThemeToggleCompact />
     <Link to="/account" title={translate("common:account")} aria-label={translate("common:account")}
