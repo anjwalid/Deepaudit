@@ -96,7 +96,6 @@ export const api = {
       repository_url: project.repository_url,
       repository_type: project.repository_type,
       default_branch: project.default_branch,
-      programming_languages: project.programming_languages,
     });
     return res.data;
   },

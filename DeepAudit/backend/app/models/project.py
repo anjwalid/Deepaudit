@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Text
+from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Text, false
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.db.base import Base
@@ -20,6 +20,10 @@ class Project(Base):
     default_branch = Column(String, default="main")
     
     programming_languages = Column(Text, default="[]")  # Stored as JSON string
+    # Vrai si les langages ont été choisis à la main : la détection ne les remplace plus.
+    languages_manual = Column(Boolean(), default=False, server_default=false(), nullable=False)
+    # Bilan de la détection (JSON) : fichiers par langage, fichiers non reconnus.
+    language_report = Column(Text, nullable=True)
     
     owner_id = Column(String, ForeignKey("users.id"), nullable=False)
     is_active = Column(Boolean(), default=True)

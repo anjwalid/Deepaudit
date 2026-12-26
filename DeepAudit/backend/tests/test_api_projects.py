@@ -73,6 +73,7 @@ def _make_project(
     proj.repository_type = "github"
     proj.default_branch = "main"
     proj.programming_languages = '["python"]'
+    proj.languages_manual, proj.language_report = False, None
     proj.owner_id = owner_id
     proj.is_active = is_active
     proj.created_at = datetime.now(UTC)

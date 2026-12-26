@@ -17,12 +17,15 @@ import type { CodeAnalysisResult, InstantAnalysis as InstantAnalysisType } from 
 import { toast } from "sonner";
 import InstantExportDialog from "@/components/reports/InstantExportDialog";
 import { getPromptTemplates, type PromptTemplate } from "@/shared/api/prompts";
+import { languageName } from "@/shared/utils/languageName";
 import { parseAiExplain } from "@/shared/utils/parseAiExplain";
 
 export default function InstantAnalysis() {
   const { t: translate } = useTranslation();
   const [code, setCode] = useState("");
-  const [language, setLanguage] = useState("");
+  const [language, setLanguage] = useState("auto");
+  const [resultLanguage, setResultLanguage] = useState("");
+  const [filename, setFilename] = useState<string>();
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<CodeAnalysisResult | null>(null);
   const [analysisTime, setAnalysisTime] = useState(0);
@@ -81,7 +84,7 @@ export default function InstantAnalysis() {
     try {
       const analysisResult = JSON.parse(record.analysis_result) as CodeAnalysisResult;
       setResult(analysisResult);
-      setLanguage(record.language);
+      setResultLanguage(record.language);
       setAnalysisTime(record.analysis_time);
       setSelectedHistoryId(record.id);
       setCurrentAnalysisId(record.id);
@@ -222,10 +225,6 @@ public class Example {
       toast.error(translate("audit:enterTheCodeToAnalyze"));
       return;
     }
-    if (!language) {
-      toast.error(translate("audit:selectAProgrammingLanguage"));
-      return;
-    }
 
     try {
       setAnalyzing(true);
@@ -234,11 +233,12 @@ public class Example {
       }, 100);
 
       const startTime = Date.now();
-      const analysisResult = await CodeAnalysisEngine.analyzeCode(code, language, selectedPromptTemplateId || undefined);
+      const analysisResult = await CodeAnalysisEngine.analyzeCode(code, language, selectedPromptTemplateId || undefined, filename);
       const endTime = Date.now();
       const duration = (endTime - startTime) / 1000;
 
       setResult(analysisResult);
+      setResultLanguage(analysisResult.language || language);
       setAnalysisTime(analysisResult.analysis_time || duration);
       setCurrentAnalysisId(analysisResult.analysis_id || null);
 
@@ -260,18 +260,7 @@ public class Example {
     reader.onload = (e) => {
       const content = e.target?.result as string;
       setCode(content);
-
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      const languageMap: Record<string, string> = {
-        'js': 'javascript', 'jsx': 'javascript', 'ts': 'typescript', 'tsx': 'typescript',
-        'py': 'python', 'java': 'java', 'go': 'go', 'rs': 'rust',
-        'cpp': 'cpp', 'c': 'cpp', 'cs': 'csharp', 'php': 'php',
-        'rb': 'ruby', 'swift': 'swift', 'kt': 'kotlin'
-      };
-
-      if (extension && languageMap[extension]) {
-        setLanguage(languageMap[extension]);
-      }
+      setFilename(file.name);
     };
     reader.readAsText(file);
   };
@@ -280,14 +269,16 @@ public class Example {
     const example = exampleCodes[lang as keyof typeof exampleCodes];
     if (example) {
       setCode(example);
-      setLanguage(lang);
+      setFilename(undefined);
+      setLanguage("auto");
       toast.success(translate("audit:loadedSample", { lang }));
     }
   };
 
   const clearAnalysis = () => {
     setCode("");
-    setLanguage("");
+    setFilename(undefined);
+    setLanguage("auto");
     setResult(null);
     setAnalysisTime(0);
   };
@@ -354,7 +345,7 @@ public class Example {
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <Badge className="cyber-badge-muted">{record.language}</Badge>
+                          <Badge className="cyber-badge-muted">{languageName(record.language) || translate("audit:unknownLanguage")}</Badge>
                           <span className="text-sm text-muted-foreground">{formatDate(record.created_at)}</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -425,12 +416,13 @@ public class Example {
               <label className="text-sm font-semibold">{translate("common:programmingLanguage")}</label>
               <Select value={language} onValueChange={setLanguage}>
                 <SelectTrigger className="cyber-input h-10">
-                  <SelectValue placeholder={translate("audit:selectLanguage")} />
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="cyber-dialog border-border">
+                  <SelectItem value="auto">{translate("audit:autoDetect")}</SelectItem>
                   {supportedLanguages.map((lang) => (
                     <SelectItem key={lang} value={lang}>
-                      {lang.charAt(0).toUpperCase() + lang.slice(1)}
+                      {languageName(lang)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -495,7 +487,7 @@ public class Example {
             <Textarea
               placeholder={translate("audit:pasteCodeOrUploadAFile")}
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => { setCode(e.target.value); setFilename(undefined); }}
               className="min-h-[340px] font-mono text-xs leading-6"
               disabled={analyzing}
             />
@@ -507,7 +499,7 @@ public class Example {
           {/* Analyze Button */}
           <Button
             onClick={handleAnalyze}
-            disabled={!code.trim() || !language || analyzing}
+            disabled={!code.trim() || analyzing}
             className="cyber-btn-primary"
           >
             {analyzing ? (
@@ -525,7 +517,7 @@ public class Example {
       </div>
 
       {result && <>
-        <Panel title={translate("common:analysisResults")} note={`${language}, ${(analysisTime ?? 0).toFixed(2)} s`}
+        <Panel title={translate("common:analysisResults")} note={`${languageName(resultLanguage) || translate("audit:unknownLanguage")}, ${(analysisTime ?? 0).toFixed(2)} s`}
           tools={<Button size="sm" onClick={() => setExportDialogOpen(true)}>{translate("common:exportReport")}</Button>}>
           <Facts className="px-4 py-3" items={[
             { label: translate("common:qualityScore"), value: (result.quality_score ?? 0).toFixed(1) },
@@ -566,7 +558,7 @@ public class Example {
           onOpenChange={setExportDialogOpen}
           analysisId={currentAnalysisId}
           analysisResult={result}
-          language={language}
+          language={resultLanguage}
           analysisTime={analysisTime}
         />
       )}

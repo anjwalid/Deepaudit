@@ -25,7 +25,10 @@ import { isRepositoryProject, getSourceTypeLabel, getRepositoryPlatformLabel, re
 import { toast } from "sonner";
 import CreateTaskDialog from "@/components/audit/CreateTaskDialog";
 import TerminalProgressDialog from "@/components/audit/TerminalProgressDialog";
-import { SUPPORTED_LANGUAGES, REPOSITORY_PLATFORMS } from "@/shared/constants";
+import { LanguageField } from "@/components/project/LanguageField";
+import { LanguagePanel } from "@/components/project/LanguagePanel";
+import { languageFields, languageUpdate } from "@/shared/utils/projectLanguages";
+import { REPOSITORY_PLATFORMS } from "@/shared/constants";
 import type { AggregatedAgentFinding, AggregatedAuditIssue, IssuesSummary, LatestProblem, UnifiedTask } from "@/shared/types";
 import {
   PROJECT_DETAIL_ISSUES_FETCH_CONCURRENCY as ISSUES_FETCH_CONCURRENCY,
@@ -60,8 +63,7 @@ export default function ProjectDetail() {
     source_type: "repository",
     repository_url: "",
     repository_type: "github",
-    default_branch: "main",
-    programming_languages: []
+    default_branch: "main"
   });
   const [activeTab, setActiveTab] = useState("overview");
   useEffect(() => {
@@ -357,31 +359,11 @@ export default function ProjectDetail() {
       repository_url: project.repository_url || "",
       repository_type: project.repository_type || "github",
       default_branch: project.default_branch || "main",
-      programming_languages: project.programming_languages ? JSON.parse(project.programming_languages) : []
+      ...languageFields(project)
     });
 
     setActiveTab("settings");
   };
-
-  const formatLanguageName = (lang: string): string => {
-    const nameMap: Record<string, string> = {
-      'javascript': 'JavaScript',
-      'typescript': 'TypeScript',
-      'python': 'Python',
-      'java': 'Java',
-      'go': 'Go',
-      'rust': 'Rust',
-      'cpp': 'C++',
-      'csharp': 'C#',
-      'php': 'PHP',
-      'ruby': 'Ruby',
-      'swift': 'Swift',
-      'kotlin': 'Kotlin'
-    };
-    return nameMap[lang] || lang.charAt(0).toUpperCase() + lang.slice(1);
-  };
-
-  const supportedLanguages = SUPPORTED_LANGUAGES.map(formatLanguageName);
 
   useEffect(() => {
     if (id) {
@@ -469,22 +451,13 @@ export default function ProjectDetail() {
     }
 
     try {
-      await api.updateProject(id, editForm);
+      await api.updateProject(id, languageUpdate(editForm, project));
       toast.success(translate("projects:projectDetailsSaved"));
       loadProjectData();
     } catch (error) {
       console.error('Failed to update project:', error);
       toast.error(translate("projects:couldNotSave"));
     }
-  };
-
-  const handleToggleLanguage = (lang: string) => {
-    const currentLanguages = editForm.programming_languages || [];
-    const newLanguages = currentLanguages.includes(lang)
-      ? currentLanguages.filter(l => l !== lang)
-      : [...currentLanguages, lang];
-
-    setEditForm({ ...editForm, programming_languages: newLanguages });
   };
 
   const formatDate = (dateString: string) => {
@@ -604,6 +577,7 @@ export default function ProjectDetail() {
             <Panel title={translate("projects:recentActivity")}>
               <AuditTable tasks={unifiedTasks.slice(0, 6)} loading={false} />
             </Panel>
+            <div className="space-y-4">
             <Panel title={translate("common:projectInformation")}>
               <dl className="divide-y divide-border text-sm">
                 {[
@@ -612,7 +586,6 @@ export default function ProjectDetail() {
                   project.repository_url && { label: "projects:repositoryUrl", value: <a href={project.repository_url} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-2 hover:decoration-primary">{project.repository_url.replace("https://", "")}</a> },
                   isRepositoryProject(project) && { label: "common:repositoryPlatform", value: getRepositoryPlatformLabel(project.repository_type) },
                   isRepositoryProject(project) && { label: "common:defaultBranch", value: project.default_branch },
-                  project.programming_languages && { label: "projects:supportedLanguages", value: (JSON.parse(project.programming_languages) as string[]).join(", ") || "—" },
                   { label: "projects:owner", value: project.owner?.full_name || project.owner?.email || translate("common:unknown") },
                   { label: "common:created", value: formatDate(project.created_at) },
                 ].map(row => row && <div key={row.label} className="flex items-baseline justify-between gap-4 px-4 py-2">
@@ -620,6 +593,8 @@ export default function ProjectDetail() {
                 </div>)}
               </dl>
             </Panel>
+            <LanguagePanel project={project} />
+            </div>
           </div>
         </TabsContent>
 
@@ -750,33 +725,8 @@ export default function ProjectDetail() {
                 </div>
               )}
 
-              {/* 编程语言 */}
-              <div className="space-y-4 border-t border-border pt-4">
-                <h3 className="font-semibold text-sm text-muted-foreground">{translate("common:programmingLanguage")}</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {supportedLanguages.map((lang) => (
-                    <div
-                      key={lang}
-                      className={`flex items-center space-x-2 p-3 border cursor-pointer transition-all rounded ${editForm.programming_languages?.includes(lang)
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border hover:border-border text-muted-foreground'
-                        }`}
-                      onClick={() => handleToggleLanguage(lang)}
-                    >
-                      <div
-                        className={`w-4 h-4 border-2 rounded-sm flex items-center justify-center ${editForm.programming_languages?.includes(lang)
-                          ? 'bg-primary border-primary'
-                          : 'border-border'
-                          }`}
-                      >
-                        {editForm.programming_languages?.includes(lang) && (
-                          <CheckCircle className="w-3 h-3 text-foreground" />
-                        )}
-                      </div>
-                      <span className="text-sm font-semibold">{lang}</span>
-                    </div>
-                  ))}
-                </div>
+              <div className="border-t border-border pt-4">
+                <LanguageField value={editForm} onChange={value => setEditForm({ ...editForm, ...value })} />
               </div>
 
               <div className="flex justify-end space-x-3 pt-6 border-t border-border">

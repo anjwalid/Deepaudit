@@ -3,6 +3,7 @@
  * Cyberpunk Terminal Aesthetic
  */
 
+import { languageName } from "@/shared/utils/languageName";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -125,7 +126,7 @@ export default function InstantExportDialog({
                         <div className="p-4 grid grid-cols-2 gap-3 text-xs">
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:language")}</span>
-                                <span className="font-semibold text-sky-400">{language.toUpperCase()}</span>
+                                <span className="font-semibold">{languageName(language) || translate("audit:unknownLanguage")}</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:qualityScore")}</span>

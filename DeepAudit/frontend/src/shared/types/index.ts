@@ -68,6 +68,8 @@ export interface Project {
   repository_type?: RepositoryPlatform;  // 仓库平台
   default_branch: string;
   programming_languages: string;
+  languages_manual?: boolean;
+  language_report?: string | null;
   owner_id: string;
   is_active: boolean;
   created_at: string;
@@ -194,7 +196,8 @@ export interface CreateProjectForm {
   repository_url?: string;          // 仅 source_type='repository' 时需要
   repository_type?: RepositoryPlatform;  // 仓库平台
   default_branch?: string;
-  programming_languages: string[];
+  programming_languages?: string[];  // Seulement si languages_manual
+  languages_manual?: boolean;
 }
 
 export interface CreateAuditTaskForm {
@@ -256,6 +259,7 @@ export interface PaginatedResponse<T> {
 
 // 代码分析结果类型
 export interface CodeAnalysisResult {
+  language?: string;
   issues: Array<{
     type: string;
     severity: string;

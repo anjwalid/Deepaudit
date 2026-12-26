@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import shutil
 import uuid
@@ -17,7 +18,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -38,6 +39,7 @@ from app.core.permissions import (
     is_system_admin,
     require_project_permission,
     resolve_project_role,
+    user_has_project_permission_by_id,
 )
 from app.db.session import AsyncSessionLocal, get_db
 from app.models.agent_task import AgentFinding, AgentTask, AgentTaskStatus
@@ -47,7 +49,10 @@ from app.models.user import User
 from app.models.user_config import UserConfig
 from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES
+from app.services.audit_engine.workspace_loader import cleanup_workspace, load_project_workspace
 from app.services.git_ssh_service import GitSSHOperations
+from app.services.languages import save_project_languages
+from app.services.linguist import analyze_archive, analyze_folder
 from app.services.scanner import (
     get_bitbucket_branches,
     get_bitbucket_files,
@@ -74,6 +79,9 @@ from app.utils.async_utils import prepare_in_thread
 from app.utils.git_transport import validate_git_url
 from app.utils.repo_utils import repository_token
 
+logger = logging.getLogger(__name__)
+# Deux téléchargements de dépôt à la fois au plus pour la détection.
+_language_slots = asyncio.Semaphore(2)
 router = APIRouter()
 
 
@@ -100,7 +108,8 @@ class ProjectUpdate(BaseModel):
     repository_type: str | None = None
     description: str | None = None
     default_branch: str | None = None
-    programming_languages: list[str] | None = None
+    programming_languages: list[Annotated[str, Field(min_length=1, max_length=60)]] | None = Field(None, max_length=50)
+    languages_manual: bool | None = None
 
 
 class OwnerSchema(BaseModel):
@@ -123,6 +132,8 @@ class ProjectResponse(BaseModel):
     repository_type: str | None = None  # github, gitlab, other
     default_branch: str | None = None
     programming_languages: str | None = None
+    languages_manual: bool | None = False
+    language_report: str | None = None
     owner_id: str
     is_active: bool
     created_at: datetime
@@ -158,11 +169,11 @@ async def create_project(
     db: AsyncSession = Depends(get_db),
     project_in: ProjectCreate,
     current_user: User = Depends(deps.get_current_user),
+    background_tasks: BackgroundTasks = None,
 ) -> Any:
     """
     Create new project.
     """
-    import json
 
     # 根据 source_type 设置默认值
     source_type = project_in.source_type or "repository"
@@ -186,6 +197,8 @@ async def create_project(
     await db.refresh(
         project, attribute_names=["id", "created_at", "updated_at", "is_active", "owner"]
     )
+    if background_tasks is not None and project.repository_url:
+        background_tasks.add_task(_detect_project_languages, project.id, current_user.id)
     return _serialize_project(project, "owner")
 
 
@@ -352,6 +365,7 @@ async def update_project(
     db: AsyncSession = Depends(get_db),
     project_in: ProjectUpdate,
     current_user: User = Depends(deps.get_current_user),
+    background_tasks: BackgroundTasks = None,
 ) -> Any:
     """
     Update project.
@@ -375,15 +389,29 @@ async def update_project(
             update_data["repository_url"] = None
         elif url is not None:
             await _require_git_url(url, update_data.get("repository_type", project.repository_type))
+    if update_data.get("languages_manual") is None:
+        update_data.pop("languages_manual", None)
+    if update_data.get("languages_manual") is False:
+        # Retour à l'automatique : le dernier bilan reprend sa place.
+        report = json.loads(project.language_report or "{}")
+        update_data["programming_languages"] = report.get("names", [])
     if "programming_languages" in update_data and update_data["programming_languages"] is not None:
-        update_data["programming_languages"] = json.dumps(update_data["programming_languages"])
+        update_data["programming_languages"] = json.dumps(
+            update_data["programming_languages"], ensure_ascii=False
+        )
 
+    source_changed = any(
+        field in update_data and update_data[field] != getattr(project, field)
+        for field in ("repository_url", "repository_type", "default_branch")
+    )
     for field, value in update_data.items():
         setattr(project, field, value)
 
     project.updated_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(project)
+    if background_tasks is not None and source_changed and project.repository_url:
+        background_tasks.add_task(_detect_project_languages, project.id, current_user.id)
     return _serialize_project(project, role)
 
 
@@ -449,6 +477,57 @@ async def permanently_delete_project(
     await db.delete(project)
     await db.commit()
     return {"message": "Projet supprimé définitivement"}
+
+
+async def _detect_project_languages(project_id: str, user_id: str) -> None:
+    """Tâche de fond : télécharge une copie du dépôt, lit chaque fichier, puis l'efface."""
+    workspace_id = f"langages-{uuid.uuid4()}"
+    try:
+        async with AsyncSessionLocal() as db:
+            project = await db.get(Project, project_id)
+            user = await db.get(User, user_id)
+            if project is None or user is None:
+                return
+            # Les droits ont pu être retirés depuis la mise en file.
+            allowed, _ = await user_has_project_permission_by_id(
+                db, project, user_id, ProjectPermission.SCAN
+            )
+            if not allowed:
+                return
+            saved = await db.scalar(select(UserConfig.other_config).where(UserConfig.user_id == user_id))
+            config = decrypt_config(json.loads(saved), SENSITIVE_OTHER_FIELDS) if saved else {}
+            tokens = {
+                f"{kind}_token": repository_token(kind, config, is_superuser=is_system_admin(user))
+                for kind in ("github", "gitlab", "gitea", "bitbucket", "gitblit")
+            }
+            ssh_key = config.get("sshPrivateKey")
+            # La connexion est rendue avant le téléchargement, qui peut être long.
+            db.expunge(project)
+        async with _language_slots:
+            # L'empreinte impose un clone Git, comme pour un audit par agents : l'archive ZIP
+            # de certains dépôts sains dépasse les limites prévues contre les archives piégées.
+            root, _ = await load_project_workspace(
+                project,
+                workspace_id,
+                with_fingerprint=True,
+                ssh_private_key=decrypt_sensitive_data(ssh_key) if ssh_key else None,
+                **tokens,
+            )
+            report = await asyncio.to_thread(analyze_folder, root)
+        async with AsyncSessionLocal() as db:
+            await save_project_languages(db, project_id, report)
+            await db.commit()
+    except Exception as exc:
+        logger.warning("Langages du projet %s non détectés : %s", project_id, type(exc).__name__)
+    finally:
+        await asyncio.to_thread(cleanup_workspace, workspace_id)
+
+
+async def _scan_then_detect_languages(
+    project_id: str, user_id: str, task_id: str, user_config: dict
+) -> None:
+    await scan_repo_task(task_id, AsyncSessionLocal, user_config)
+    await _detect_project_languages(project_id, user_id)
 
 
 @router.get("/{id}/files")
@@ -661,7 +740,9 @@ async def scan_project(
             "prompt_template_id": scan_request.prompt_template_id,
         }
     # Trigger Background Task
-    background_tasks.add_task(scan_repo_task, task.id, AsyncSessionLocal, user_config)
+    background_tasks.add_task(
+        _scan_then_detect_languages, project.id, current_user.id, task.id, user_config
+    )
 
     return {"task_id": task.id, "status": "started"}
 
@@ -746,6 +827,14 @@ async def upload_project_zip(
 
         # 保存到持久化存储
         meta = await save_project_zip(id, temp_file_path, file.filename, owner_id=project.owner_id)
+        try:
+            async with open_project_zip(id, project.owner_id) as archive:
+                report = await asyncio.to_thread(analyze_archive, archive)
+            await save_project_languages(db, id, report)
+            await db.commit()
+        except (OSError, RuntimeError, ValueError, zipfile.BadZipFile):
+            # Archive illisible : l'audit le signalera, l'envoi reste enregistré.
+            pass
 
         return {
             "message": "Fichier ZIP envoyé",

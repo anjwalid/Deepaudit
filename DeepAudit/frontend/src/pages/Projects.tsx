@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { Plus, ChevronLeft, ChevronRight, GitBranch, Upload, FileText, AlertCircle, Trash2, Edit, CheckCircle, Terminal, Github, Folder, Key } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, GitBranch, Upload, FileText, AlertCircle, Trash2, Edit, Terminal, Github, Folder, Key } from "lucide-react";
 import { api } from "@/shared/config/database";
 import { validateZipFile } from "@/features/projects/services";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -32,7 +32,9 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import CreateTaskDialog from "@/components/audit/CreateTaskDialog";
 import TerminalProgressDialog from "@/components/audit/TerminalProgressDialog";
-import { SUPPORTED_LANGUAGES, REPOSITORY_PLATFORMS } from "@/shared/constants";
+import { LanguageField } from "@/components/project/LanguageField";
+import { languageFields, languageUpdate, projectLanguages } from "@/shared/utils/projectLanguages";
+import { REPOSITORY_PLATFORMS } from "@/shared/constants";
 
 const PAGE_SIZE = 24;
 
@@ -78,16 +80,14 @@ export default function Projects() {
     source_type: "repository",
     repository_url: "",
     repository_type: "github",
-    default_branch: "main",
-    programming_languages: []
+    default_branch: "main"
   });
   const [createForm, setCreateForm] = useState<CreateProjectForm>({
     name: "",
     description: "",
     source_type: "repository",
     repository_url: "",
-    default_branch: "main",
-    programming_languages: []
+    default_branch: "main"
   });
   const createPlatform = createForm.repository_type ?? defaultRepositoryPlatform(createForm.repository_url);
 
@@ -100,26 +100,6 @@ export default function Projects() {
   const editZipInputRef = useRef<HTMLInputElement>(null);
 
   // 将小写语言名转换为显示格式
-  const formatLanguageName = (lang: string): string => {
-    const nameMap: Record<string, string> = {
-      'javascript': 'JavaScript',
-      'typescript': 'TypeScript',
-      'python': 'Python',
-      'java': 'Java',
-      'go': 'Go',
-      'rust': 'Rust',
-      'cpp': 'C++',
-      'csharp': 'C#',
-      'php': 'PHP',
-      'ruby': 'Ruby',
-      'swift': 'Swift',
-      'kotlin': 'Kotlin'
-    };
-    return nameMap[lang] || lang.charAt(0).toUpperCase() + lang.slice(1);
-  };
-
-  const supportedLanguages = SUPPORTED_LANGUAGES.map(formatLanguageName);
-
   useEffect(() => {
     setListStatus("loading");
     if (search !== trimmedSearch) return;
@@ -177,7 +157,6 @@ export default function Projects() {
         logger.logUserAction('Create project', {
           projectName: createForm.name,
           repositoryType: createPlatform,
-          languages: createForm.programming_languages,
         });
       });
 
@@ -201,8 +180,7 @@ export default function Projects() {
       description: "",
       source_type: "repository",
       repository_url: "",
-      default_branch: "main",
-      programming_languages: []
+      default_branch: "main"
     });
     setSelectedFile(null);
     if (fileInputRef.current) {
@@ -325,7 +303,7 @@ export default function Projects() {
       repository_url: project.repository_url || "",
       repository_type: project.repository_type || "github",
       default_branch: project.default_branch || "main",
-      programming_languages: project.programming_languages ? JSON.parse(project.programming_languages) : []
+      ...languageFields(project)
     });
     setEditZipFile(null);
     setEditZipInfo(null);
@@ -353,7 +331,7 @@ export default function Projects() {
     }
 
     try {
-      await api.updateProject(projectToEdit.id, editForm);
+      await api.updateProject(projectToEdit.id, languageUpdate(editForm, projectToEdit));
 
       if (editCaps.can_manage_source && editZipFile && editForm.source_type === 'zip') {
         const result = await uploadZipFile(projectToEdit.id, editZipFile);
@@ -374,15 +352,6 @@ export default function Projects() {
       console.error('Failed to update project:', sanitizeLogData(error));
       toast.error(translate("projects:couldNotUpdateProject"));
     }
-  };
-
-  const handleToggleLanguage = (lang: string) => {
-    const currentLanguages = editForm.programming_languages || [];
-    const newLanguages = currentLanguages.includes(lang)
-      ? currentLanguages.filter(l => l !== lang)
-      : [...currentLanguages, lang];
-
-    setEditForm({ ...editForm, programming_languages: newLanguages });
   };
 
   const handleDeleteClick = (project: Project) => {
@@ -539,38 +508,6 @@ export default function Projects() {
                     />
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold">{translate("projects:technologyStack")}</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {supportedLanguages.map((lang) => (
-                      <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border hover:border-border text-muted-foreground'
-                        }`}>
-                        <input
-                          type="checkbox"
-                          checked={createForm.programming_languages.includes(lang)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setCreateForm({
-                                ...createForm,
-                                programming_languages: [...createForm.programming_languages, lang]
-                              });
-                            } else {
-                              setCreateForm({
-                                ...createForm,
-                                programming_languages: createForm.programming_languages.filter(l => l !== lang)
-                              });
-                            }
-                          }}
-                          className="rounded border border-border w-3.5 h-3.5 text-primary focus:ring-0 bg-transparent"
-                        />
-                        <span className="text-xs font-semibold">{lang}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
               </TabsContent>
 
               <TabsContent value="upload" className="data-[state=active]:flex flex-col gap-5">
@@ -595,38 +532,6 @@ export default function Projects() {
                     rows={3}
                     className="cyber-input min-h-[80px]"
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold">{translate("projects:technologyStack")}</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {supportedLanguages.map((lang) => (
-                      <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border hover:border-border text-muted-foreground'
-                        }`}>
-                        <input
-                          type="checkbox"
-                          checked={createForm.programming_languages.includes(lang)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setCreateForm({
-                                ...createForm,
-                                programming_languages: [...createForm.programming_languages, lang]
-                              });
-                            } else {
-                              setCreateForm({
-                                ...createForm,
-                                programming_languages: createForm.programming_languages.filter(l => l !== lang)
-                              });
-                            }
-                          }}
-                          className="rounded border border-border w-3.5 h-3.5 text-primary focus:ring-0 bg-transparent"
-                        />
-                        <span className="text-xs font-semibold">{lang}</span>
-                      </label>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="space-y-4">
@@ -769,7 +674,7 @@ export default function Projects() {
             <tbody>{projects.map(project => {
               const caps = getProjectCapabilities(project, user);
               const role = getProjectRole(project, user);
-              const languages: string[] = project.programming_languages ? JSON.parse(project.programming_languages) : [];
+              const languages = projectLanguages(project);
               return <tr key={project.id}>
                 <td className="min-w-40 max-w-96">
                   <Link to={`/projects/${project.id}`} className="row-link">{project.name}</Link>
@@ -1031,34 +936,7 @@ export default function Projects() {
               </div>
             )}
 
-            {/* 技术栈 */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2">{translate("projects:technologyStack")}</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {supportedLanguages.map((lang) => (
-                  <div
-                    key={lang}
-                    className={`flex items-center space-x-2 p-2 border cursor-pointer transition-all rounded ${editForm.programming_languages?.includes(lang)
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border hover:border-border text-muted-foreground'
-                      }`}
-                    onClick={() => handleToggleLanguage(lang)}
-                  >
-                    <div
-                      className={`w-4 h-4 border-2 rounded-sm flex items-center justify-center ${editForm.programming_languages?.includes(lang)
-                        ? 'bg-primary border-primary'
-                        : 'border-border'
-                        }`}
-                    >
-                      {editForm.programming_languages?.includes(lang) && (
-                        <CheckCircle className="w-3 h-3 text-foreground" />
-                      )}
-                    </div>
-                    <span className="text-sm font-semibold">{lang}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <LanguageField value={editForm} onChange={value => setEditForm({ ...editForm, ...value })} />
           </div>
 
           <div className="flex-shrink-0 flex justify-end gap-3 px-6 py-4 bg-muted border-t border-border">

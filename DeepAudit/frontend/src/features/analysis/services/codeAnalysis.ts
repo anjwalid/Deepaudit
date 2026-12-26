@@ -8,11 +8,12 @@ export class CodeAnalysisEngine {
     return [...SUPPORTED_LANGUAGES];
   }
 
-  static async analyzeCode(code: string, language: string, promptTemplateId?: string): Promise<CodeAnalysisResult> {
+  static async analyzeCode(code: string, language: string, promptTemplateId?: string, filename?: string): Promise<CodeAnalysisResult> {
     try {
       const response = await apiClient.post('/scan/instant', { 
         code, 
         language,
+        filename,
         prompt_template_id: promptTemplateId || undefined,
       });
       return response.data;

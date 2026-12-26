@@ -29,11 +29,18 @@ from app.models.user import User
 from app.models.user_config import UserConfig
 from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError, extract_zip
+from app.services.languages import (
+    AUTO,
+    UNKNOWN,
+    detect_code_language,
+    save_project_languages,
+)
+from app.services.linguist import analyze_folder
 from app.services.llm.service import LLMService
 from app.services.scanner import (
-    check_file_quota,
     ScanInputError,
     analyze_scan_file,
+    check_file_quota,
     get_analysis_config,
     is_text_file,
     record_scan_failure,
@@ -143,6 +150,10 @@ async def process_zip_task(
             # 获取分析配置（优先使用用户配置）
             analysis_config = get_analysis_config(user_config)
             max_analyze_files = analysis_config["max_analyze_files"]
+
+            await save_project_languages(
+                db, project.id, await asyncio.to_thread(analyze_folder, extract_dir)
+            )
 
             # 限制文件数量
             # 如果指定了特定文件，则只分析这些文件
@@ -350,7 +361,8 @@ async def scan_stored_zip(
 
 class InstantAnalysisRequest(BaseModel):
     code: str
-    language: str
+    language: str = AUTO
+    filename: str | None = None
     prompt_template_id: str | None = None
 
 
@@ -404,6 +416,10 @@ async def instant_analysis(
     await quotas.consume(db, current_user, quotas.INSTANT)
     await db.commit()
 
+    language = req.language
+    if language == AUTO:
+        language = await asyncio.to_thread(detect_code_language, req.code, req.filename)
+
     # 创建使用用户配置的LLM服务实例
     llm_service = LLMService(user_config=user_config)
 
@@ -414,7 +430,7 @@ async def instant_analysis(
         # 统一使用 analyze_code_with_rules，会自动使用默认模板
         result = await llm_service.analyze_code_with_rules(
             req.code,
-            req.language,
+            language if language != UNKNOWN else "non précisé, à identifier d'après le code",
             prompt_template_id=req.prompt_template_id,
             db_session=db,
             use_default_template=True,  # 没有指定模板时使用数据库中的默认模板
@@ -431,7 +447,7 @@ async def instant_analysis(
     # Save record
     analysis = InstantAnalysis(
         user_id=current_user.id,
-        language=req.language,
+        language=language,
         code_content="",  # Do not persist code for privacy
         analysis_result=json.dumps(result),
         issues_count=len(result.get("issues", [])),
@@ -443,7 +459,7 @@ async def instant_analysis(
     await db.refresh(analysis)
 
     # Return result with analysis ID for export functionality
-    return {**result, "analysis_id": analysis.id, "analysis_time": duration}
+    return {**result, "language": language, "analysis_id": analysis.id, "analysis_time": duration}
 
 
 @router.get("/instant/history", response_model=list[InstantAnalysisResponse])

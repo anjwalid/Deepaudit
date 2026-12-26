@@ -8,7 +8,6 @@ import logging
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from functools import partial
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import uuid4
@@ -49,7 +48,6 @@ from app.models.agent_task import (
 from app.models.project import Project
 from app.models.user import User
 from app.services import quotas
-from app.services.branding import get_brand
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -71,7 +69,10 @@ from app.services.audit_engine.workspace_loader import (
     validate_branch_name,
     validate_git_url,
 )
+from app.services.branding import get_brand
 from app.services.git_ssh_service import run_git_clone
+from app.services.languages import save_project_languages
+from app.services.linguist import analyze_folder
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -418,6 +419,19 @@ async def _get_project_root(
     )
 
 
+async def _refresh_project_languages(project_id: str, workspace: str | tuple[str, str]) -> None:
+    """Met à jour les langages du projet à partir des sources qui vont être auditées."""
+    root = workspace[0] if isinstance(workspace, tuple) else workspace
+    try:
+        report = await asyncio.to_thread(analyze_folder, root)
+        async with async_session_factory() as db:
+            await save_project_languages(db, project_id, report)
+            await db.commit()
+    except Exception as exc:
+        # Simple information d'affichage : elle ne doit jamais empêcher un audit.
+        logger.warning("Langages du projet %s non détectés : %s", project_id, type(exc).__name__)
+
+
 async def _run_agent_task(
     task_id: str,
     timeout_seconds: float | None,
@@ -428,7 +442,14 @@ async def _run_agent_task(
     """Thin hook for task execution (patchable by unit/reliability tests)."""
     del timeout_seconds
     run_id = _scheduled_run_id.get() or str(uuid4())
-    loader = partial(_get_project_root, workspace_id=run_id, with_fingerprint=True)
+
+    async def loader(project, task_id, **options):
+        workspace = await _get_project_root(
+            project, task_id, workspace_id=run_id, with_fingerprint=True, **options
+        )
+        await _refresh_project_languages(project.id, workspace)
+        return workspace
+
     await run_v2_task_worker(
         task_id,
         async_session_factory,
