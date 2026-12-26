@@ -81,8 +81,8 @@ export function ThemeToggle({ collapsed = false, iconsOnly = false, className }:
         <CurrentIcon
           className={cn(
             "w-6 h-6 transition-transform duration-200",
-            resolvedTheme === "dark" && "text-amber-400",
-            resolvedTheme === "light" && "text-orange-500"
+            resolvedTheme === "dark" && "text-muted-foreground",
+            resolvedTheme === "light" && "text-muted-foreground"
           )}
         />
       </button>
@@ -93,7 +93,7 @@ export function ThemeToggle({ collapsed = false, iconsOnly = false, className }:
   return (
     <div className={cn("w-full", className)}>
       <div className={iconsOnly ? "sr-only" : "flex items-center gap-2 px-3 py-2"}>
-        <span className="text-xs text-muted-foreground dark:text-muted-foreground font-mono uppercase tracking-wider">
+        <span className="text-xs text-muted-foreground dark:text-muted-foreground">
           {translate("common:theme")}
         </span>
       </div>
@@ -101,7 +101,7 @@ export function ThemeToggle({ collapsed = false, iconsOnly = false, className }:
         className={cn(
           "flex items-center gap-1 p-1 rounded-lg",
           !iconsOnly && "mx-3 mb-2",
-          "dark:bg-[#0a0a0a] dark:border dark:border-[#1a2535]",
+          "dark:bg-card dark:border dark:border-border",
           "bg-muted border border-border"
         )}
       >
@@ -113,14 +113,14 @@ export function ThemeToggle({ collapsed = false, iconsOnly = false, className }:
               onClick={() => handleThemeChange(value)}
               className={cn(
                 "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md transition-all duration-200",
-                "text-xs font-mono uppercase tracking-wider",
+                "text-xs ",
                 isActive
                   ? cn(
                       "dark:bg-primary/20 dark:text-primary dark:border dark:border-primary/40",
                       "bg-white text-primary border border-primary/30 shadow-sm"
                     )
                   : cn(
-                      "dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-[#151a22]",
+                      "dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-muted",
                       "text-muted-foreground hover:text-muted-foreground hover:bg-background"
                     )
               )}
@@ -130,8 +130,8 @@ export function ThemeToggle({ collapsed = false, iconsOnly = false, className }:
               <Icon
                 className={cn(
                   "w-3.5 h-3.5 transition-all duration-200",
-                  isActive && value === "dark" && "text-amber-400",
-                  isActive && value === "light" && "text-orange-500",
+                  isActive && value === "dark" && "text-muted-foreground",
+                  isActive && value === "light" && "text-muted-foreground",
                   isActive && value === "system" && "text-cyan-400"
                 )}
               />
@@ -167,8 +167,8 @@ export function ThemeToggleCompact({ className }: { className?: string }) {
     <button
       onClick={handleToggle}
       className={cn(
-        "relative flex items-center justify-center w-10 h-10 rounded-lg",
-        "dark:bg-[#0a0a0a] dark:border dark:border-[#1a2535] dark:hover:border-primary/50",
+        "relative flex items-center justify-center h-8 w-8 rounded",
+        "dark:bg-card dark:border dark:border-border dark:hover:border-primary/50",
         "bg-muted border border-border hover:border-primary/50",
         "group transition-colors duration-200",
         className
@@ -181,7 +181,7 @@ export function ThemeToggleCompact({ className }: { className?: string }) {
           "absolute w-5 h-5 transition-all duration-250",
           isDark
             ? "opacity-0 rotate-90 scale-0"
-            : "opacity-100 rotate-0 scale-100 text-orange-500"
+            : "opacity-100 rotate-0 scale-100 text-muted-foreground"
         )}
       />
       {/* Moon icon */}
@@ -189,7 +189,7 @@ export function ThemeToggleCompact({ className }: { className?: string }) {
         className={cn(
           "absolute w-5 h-5 transition-all duration-250",
           isDark
-            ? "opacity-100 rotate-0 scale-100 text-amber-400"
+            ? "opacity-100 rotate-0 scale-100 text-muted-foreground"
             : "opacity-0 -rotate-90 scale-0"
         )}
       />

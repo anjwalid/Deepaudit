@@ -135,13 +135,13 @@ function IssuesList({ issues, onStatusChange }: {
             {getTypeIcon(issue.issue_type)}
           </div>
           <div className="flex-1">
-            <h4 className="font-bold text-base text-foreground mb-1 group-hover:text-primary transition-colors uppercase">{issue.title || issue.message}</h4>
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground font-mono">
+            <h4 className="font-semibold text-base text-foreground mb-1 group-hover:text-primary transition-colors">{issue.title || issue.message}</h4>
+            <div className="flex items-center space-x-1 text-xs text-muted-foreground">
               <FileText className="w-3 h-3" />
               <span className="bg-muted px-2 py-0.5 rounded border border-border">{issue.file_path}</span>
             </div>
             {issue.line_number && (
-              <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1 font-mono">
+              <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
                 <span className="text-primary">&gt;</span>
                 <span>{translate("common:uiLine")} {issue.line_number}</span>
                 {issue.column_number && <span>{translate("common:uiCol")} {issue.column_number}</span>}
@@ -153,7 +153,7 @@ function IssuesList({ issues, onStatusChange }: {
           {onStatusChange ? (
             <IssueStatusMenu status={issue.status} options={AUDIT_ISSUE_STATUSES} onChange={value => onStatusChange(issue, value)} />
           ) : <Badge className="cyber-badge-muted">{issueStatusLabel(issue.status)}</Badge>}
-          <Badge className={`${getSeverityClasses(issue.severity)} font-bold uppercase px-2 py-1 rounded text-xs`}>
+          <Badge className={`${getSeverityClasses(issue.severity)} font-semibold px-2 py-1 rounded text-xs`}>
             {issue.severity === 'critical' ? translate("common:critical") :
               issue.severity === 'high' ? translate("common:high") :
                 issue.severity === 'medium' ? translate("common:medium") : translate("common:low")}
@@ -162,10 +162,10 @@ function IssuesList({ issues, onStatusChange }: {
       </div>
 
       {issue.description && (
-        <div className="bg-muted border border-border p-3 mb-3 rounded font-mono">
+        <div className="bg-muted border border-border p-3 mb-3 rounded">
           <div className="flex items-center mb-1 border-b border-border pb-1">
             <Info className="w-3 h-3 text-muted-foreground mr-1" />
-            <span className="font-bold text-muted-foreground text-xs uppercase">{translate("audit:issueDetails")}</span>
+            <span className="font-semibold text-muted-foreground text-xs">{translate("audit:issueDetails")}</span>
           </div>
           <p className="text-foreground text-xs leading-relaxed mt-1">
             {issue.description}
@@ -180,7 +180,7 @@ function IssuesList({ issues, onStatusChange }: {
               <div className="w-4 h-4 bg-primary rounded flex items-center justify-center">
                 <Code className="w-2 h-2 text-foreground" />
               </div>
-              <span className="text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono uppercase">CODE_SNIPPET</span>
+              <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold font-mono">CODE_SNIPPET</span>
             </div>
             {issue.line_number && (
               <span className="text-muted-foreground text-xs font-mono">{translate("common:uiLine")} {issue.line_number}</span>
@@ -201,9 +201,9 @@ function IssuesList({ issues, onStatusChange }: {
               <div className="w-5 h-5 bg-sky-500/20 border border-sky-500/40 rounded flex items-center justify-center mr-2">
                 <Lightbulb className="w-3 h-3 text-sky-600 dark:text-sky-400" />
               </div>
-              <span className="font-bold text-sky-700 dark:text-sky-300 text-sm uppercase">{translate("common:remediation")}</span>
+              <span className="font-semibold text-sky-700 dark:text-sky-300 text-sm">{translate("common:remediation")}</span>
             </div>
-            <p className="text-sky-800 dark:text-sky-200/80 text-xs leading-relaxed font-mono">{issue.suggestion}</p>
+            <p className="text-sky-800 dark:text-sky-200/80 text-xs leading-relaxed">{issue.suggestion}</p>
           </div>
         )}
 
@@ -217,39 +217,39 @@ function IssuesList({ issues, onStatusChange }: {
                   <div className="w-5 h-5 bg-violet-500/20 border border-violet-500/40 rounded flex items-center justify-center mr-2">
                     <Zap className="w-3 h-3 text-violet-600 dark:text-violet-400" />
                   </div>
-                  <span className="font-bold text-violet-700 dark:text-violet-300 text-sm uppercase">{translate("audit:aiExplanation")}</span>
+                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
                 </div>
 
-                <div className="space-y-2 text-xs font-mono">
+                <div className="space-y-2 text-xs">
                   {parsedExplanation.what && (
                     <div className="border-l-2 border-rose-500 pl-2">
-                      <span className="font-bold text-rose-600 dark:text-rose-400 uppercase">{translate("audit:issue")}</span>
+                      <span className="font-semibold text-rose-600 dark:text-rose-400">{translate("audit:issue")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.what}</span>
                     </div>
                   )}
 
                   {parsedExplanation.why && (
                     <div className="border-l-2 border-amber-500 pl-2">
-                      <span className="font-bold text-amber-600 dark:text-amber-400 uppercase">{translate("audit:cause")}</span>
+                      <span className="font-semibold text-amber-600 dark:text-amber-400">{translate("audit:cause")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.why}</span>
                     </div>
                   )}
 
                   {parsedExplanation.how && (
                     <div className="border-l-2 border-emerald-500 pl-2">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase">{translate("audit:solution")}</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{translate("audit:solution")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.how}</span>
                     </div>
                   )}
 
                   {parsedExplanation.learn_more && (
                     <div className="border-l-2 border-sky-500 pl-2">
-                      <span className="font-bold text-sky-600 dark:text-sky-400 uppercase">{translate("audit:link")}</span>
+                      <span className="font-semibold text-sky-600 dark:text-sky-400">{translate("audit:link")}</span>
                       <a
                         href={parsedExplanation.learn_more}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline ml-1 font-bold"
+                        className="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline ml-1 font-semibold"
                       >
                         {parsedExplanation.learn_more}
                       </a>
@@ -263,9 +263,9 @@ function IssuesList({ issues, onStatusChange }: {
               <div className="bg-violet-500/10 border border-violet-500/30 p-3 rounded">
                 <div className="flex items-center mb-2 border-b border-violet-500/20 pb-1">
                   <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400 mr-2" />
-                  <span className="font-bold text-violet-700 dark:text-violet-300 text-sm uppercase">{translate("audit:aiExplanation")}</span>
+                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
                 </div>
-                <p className="text-foreground text-xs leading-relaxed font-mono">{parsedExplanation}</p>
+                <p className="text-foreground text-xs leading-relaxed">{parsedExplanation}</p>
               </div>
             );
           }
@@ -278,10 +278,10 @@ function IssuesList({ issues, onStatusChange }: {
     return (
       <div className="cyber-card p-16 text-center border-dashed">
         <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mb-2 uppercase">{translate("audit:excellentCodeQuality")}</h3>
-        <p className="text-emerald-600 dark:text-emerald-400/80 mb-4 font-mono">{translate("audit:noIssuesFound")}</p>
+        <h3 className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mb-2">{translate("audit:excellentCodeQuality")}</h3>
+        <p className="text-emerald-600 dark:text-emerald-400/80 mb-4">{translate("audit:noIssuesFound")}</p>
         <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 max-w-md mx-auto rounded">
-          <p className="text-emerald-700 dark:text-emerald-300/80 text-sm font-mono">
+          <p className="text-emerald-700 dark:text-emerald-300/80 text-sm">
             {translate("audit:theCodePassedAllQualityChecksIncludingSecurityPerformance")}
           </p>
         </div>
@@ -294,8 +294,8 @@ function IssuesList({ issues, onStatusChange }: {
   const emptyState = activeTab && listFilterCount === 0 ? (
     <div className="cyber-card p-12 text-center border-dashed">
       <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-      <h3 className="text-lg font-bold text-foreground uppercase mb-2">{translate(activeTab.emptyTitle)}</h3>
-      <p className="text-muted-foreground font-mono">{translate(activeTab.emptyDetail)}</p>
+      <h3 className="text-lg font-semibold text-foreground mb-2">{translate(activeTab.emptyTitle)}</h3>
+      <p className="text-muted-foreground">{translate(activeTab.emptyDetail)}</p>
     </div>
   ) : (
     <p className="cyber-card border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -326,11 +326,11 @@ function IssuesList({ issues, onStatusChange }: {
           <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>{translate("agent:clearFilters")}</Button>
         </>}
       </div>
-      <TabsList className="grid w-full grid-cols-5 bg-muted border border-border p-1 h-auto gap-1 rounded">
-        <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+      <TabsList className="grid w-full grid-cols-5">
+        <TabsTrigger value="all" className="text-xs">
           {translate("audit:allIssuesTab")}{matchingIssues.length})
         </TabsTrigger>
-        {tabs.map(tab => <TabsTrigger key={tab.severity} value={tab.severity} className={`${tab.activeClass} font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs`}>
+        {tabs.map(tab => <TabsTrigger key={tab.severity} value={tab.severity} className={`${tab.activeClass} font-semibold py-2 text-muted-foreground transition-all rounded-sm text-xs`}>
           {translate(`audit:${tab.severity}`)}{tab.issues.length})
         </TabsTrigger>)}
       </TabsList>
@@ -514,7 +514,7 @@ export default function TaskDetail() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("audit:loadingTaskDetails")}</p>
+          <p className="text-muted-foreground text-sm">{translate("audit:loadingTaskDetails")}</p>
         </div>
       </div>
     );
@@ -522,7 +522,7 @@ export default function TaskDetail() {
 
   if (!task) {
     return (
-      <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono">
+      <div className="space-y-4 p-3 md:p-4">
         <div className="flex items-center space-x-4">
           <Link to="/audit-tasks">
             <Button variant="outline" size="sm" className="cyber-btn-ghost h-10 w-10 p-0">
@@ -532,8 +532,8 @@ export default function TaskDetail() {
         </div>
         <div className="cyber-card p-16 text-center">
           <AlertTriangle className="w-16 h-16 text-rose-700 dark:text-rose-400 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-foreground uppercase mb-2">{translate("audit:taskNotFound")}</h3>
-          <p className="text-muted-foreground font-mono">{translate("audit:checkTheTaskId")}</p>
+          <h3 className="text-xl font-semibold text-foreground mb-2">{translate("audit:taskNotFound")}</h3>
+          <p className="text-muted-foreground">{translate("audit:checkTheTaskId")}</p>
         </div>
       </div>
     );
@@ -542,9 +542,7 @@ export default function TaskDetail() {
   const progressPercentage = calculateTaskProgress(task.scanned_files, task.total_files, task.status);
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* Top Action Bar */}
       <div className="flex items-center justify-between relative z-10">
@@ -560,7 +558,7 @@ export default function TaskDetail() {
           {canCancel && (task.status === 'running' || task.status === 'pending') && (
             <Button
               size="sm"
-              className="cyber-btn bg-rose-500/90 border-rose-500/50 text-foreground hover:bg-rose-500 h-10"
+              className="cyber-btn cyber-btn-primary h-10"
               onClick={handleCancelTask}
               disabled={cancelling}
             >
@@ -601,7 +599,7 @@ export default function TaskDetail() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("common:issuesFound")}</p>
-              <p className="stat-value text-amber-600 dark:text-amber-400">{task.issues_count}</p>
+              <p className="stat-value">{task.issues_count}</p>
             </div>
             <div className="stat-icon text-amber-600 dark:text-amber-400">
               <Bug className="w-6 h-6" />
@@ -613,7 +611,7 @@ export default function TaskDetail() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("common:qualityScore")}</p>
-              <p className="stat-value text-emerald-600 dark:text-emerald-400">{task.quality_score.toFixed(1)}</p>
+              <p className="stat-value">{task.quality_score.toFixed(1)}</p>
             </div>
             <div className="stat-icon text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="w-6 h-6" />
@@ -625,7 +623,7 @@ export default function TaskDetail() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("common:linesOfCode")}</p>
-              <p className="stat-value text-violet-600 dark:text-violet-400">{task.total_lines.toLocaleString()}</p>
+              <p className="stat-value">{task.total_lines.toLocaleString()}</p>
             </div>
             <div className="stat-icon text-violet-600 dark:text-violet-400">
               <FileText className="w-6 h-6" />
@@ -640,34 +638,34 @@ export default function TaskDetail() {
           <div className="cyber-card p-0">
             <div className="cyber-card-header">
               <Shield className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("audit:taskInformation")}</h3>
+              <h3 className="text-lg font-semibold text-foreground">{translate("audit:taskInformation")}</h3>
             </div>
-            <div className="p-6 space-y-4 font-mono">
+            <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("audit:taskType")}</p>
-                  <p className="text-base font-bold text-foreground">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:taskType")}</p>
+                  <p className="text-base font-semibold text-foreground">
                     {task.task_type === 'repository' ? translate("audit:repositoryAuditTask") : translate("common:instantAnalysisTask")}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("audit:targetBranch")}</p>
-                  <p className="text-base font-bold text-foreground flex items-center">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:targetBranch")}</p>
+                  <p className="text-base font-semibold text-foreground flex items-center">
                     <GitBranch className="w-4 h-4 mr-1" />
                     {task.branch_name || translate("common:defaultBranch")}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("common:created")}</p>
-                  <p className="text-base font-bold text-foreground flex items-center">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:created")}</p>
+                  <p className="text-base font-semibold text-foreground flex items-center">
                     <Calendar className="w-4 h-4 mr-1" />
                     {formatDate(task.created_at)}
                   </p>
                 </div>
                 {task.completed_at && (
                   <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("audit:completedAt")}</p>
-                    <p className="text-base font-bold text-foreground flex items-center">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:completedAt")}</p>
+                    <p className="text-base font-semibold text-foreground flex items-center">
                       <CheckCircle className="w-4 h-4 mr-1" />
                       {formatDate(task.completed_at)}
                     </p>
@@ -677,7 +675,7 @@ export default function TaskDetail() {
 
               {task.exclude_patterns && (
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase mb-2">{translate("audit:exclusionPatterns")}</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">{translate("audit:exclusionPatterns")}</p>
                   <div className="flex flex-wrap gap-2">
                     {JSON.parse(task.exclude_patterns).map((pattern: string) => (
                       <Badge key={pattern} className="cyber-badge-muted">
@@ -693,7 +691,7 @@ export default function TaskDetail() {
                   <button
                     type="button"
                     onClick={() => setScanConfigExpanded(!scanConfigExpanded)}
-                    className="flex items-center gap-2 text-xs font-bold text-muted-foreground uppercase mb-2 hover:text-foreground transition-colors"
+                    className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-2 hover:text-foreground transition-colors"
                   >
                     {scanConfigExpanded ? (
                       <ChevronDown className="w-4 h-4" />
@@ -719,36 +717,36 @@ export default function TaskDetail() {
           <div className="cyber-card p-0">
             <div className="cyber-card-header">
               <FileText className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("common:projectInformation")}</h3>
+              <h3 className="text-lg font-semibold text-foreground">{translate("common:projectInformation")}</h3>
             </div>
-            <div className="p-6 space-y-4 font-mono">
+            <div className="p-6 space-y-4">
               {task.project ? (
                 <>
                   <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("audit:projectNameLabel")}</p>
-                    <Link to={`/projects/${task.project.id}`} className="text-base font-bold text-primary hover:underline">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("audit:projectNameLabel")}</p>
+                    <Link to={`/projects/${task.project.id}`} className="text-base font-semibold text-primary hover:underline">
                       {task.project.name}
                     </Link>
                   </div>
                   {task.project.description && (
                     <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("common:projectDescription")}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:projectDescription")}</p>
                       <p className="text-sm text-foreground">{task.project.description}</p>
                     </div>
                   )}
                   <div>
-                    <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("common:projectType")}</p>
-                    <p className="text-base font-bold text-foreground">{getSourceTypeLabel(task.project.source_type)}</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:projectType")}</p>
+                    <p className="text-base font-semibold text-foreground">{getSourceTypeLabel(task.project.source_type)}</p>
                   </div>
                   {isRepositoryProject(task.project) && (
                     <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase mb-1">{translate("common:repositoryPlatform")}</p>
-                      <p className="text-base font-bold text-foreground">{getRepositoryPlatformLabel(task.project.repository_type)}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1">{translate("common:repositoryPlatform")}</p>
+                      <p className="text-base font-semibold text-foreground">{getRepositoryPlatformLabel(task.project.repository_type)}</p>
                     </div>
                   )}
                   {task.project.programming_languages && (
                     <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase mb-2">{translate("common:programmingLanguage")}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mb-2">{translate("common:programmingLanguage")}</p>
                       <div className="flex flex-wrap gap-1">
                         {JSON.parse(task.project.programming_languages).map((lang: string) => (
                           <Badge key={lang} className="cyber-badge-primary">
@@ -760,7 +758,7 @@ export default function TaskDetail() {
                   )}
                 </>
               ) : (
-                <p className="text-muted-foreground font-bold">{translate("audit:projectDetailsUnavailable")}</p>
+                <p className="text-muted-foreground font-semibold">{translate("audit:projectDetailsUnavailable")}</p>
               )}
             </div>
           </div>
@@ -772,7 +770,7 @@ export default function TaskDetail() {
         <div className="cyber-card p-0 relative z-10">
           <div className="cyber-card-header">
             <Bug className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("audit:issuesHeading")}{issues.length})</h3>
+            <h3 className="text-lg font-semibold text-foreground">{translate("audit:issuesHeading")}{issues.length})</h3>
           </div>
           <div className="p-6">
             <IssuesList issues={issues} onStatusChange={canTriage ? handleIssueStatusChange : undefined} />

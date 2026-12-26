@@ -123,16 +123,16 @@ function Configuration({ projects: available, loading, close, createStaticTask }
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
         <div className="space-y-1.5">
-          <Label htmlFor="agent-project-select" className="block font-mono text-xs font-bold uppercase text-muted-foreground">
+          <Label htmlFor="agent-project-select" className="block text-xs font-semibold text-muted-foreground">
             {translate("common:project")}
           </Label>
           <Select value={projectId} onValueChange={setProjectId} disabled={loading || saving || !projects.length}>
-            <SelectTrigger id="agent-project-select" aria-label={translate("common:project")} className="h-10 cyber-input font-mono text-sm">
+            <SelectTrigger id="agent-project-select" aria-label={translate("common:project")} className="h-10 cyber-input text-sm">
               <SelectValue placeholder={translate(loading ? "agent:loadingProjects" : projects.length ? "common:selectProject" : "projects:noScannableProjects")} />
             </SelectTrigger>
             <SelectContent className="cyber-dialog border-border max-h-72">
               {projects.map(item => (
-                <SelectItem key={item.id} value={item.id} className="font-mono text-sm py-1.5">
+                <SelectItem key={item.id} value={item.id} className="text-sm py-1.5">
                   {item.name}
                 </SelectItem>
               ))}
@@ -155,16 +155,16 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         {project && !repo && (
           <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3">
             {archive?.has_file && (
-              <p className="font-mono text-sm text-foreground">
+              <p className="text-sm text-foreground">
                 {translate("agent:currentProjectZip")} <span className="text-emerald-600 dark:text-emerald-400">{archive.original_filename}</span>
               </p>
             )}
-            {canManageSource ? <label className="block space-y-1.5 font-mono text-xs text-muted-foreground">
+            {canManageSource ? <label className="block space-y-1.5 text-xs text-muted-foreground">
               <span>{archive?.has_file ? translate("agent:replaceProjectZipOptional") : translate("agent:projectZip")}</span>
               <Input
                 type="file"
                 accept=".zip"
-                className="h-9 cyber-input font-mono text-xs"
+                className="h-9 cyber-input text-xs"
                 onChange={event => {
                   const file = event.target.files?.[0];
                   if (!file) { setReplacement(null); return; }
@@ -192,7 +192,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         />
 
         <details className="rounded-lg border border-border bg-muted/30 p-3">
-          <summary className="cursor-pointer rounded font-mono text-xs font-bold uppercase text-muted-foreground hover:text-foreground">
+          <summary className="cursor-pointer rounded text-xs font-semibold text-muted-foreground hover:text-foreground">
             {translate("agent:taskDetailsAndAuditScope")}
           </summary>
           <div className="mt-3 space-y-3">
@@ -206,15 +206,15 @@ function Configuration({ projects: available, loading, close, createStaticTask }
               onTargetsChange={setTargets}
               disabled={saving}
             />
-            <label className="block space-y-1 font-mono text-xs text-muted-foreground">
+            <label className="block space-y-1 text-xs text-muted-foreground">
               <span>{translate("agent:exclusionPatternsOnePerLine")}</span>
               <Textarea className="cyber-input font-mono text-xs" value={patterns} onChange={e => setPatterns(e.target.value)} rows={3} />
             </label>
-            <label className="block space-y-1 font-mono text-xs text-muted-foreground">
+            <label className="block space-y-1 text-xs text-muted-foreground">
               <span>{translate("agent:targetFilesOnePathPerLine")}</span>
               <Textarea className="cyber-input font-mono text-xs" value={files} onChange={e => setFiles(e.target.value)} placeholder={translate("agent:leaveBlankToAuditTheEntireProject")} rows={3} />
             </label>
-            <Button type="button" size="sm" variant="outline" className="cyber-btn-outline font-mono text-xs" disabled={!sourceReady || !!replacement} onClick={() => setFilePicker(true)}>
+            <Button type="button" size="sm" variant="outline" className="cyber-btn-outline text-xs" disabled={!sourceReady || !!replacement} onClick={() => setFilePicker(true)}>
               <FolderOpen className="mr-1.5 h-3.5 w-3.5" />
               {translate("agent:selectProjectFiles")}
             </Button>
@@ -223,10 +223,10 @@ function Configuration({ projects: available, loading, close, createStaticTask }
       </div>
 
       <DialogFooter className="cyber-dialog-footer items-center bg-muted px-5 py-3">
-        <Button type="button" size="sm" variant="ghost" className="font-mono text-muted-foreground hover:text-foreground" onClick={close}>
+        <Button type="button" size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={close}>
           {translate("common:close")}
         </Button>
-        <Button type="submit" size="sm" className="cyber-btn-primary font-mono font-bold" disabled={saving || !project || !sourceReady}>
+        <Button type="submit" size="sm" className="cyber-btn-primary font-semibold" disabled={saving || !project || !sourceReady}>
           <Bot className="mr-1.5 h-4 w-4" />
           {saving ? translate("agent:creating") : translate("agent:createAndStartAudit")}
         </Button>
@@ -259,10 +259,10 @@ export default function CreateAgentTaskDialog({ open, onOpenChange, createStatic
               <Bot className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <DialogTitle className="font-mono text-base font-bold tracking-normal text-foreground">
+              <DialogTitle className="text-base font-semibold tracking-normal text-foreground">
                 {translate("agent:newWhiteBoxAudit")}
               </DialogTitle>
-              <p className="font-mono text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {translate("agent:crossFileReviewAndEvidenceChains")}
               </p>
             </div>

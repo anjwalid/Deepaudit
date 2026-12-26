@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 import { Toaster } from "sonner";
 import Sidebar from "@/components/layout/Sidebar";
+import TopBar from "@/components/layout/TopBar";
 import routes from "./routes";
 import { AuthProvider } from "@/shared/context/AuthContext";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -21,7 +22,7 @@ function ThemeToaster() {
       position="bottom-right"
       richColors
       toastOptions={{
-        className: "font-mono",
+        className: "",
         style: {
           "--normal-bg": "var(--cyber-bg-elevated)",
           "--normal-text": "var(--cyber-text)",
@@ -36,18 +37,19 @@ function ThemeToaster() {
 function AppLayout() {
   const { t: translate } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen gradient-bg">
-      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      <main
-        className={`transition-all duration-300 min-h-screen ${collapsed ? "md:ml-20" : "md:ml-64"
-          }`}
-      >
-        <Suspense fallback={<div role="status" className="p-6 text-muted-foreground">{translate("common:uiLoading")}</div>}>
-          <Outlet />
-        </Suspense>
-      </main>
+    <div className="min-h-screen bg-background">
+      <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
+      <div className={`min-w-0 ${collapsed ? "md:ml-14" : "md:ml-60"}`}>
+        <TopBar onMenu={() => setMobileOpen(true)} />
+        <main className="min-w-0">
+          <Suspense fallback={<div role="status" className="p-6 text-muted-foreground">{translate("common:uiLoading")}</div>}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }

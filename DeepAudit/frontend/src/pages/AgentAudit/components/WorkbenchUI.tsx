@@ -13,7 +13,7 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
 }
 
 export function Severity({ value }: { value: string }) {
-  return <Tag className={SEVERITY_COLORS[value] ?? SEVERITY_COLORS.info}>{severityLabels[value] ?? value}</Tag>;
+  return <span className={cn("inline-block shrink-0 px-2 py-0.5 text-center text-xs", SEVERITY_COLORS[value] ?? SEVERITY_COLORS.info)}>{severityLabels[value] ?? value}</span>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -36,13 +36,13 @@ export function ResourceView<T>({ resource, label, children }: {
 }
 
 export function FilterSelect({ children, className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cn("h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", className)}>{children}</select>;
+  return <select {...props} className={cn("h-9 max-w-full rounded-md border border-input bg-card px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary", className)}>{children}</select>;
 }
 
 export function RecordFields({ record }: { record: Record<string, unknown> }) {
   return <dl className="divide-y divide-border/60">
     {Object.entries(record).map(([key, value]) => <div key={key} className="grid min-w-0 gap-1 py-2 text-sm sm:grid-cols-[minmax(7rem,1fr)_3fr] sm:gap-4">
-      <dt className="break-words font-mono text-xs text-muted-foreground">{key}</dt>
+      <dt className="break-words text-xs text-muted-foreground">{key}</dt>
       <dd className="min-w-0 whitespace-pre-wrap break-words">{typeof value === "object" && value !== null
         ? <pre className="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">{JSON.stringify(value, null, 2)}</pre>
         : String(value ?? "—")}</dd>

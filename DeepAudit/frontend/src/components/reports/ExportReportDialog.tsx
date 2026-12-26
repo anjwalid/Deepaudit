@@ -70,11 +70,11 @@ export default function ExportReportDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[600px] max-h-[90dvh] overflow-y-auto cyber-dialog border-border">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-3 text-lg font-bold uppercase tracking-wider text-foreground">
+                    <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-foreground">
                         <Download className="w-5 h-5 text-primary" />
                         {translate("common:exportAuditReport")}
                     </DialogTitle>
-                    <DialogDescription className="text-muted-foreground font-mono text-xs">
+                    <DialogDescription className="text-muted-foreground text-xs">
                         {translate("audit:chooseAFormatToExportTheCompleteAuditResults")}
                     </DialogDescription>
                 </DialogHeader>
@@ -90,7 +90,7 @@ export default function ExportReportDialog({
                             <Label htmlFor="json" className="flex items-center gap-3 cursor-pointer flex-1">
                                 <FileJson className="w-5 h-5 text-amber-400" />
                                 <div>
-                                    <div className="font-bold text-foreground">{translate("audit:jsonFormat")}</div>
+                                    <div className="font-semibold text-foreground">{translate("audit:jsonFormat")}</div>
                                     <div className="text-xs text-muted-foreground">{translate("audit:structuredDataForProcessingAndIntegration")}</div>
                                 </div>
                             </Label>
@@ -100,7 +100,7 @@ export default function ExportReportDialog({
                             <Label htmlFor="markdown" className="flex items-center gap-3 cursor-pointer flex-1">
                                 <FileCode className="w-5 h-5 text-sky-400" />
                                 <div>
-                                    <div className="font-bold text-foreground">{translate("audit:markdownFormat")}</div>
+                                    <div className="font-semibold text-foreground">{translate("audit:markdownFormat")}</div>
                                     <div className="text-xs text-muted-foreground">{translate("agent:editableDocument")}</div>
                                 </div>
                             </Label>
@@ -110,7 +110,7 @@ export default function ExportReportDialog({
                             <Label htmlFor="pdf" className="flex items-center gap-3 cursor-pointer flex-1">
                                 <FileText className="w-5 h-5 text-rose-400" />
                                 <div>
-                                    <div className="font-bold text-foreground">{translate("audit:pdfFormat")}</div>
+                                    <div className="font-semibold text-foreground">{translate("audit:pdfFormat")}</div>
                                     <div className="text-xs text-muted-foreground">{translate("audit:formattedForPrintingAndSharing")}</div>
                                 </div>
                             </Label>
@@ -121,32 +121,32 @@ export default function ExportReportDialog({
                     <div className="mt-6 border border-border rounded bg-muted/50">
                         <div className="px-4 py-2 border-b border-border bg-muted flex items-center gap-2">
                             <Terminal className="w-3 h-3 text-primary" />
-                            <h4 className="font-bold text-foreground uppercase text-xs">{translate("audit:reportPreview")}</h4>
+                            <h4 className="font-semibold text-foreground text-xs">{translate("audit:reportPreview")}</h4>
                         </div>
-                        <div className="p-4 grid grid-cols-2 gap-3 text-xs font-mono">
+                        <div className="p-4 grid grid-cols-2 gap-3 text-xs">
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:projectName")}</span>
-                                <span className="font-bold text-foreground">{task.project?.name || translate("common:unknown")}</span>
+                                <span className="font-semibold text-foreground">{task.project?.name || translate("common:unknown")}</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:qualityScore")}</span>
-                                <span className="font-bold text-emerald-400">{task.quality_score.toFixed(1)}/100</span>
+                                <span className="font-semibold text-emerald-400">{task.quality_score.toFixed(1)}/100</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:filesScanned")}</span>
-                                <span className="font-bold text-foreground">{task.scanned_files}/{task.total_files}</span>
+                                <span className="font-semibold text-foreground">{task.scanned_files}/{task.total_files}</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:reportIssuesFound")}</span>
-                                <span className="font-bold text-amber-400">{issues.length}</span>
+                                <span className="font-semibold text-amber-400">{issues.length}</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:reportLinesOfCode")}</span>
-                                <span className="font-bold text-foreground">{task.total_lines.toLocaleString()}</span>
+                                <span className="font-semibold text-foreground">{task.total_lines.toLocaleString()}</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-border pb-2">
                                 <span className="text-muted-foreground">{translate("audit:criticalIssues")}</span>
-                                <span className="font-bold text-rose-400">
+                                <span className="font-semibold text-rose-400">
                                     {issues.filter(i => i.severity === "critical").length}
                                 </span>
                             </div>

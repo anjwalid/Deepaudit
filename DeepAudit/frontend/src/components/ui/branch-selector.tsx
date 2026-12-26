@@ -64,7 +64,7 @@ export function BranchSelector({
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            "h-9 justify-between cyber-input font-mono text-sm",
+            "h-9 justify-between cyber-input text-sm",
             !value && "text-muted-foreground",
             className
           )}
@@ -87,7 +87,7 @@ export function BranchSelector({
             placeholder={translate("projects:searchBranches")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none ring-0 border-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 font-mono"
+            className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none ring-0 border-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
 
@@ -97,7 +97,7 @@ export function BranchSelector({
           className="max-h-[300px] overflow-y-auto overscroll-contain"
         >
           {filteredBranches.length === 0 ? (
-            <div className="py-6 text-center text-sm font-mono text-muted-foreground">
+            <div className="py-6 text-center text-sm text-muted-foreground">
               {translate("projects:noMatchingBranches")}
             </div>
           ) : (
@@ -111,7 +111,7 @@ export function BranchSelector({
                     setSearchQuery("");
                   }}
                   className={cn(
-                    "flex items-center gap-2 px-2 py-1.5 text-sm font-mono rounded-sm cursor-pointer",
+                    "flex items-center gap-2 px-2 py-1.5 text-sm rounded-sm cursor-pointer",
                     "hover:bg-accent hover:text-accent-foreground",
                     value === branch && "bg-accent"
                   )}
@@ -132,7 +132,7 @@ export function BranchSelector({
 
         {/* 底部统计 */}
         {branches.length > 0 && (
-          <div className="border-t px-3 py-2 text-xs text-muted-foreground font-mono">
+          <div className="border-t px-3 py-2 text-xs text-muted-foreground">
             {translate("common:total")} {branches.length} {translate("projects:branches")}
             {searchQuery && filteredBranches.length !== branches.length && (
               <span>{translate("projects:matching")} {filteredBranches.length} {translate("common:items")}</span>

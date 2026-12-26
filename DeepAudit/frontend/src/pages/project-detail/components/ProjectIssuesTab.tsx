@@ -29,7 +29,7 @@ export function ProjectIssuesTab(props: {
           <h3 className="section-title">{translate("projects:latestFindings")}</h3>
         </div>
         {hasAnyTasks && (
-          <p className="text-sm text-muted-foreground font-mono">
+          <p className="text-sm text-muted-foreground">
             {translate("projects:auditSummary", { audits: issuesSummary.completedAuditTasksCount, agents: issuesSummary.completedAgentTasksCount })}
             {issuesSummary.isLimited ? translate("projects:showingTheLatestOfEach", { maxTasks: issuesSummary.maxTasks }) : ""}
             {translate("projects:findingTotal", { count: latestProblems.length })}
@@ -40,7 +40,7 @@ export function ProjectIssuesTab(props: {
       {loading ? (
         <div className="text-center py-12">
           <div className="loading-spinner mx-auto mb-4"></div>
-          <p className="text-muted-foreground font-mono">{translate("projects:loadingIssues")}</p>
+          <p className="text-muted-foreground">{translate("projects:loadingIssues")}</p>
         </div>
       ) : latestProblems.length > 0 ? (
         <div className="space-y-4">
@@ -61,8 +61,8 @@ export function ProjectIssuesTab(props: {
                     <AlertTriangle className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-base text-foreground mb-1 uppercase">{issue.title}</h4>
-                    <div className="flex items-center space-x-2 text-xs text-muted-foreground font-mono">
+                    <h4 className="font-semibold text-base text-foreground mb-1">{issue.title}</h4>
+                    <div className="flex items-center space-x-2 text-xs text-muted-foreground">
                       <span className="bg-muted px-2 py-0.5 rounded border border-border">
                         {issue.file_path || translate("projects:unknownFile")}
                         {issue.line_number != null
@@ -109,15 +109,15 @@ export function ProjectIssuesTab(props: {
                   </Badge>
                 </div>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground font-mono border-t border-border pt-3">{issue.description || "-"}</p>
+              <p className="mt-3 text-sm text-muted-foreground border-t border-border pt-3">{issue.description || "-"}</p>
             </div>
           ))}
         </div>
       ) : (
         <div className="cyber-card p-12 text-center">
           <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-500 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-foreground mb-2 uppercase">{translate("common:noIssuesFound")}</h3>
-          <p className="text-sm text-muted-foreground font-mono">{translate("projects:noIssuesFoundInTheLatestAuditOrNo")}</p>
+          <h3 className="text-lg font-semibold text-foreground mb-2">{translate("common:noIssuesFound")}</h3>
+          <p className="text-sm text-muted-foreground">{translate("projects:noIssuesFoundInTheLatestAuditOrNo")}</p>
         </div>
       )}
     </>

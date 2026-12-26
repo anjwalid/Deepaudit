@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, FileCode2, GitPullRequest, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Check, FileCode2, GitPullRequest, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateAgentFinding, type AgentFinding, type EvidenceStep } from "@/shared/api/agentTasks";
@@ -26,11 +26,10 @@ export function EvidenceChainViewer({ steps }: { steps: EvidenceStep[] }) {
   const { t: translate } = useTranslation();
   return <section aria-label={translate("agent:crossFileEvidenceChain")} className="space-y-3">
     <h3 className="flex items-center gap-2 text-sm font-semibold"><GitPullRequest size={16} />{translate("agent:crossFileEvidenceChain")}</h3>
-    <ol className="ml-2 space-y-3 border-l border-border">
-      {orderedEvidence(steps).map((step, index) => <li key={`${step.step}-${index}`} className="relative pl-5">
-        <span aria-hidden="true" className="absolute -left-[5px] top-2 size-2 rounded-full bg-primary ring-4 ring-card" />
+    <ol className="evidence-path">
+      {orderedEvidence(steps).map((step, index) => <li key={`${step.step}-${index}`} data-role={step.role}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Tag>{roles[step.role] ?? step.role}</Tag>
+          <strong className="text-sm">{roles[step.role] ?? step.role}</strong>
           <span className="break-all font-mono text-xs">{locationLabel(step.file_path, step.line_start, step.line_end)}</span>
           {step.symbol && <code className="break-all text-xs text-muted-foreground">{step.symbol}</code>}
         </div>
@@ -47,7 +46,7 @@ export function EvidenceChainViewer({ steps }: { steps: EvidenceStep[] }) {
 export function CriticReviewCard({ finding }: { finding: AgentFinding }) {
   const { t: translate } = useTranslation();
   const verdict = finding.critic_verdict;
-  return <section className="space-y-3 rounded-lg border border-border bg-background/60 p-4">
+  return <section className="space-y-3 border-t border-border pt-4">
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="mr-auto flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={16} />{translate("agent:criticReview")}</h3>
       <Tag className={verdict === "rejected_fp" ? "bg-amber-500/10" : verdict ? "bg-emerald-500/10" : ""}>{verdictLabel(verdict)}</Tag>
@@ -82,7 +81,7 @@ function VerificationCard({ finding, legacy, canTriage, refresh }: { finding: Ag
       setSaving(false);
     }
   }
-  return <section className="space-y-3 rounded-lg border border-border bg-background/60 p-4">
+  return <section className="space-y-3 border-t border-border pt-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><FileCode2 size={16} />{translate("agent:verificationAndRemediation")}</h3>
       <Tag>{tierLabel(finding.verification_tier, legacy)}</Tag>
@@ -116,7 +115,7 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
   const { t: translate } = useTranslation();
   const focused = focusId ? findings.find(item => item.id === focusId || item.candidate_id === focusId) : undefined;
   const linked = useRef<HTMLElement>(null);
-  useEffect(() => { linked.current?.scrollIntoView?.({ block: "nearest" }); }, [focused?.id]);
+  useEffect(() => { linked.current?.firstElementChild?.scrollIntoView?.({ block: "nearest" }); }, [focused?.id]);
   const [chosenGroup, setGroup] = useState<FindingGroup | null>(null);
   const [filters, setFilters] = useState(emptyFilters);
   const [openId, setOpenId] = useState<string | null>();
@@ -158,11 +157,11 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
       {translate("agent:linkedFindingHasNotLoaded")}<button type="button" onClick={refresh} className="rounded px-1 text-primary hover:underline">{translate("agent:refreshFindings")}</button>
     </div>}
     <div className="flex flex-wrap items-center gap-2">
-      <div aria-label={translate("agent:findingGroups")} role="group" className="flex flex-wrap gap-1.5">
+      <div aria-label={translate("agent:findingGroups")} role="group" className="flex basis-full flex-wrap border-b border-border">
         {available.map(key => <button key={key} type="button" aria-pressed={group === key}
-          className={cn("rounded-full border border-border px-3 py-1.5 text-xs transition-colors hover:bg-muted", group === key && "border-primary/50 bg-primary/10 font-semibold")}
+          className={cn("-mb-px border-b-[3px] border-transparent px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground", group === key && "border-primary font-semibold text-foreground")}
           onClick={() => { setGroup(key); setOpenId(undefined); }}>
-          {legacy && key === "confirmed" ? translate("common:verified") : groupLabels[key]} <span className="ml-1 font-mono tabular-nums">{groups[key].length}</span>
+          {legacy && key === "confirmed" ? translate("common:verified") : groupLabels[key]} <span className="ml-1 tabular-nums">{groups[key].length}</span>
         </button>)}
       </div>
       <Input type="search" aria-label={translate("agent:searchFindings")} placeholder={translate("agent:searchFindings")}
@@ -183,24 +182,23 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
       {hasFilters && <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>{translate("agent:clearFilters")}</Button>}
     </div>
     {items.length === 0 && <Empty>{findings.length ? translate("agent:noFindingsMatchTheseFilters") : translate("agent:noFindingsYet")}</Empty>}
-    <div className="space-y-2">
+    {items.length > 0 && <div className="findings-split" style={{ "--rows": items.length } as CSSProperties}>
       {items.map(item => {
         const open = expanded === item.id;
-        return <article key={item.id} ref={item.id === focused?.id ? linked : undefined} className={cn("min-w-0 overflow-hidden rounded-lg border border-border bg-card", open && "border-primary/35")}>
-          <button type="button" aria-expanded={open} aria-controls={`finding-${item.id}`} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:-outline-offset-2"
+        return <article key={item.id} ref={item.id === focused?.id ? linked : undefined} className="contents">
+          <button type="button" aria-expanded={open} aria-controls={`finding-${item.id}`}
+            className={cn("findings-row grid w-full grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-x-3 border-b border-l-4 border-border border-l-transparent px-3 py-2.5 text-left hover:bg-muted focus-visible:-outline-offset-2",
+              open && "border-l-[#f8b818] bg-muted")}
             onClick={() => setOpenId(open ? null : item.id)}>
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2"><Severity value={item.severity} /><strong className="break-words text-sm">{formatTitle(item.title) || translate("agent:vulnerabilityFindings")}</strong></div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                {item.cwe_id && <span>{item.cwe_id}</span>}
-                <span className="break-all font-mono">{locationLabel(item.file_path, item.line_start, item.line_end)}</span>
-                <span>{tierLabel(item.verification_tier, legacy)}</span>
-              </div>
-            </div>
-            <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform", open && "rotate-180")} />
+            <Severity value={item.severity} />
+            <span className="min-w-0 space-y-0.5">
+              <strong className="block break-words text-sm font-semibold">{formatTitle(item.title) || translate("agent:vulnerabilityFindings")}</strong>
+              <span className="block break-all text-xs text-muted-foreground">{locationLabel(item.file_path, item.line_start, item.line_end)}</span>
+              <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">{item.cwe_id && <span>{item.cwe_id}</span>}<span>{tierLabel(item.verification_tier, legacy)}</span></span>
+            </span>
           </button>
-          {open && <div id={`finding-${item.id}`} className="space-y-4 border-t border-border p-4 motion-safe:animate-in motion-safe:fade-in-0">
-            {item.description && <p className="whitespace-pre-wrap text-sm leading-relaxed">{item.description}</p>}
+          {open && <div id={`finding-${item.id}`} className="findings-detail min-w-0 space-y-5 p-4">
+            {item.description && <p className="max-w-[78ch] whitespace-pre-wrap text-sm leading-relaxed">{item.description}</p>}
             {item.evidence_chain?.length ? <EvidenceChainViewer steps={item.evidence_chain} />
               : item.code_snippet && <EvidenceCode code={item.code_snippet} start={item.line_start ?? 1} />}
             {!legacy && <CriticReviewCard finding={item} />}
@@ -208,6 +206,6 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
           </div>}
         </article>;
       })}
-    </div>
+    </div>}
   </div>;
 }

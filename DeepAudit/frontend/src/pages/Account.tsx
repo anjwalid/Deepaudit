@@ -137,37 +137,35 @@ export default function Account() {
       <div className="flex items-center justify-center min-h-screen cyber-bg-elevated">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("common:loading")}</p>
+          <p className="text-muted-foreground text-sm">{translate("common:loading")}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Profile Card */}
         <div className="cyber-card p-0">
           <div className="cyber-card-header">
             <User className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("auth:profile")}</h3>
+            <h3 className="text-lg font-semibold text-foreground">{translate("auth:profile")}</h3>
           </div>
           <div className="p-6 text-center">
             <div className="relative inline-block mb-4">
               <Avatar className="w-24 h-24 border-2 border-primary/30">
                 <AvatarImage src={profile?.avatar_url} />
-                <AvatarFallback className="bg-primary/20 text-primary text-2xl font-bold">
+                <AvatarFallback className="bg-primary/20 text-primary text-2xl font-semibold">
                   {getInitials(profile?.full_name, profile?.email)}
                 </AvatarFallback>
               </Avatar>
               <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full border-2 border-background flex items-center justify-center">
-                <div className="w-2 h-2 bg-foreground rounded-full animate-pulse" />
+                <div className="w-2 h-2 bg-foreground rounded-full" />
               </div>
             </div>
-            <h4 className="text-lg font-bold text-foreground uppercase mb-1">
+            <h4 className="text-lg font-semibold text-foreground mb-1">
               {profile?.full_name || translate("auth:nameNotSet")}
             </h4>
             <p className="text-muted-foreground text-sm">{profile?.email}</p>
@@ -176,14 +174,14 @@ export default function Account() {
               <div className="flex items-center gap-3 text-sm">
                 <Shield className="w-4 h-4 text-violet-700 dark:text-violet-400" />
                 <span className="text-muted-foreground">{translate("auth:role")}</span>
-                <span className="text-violet-700 dark:text-violet-400 font-bold uppercase">
+                <span className="text-violet-700 dark:text-violet-400 font-semibold">
                   {isAdmin ? translate("auth:administrator") : translate("auth:member")}
                 </span>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <Calendar className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 <span className="text-muted-foreground">{translate("auth:registered")}</span>
-                <span className="text-foreground font-mono">{formatDate(profile?.created_at)}</span>
+                <span className="text-foreground">{formatDate(profile?.created_at)}</span>
               </div>
             </div>
 
@@ -211,13 +209,12 @@ export default function Account() {
         {/* Edit Form */}
         <div className="lg:col-span-2 cyber-card p-0">
           <div className="cyber-card-header">
-            <Terminal className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("common:profileDetails")}</h3>
+            <h3 className="text-lg font-semibold text-foreground">{translate("common:profileDetails")}</h3>
           </div>
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                <Label htmlFor="email" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                   <Mail className="w-3 h-3" /> {translate("auth:email")}
                 </Label>
                 <Input
@@ -229,7 +226,7 @@ export default function Account() {
                 <p className="text-xs text-muted-foreground">{translate("auth:emailAddressCannotBeChanged")}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="full_name" className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                <Label htmlFor="full_name" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                   <User className="w-3 h-3" /> {translate("auth:name")}
                 </Label>
                 <Input
@@ -241,7 +238,7 @@ export default function Account() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone" className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                <Label htmlFor="phone" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                   <Phone className="w-3 h-3" /> {translate("auth:phoneNumber")}
                 </Label>
                 <Input
@@ -261,7 +258,7 @@ export default function Account() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="github" className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                  <Label htmlFor="github" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                     <GitBranch className="w-3 h-3" /> {translate("auth:githubUsername")}
                   </Label>
                   <Input
@@ -273,7 +270,7 @@ export default function Account() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="gitlab" className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                  <Label htmlFor="gitlab" className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                     <GitBranch className="w-3 h-3" /> {translate("auth:gitlabUsername")}
                   </Label>
                   <Input
@@ -309,12 +306,12 @@ export default function Account() {
         <div className="lg:col-span-3 cyber-card p-0">
           <div className="cyber-card-header">
             <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("auth:changePassword")}</h3>
+            <h3 className="text-lg font-semibold text-foreground">{translate("auth:changePassword")}</h3>
           </div>
           <div className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="new_password" className="text-xs font-bold text-muted-foreground uppercase">{translate("auth:newPassword")}</Label>
+                <Label htmlFor="new_password" className="text-xs font-semibold text-muted-foreground">{translate("auth:newPassword")}</Label>
                 <Input
                   id="new_password"
                   type="password"
@@ -325,7 +322,7 @@ export default function Account() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm_password" className="text-xs font-bold text-muted-foreground uppercase">{translate("auth:confirmPassword")}</Label>
+                <Label htmlFor="confirm_password" className="text-xs font-semibold text-muted-foreground">{translate("auth:confirmPassword")}</Label>
                 <Input
                   id="confirm_password"
                   type="password"
@@ -363,7 +360,7 @@ export default function Account() {
       <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
         <AlertDialogContent className="cyber-card border-rose-500/30 cyber-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold uppercase text-foreground flex items-center gap-2">
+            <AlertDialogTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
               <LogOut className="w-5 h-5 text-rose-700 dark:text-rose-400" />
               {translate("auth:confirmSignOutTitle")}
             </AlertDialogTitle>

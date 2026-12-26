@@ -351,12 +351,12 @@ export default function CreateTaskDialog({
         <DialogContent className="!w-[min(94vw,38rem)] !max-w-none max-h-[88dvh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
           {/* Header */}
           <DialogHeader className="px-5 py-4 border-b border-border flex-shrink-0 bg-muted">
-            <DialogTitle className="flex items-center gap-3 font-mono text-foreground">
+            <DialogTitle className="flex items-center gap-3 text-foreground">
               <div className="p-2 bg-primary/20 rounded border border-primary/30">
                 <Shield className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <span className="text-base font-bold uppercase tracking-wider">{translate("audit:startCodeAudit")}</span>
+                <span className="text-base font-semibold">{translate("audit:startCodeAudit")}</span>
                 <p className="text-xs text-muted-foreground font-normal mt-0.5">
                   {translate("common:uiCodeSecurityAnalysis")}
                 </p>
@@ -368,10 +368,10 @@ export default function CreateTaskDialog({
             {/* 项目选择 */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-mono font-bold uppercase text-muted-foreground">
+                <span className="text-sm font-semibold text-muted-foreground">
                   {translate("common:selectProject")}
                 </span>
-                <Badge className="cyber-badge-muted font-mono text-xs">
+                <Badge className="cyber-badge-muted text-xs">
                   {filteredProjects.length} {translate("common:items")}
                 </Badge>
               </div>
@@ -394,7 +394,7 @@ export default function CreateTaskDialog({
                     <Loader2 className="w-5 h-5 animate-spin text-primary" />
                   </div>
                 ) : filteredProjects.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground font-mono">
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                     <Package className="w-8 h-8 mb-2 opacity-50" />
                     <span className="text-sm">
                       {searchTerm ? translate("audit:noMatches") : translate(available.length ? "projects:noScannableProjects" : "common:noProjectsYet")}
@@ -427,20 +427,20 @@ export default function CreateTaskDialog({
             {/* 配置区域 */}
             {selectedProject && (
               <div className="space-y-4">
-                <span className="text-sm font-mono font-bold uppercase text-muted-foreground">
+                <span className="text-sm font-semibold text-muted-foreground">
                   {translate("audit:configuration")}
                 </span>
 
                 {isRepositoryProject(selectedProject) ? (
                   <div className="flex items-center gap-3 p-3 border border-border rounded bg-blue-50 dark:bg-blue-950/20">
                     <GitBranch className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <span className="font-mono text-base text-muted-foreground w-12">
+                    <span className="text-base text-muted-foreground w-12">
                       {translate("common:branch")}
                     </span>
                     {loadingBranches ? (
                       <div className="flex items-center gap-2 flex-1">
                         <Loader2 className="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
-                        <span className="text-sm text-blue-600 dark:text-blue-400 font-mono">{translate("common:loading")}</span>
+                        <span className="text-sm text-blue-600 dark:text-blue-400">{translate("common:loading")}</span>
                       </div>
                     ) : (
                       <BranchSelector
@@ -494,18 +494,18 @@ export default function CreateTaskDialog({
                   <div className="p-3 border border-border rounded bg-violet-50 dark:bg-violet-950/20 space-y-3">
                     <div className="flex items-center gap-2 mb-2">
                       <FileCode2 className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                      <span className="font-mono text-sm font-bold text-violet-700 dark:text-violet-300 uppercase">{translate("audit:auditSettings")}</span>
+                      <span className="text-sm font-semibold text-violet-700 dark:text-violet-300">{translate("audit:auditSettings")}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-mono font-bold text-muted-foreground mb-1 uppercase">{translate("audit:ruleSet")}</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">{translate("audit:ruleSet")}</label>
                         <Select value={selectedRuleSetId} onValueChange={setSelectedRuleSetId}>
                           <SelectTrigger className="h-9 cyber-input text-xs">
                             <SelectValue placeholder={translate("audit:selectRuleSet")} />
                           </SelectTrigger>
                           <SelectContent className="cyber-dialog border-border">
                             {ruleSets.map((rs) => (
-                              <SelectItem key={rs.id} value={rs.id} className="font-mono text-xs">
+                              <SelectItem key={rs.id} value={rs.id} className="text-xs">
                                 {rs.name} {rs.is_default && translate("audit:default")} ({rs.enabled_rules_count})
                               </SelectItem>
                             ))}
@@ -513,14 +513,14 @@ export default function CreateTaskDialog({
                         </Select>
                       </div>
                       <div>
-                        <label className="block text-xs font-mono font-bold text-muted-foreground mb-1 uppercase">{translate("common:promptTemplate")}</label>
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1">{translate("common:promptTemplate")}</label>
                         <Select value={selectedPromptTemplateId} onValueChange={setSelectedPromptTemplateId}>
                           <SelectTrigger className="h-9 cyber-input text-xs">
                             <SelectValue placeholder={translate("audit:selectPromptTemplate")} />
                           </SelectTrigger>
                           <SelectContent className="cyber-dialog border-border">
                             {promptTemplates.map((pt) => (
-                              <SelectItem key={pt.id} value={pt.id} className="font-mono text-xs">
+                              <SelectItem key={pt.id} value={pt.id} className="text-xs">
                                 {pt.name} {pt.is_default && translate("audit:default")}
                               </SelectItem>
                             ))}
@@ -533,12 +533,12 @@ export default function CreateTaskDialog({
 
                 {/* 高级选项 */}
                 <Collapsible open={showAdvanced} onOpenChange={setShowAdvanced}>
-                  <CollapsibleTrigger className="flex items-center gap-2 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors">
+                  <CollapsibleTrigger className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors">
                     <ChevronRight
                       className={`w-4 h-4 transition-transform ${showAdvanced ? "rotate-90" : ""}`}
                     />
                     <Settings2 className="w-4 h-4" />
-                    <span className="uppercase font-bold">{translate("audit:advancedOptions")}</span>
+                    <span className="font-semibold">{translate("audit:advancedOptions")}</span>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="mt-3 space-y-3">
                     {auditMode === "agent" && (
@@ -558,13 +558,13 @@ export default function CreateTaskDialog({
                     {/* 排除模式 */}
                     <div className="p-3 border border-dashed border-border rounded bg-muted/50 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs uppercase font-bold text-muted-foreground">
+                        <span className="text-xs font-semibold text-muted-foreground">
                           {translate("audit:exclusionPatterns")}
                         </span>
                         <button
                           type="button"
                           onClick={() => setExcludePatterns(DEFAULT_EXCLUDES)}
-                          className="text-xs font-mono text-primary hover:text-primary/80"
+                          className="text-xs text-primary hover:text-primary/80"
                         >
                           {translate("audit:restoreDefaults")}
                         </button>
@@ -574,7 +574,7 @@ export default function CreateTaskDialog({
                         {excludePatterns.map((p) => (
                           <Badge
                             key={p}
-                            className="bg-muted text-foreground border-0 font-mono text-xs cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-900/50 hover:text-rose-600 dark:hover:text-rose-400"
+                            className="bg-muted text-foreground border-0 text-xs cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-900/50 hover:text-rose-600 dark:hover:text-rose-400"
                             onClick={() =>
                               setExcludePatterns((prev) =>
                                 prev.filter((x) => x !== p)
@@ -585,12 +585,12 @@ export default function CreateTaskDialog({
                           </Badge>
                         ))}
                         {excludePatterns.length === 0 && (
-                          <span className="text-xs text-muted-foreground font-mono">{translate("audit:noExclusionPatterns")}</span>
+                          <span className="text-xs text-muted-foreground">{translate("audit:noExclusionPatterns")}</span>
                         )}
                       </div>
 
                       <div className="flex flex-wrap gap-1">
-                        <span className="text-xs text-muted-foreground font-mono mr-1">{translate("audit:quickAdd")}</span>
+                        <span className="text-xs text-muted-foreground mr-1">{translate("audit:quickAdd")}</span>
                         {[".test.", ".spec.", ".min.", "coverage/", "docs/", ".md"].map((pattern) => (
                           <button
                             key={pattern}
@@ -601,7 +601,7 @@ export default function CreateTaskDialog({
                                 setExcludePatterns((prev) => [...prev, pattern]);
                               }
                             }}
-                            className="text-xs font-mono px-1.5 py-0.5 border border-border bg-muted hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed rounded"
+                            className="text-xs px-1.5 py-0.5 border border-border bg-muted hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed rounded"
                           >
                             +{pattern}
                           </button>
@@ -634,10 +634,10 @@ export default function CreateTaskDialog({
                       return (
                         <div className="flex items-center justify-between p-3 border border-dashed border-border rounded bg-muted/50">
                           <div>
-                            <p className="font-mono text-xs uppercase font-bold text-muted-foreground">
+                            <p className="text-xs font-semibold text-muted-foreground">
                               {translate("audit:scanScope")}
                             </p>
-                            <p className="text-sm font-bold text-foreground mt-1">
+                            <p className="text-sm font-semibold text-foreground mt-1">
                               {selectedFiles
                                 ? translate("audit:filesSelected", { length: selectedFiles.length })
                                 : translate("audit:allFiles")}
@@ -659,7 +659,7 @@ export default function CreateTaskDialog({
                               variant="outline"
                               onClick={() => setShowFileSelection(true)}
                               disabled={!canSelectFiles}
-                              className="h-8 text-xs cyber-btn-outline font-mono font-bold disabled:opacity-50"
+                              className="h-8 text-xs cyber-btn-outline font-semibold disabled:opacity-50"
                             >
                               <FolderOpen className="w-3 h-3 mr-1" />
                               {translate("common:selectFiles")}
@@ -680,14 +680,14 @@ export default function CreateTaskDialog({
               variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={creating}
-              className="px-4 h-10 font-mono text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="px-4 h-10 text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               {translate("common:cancel")}
             </Button>
             <Button
               onClick={handleStartScan}
               disabled={!canStart || creating || uploading}
-              className="px-5 h-10 cyber-btn-primary font-mono font-bold uppercase"
+              className="px-5 h-10 cyber-btn-primary font-semibold"
             >
               {creating ? (
                 <>
@@ -757,11 +757,11 @@ function ProjectCard({
 
       <div className="flex-1 min-w-0 overflow-hidden">
         <div className="flex items-center gap-2">
-          <span className={`font-mono text-base truncate ${selected ? 'text-foreground font-bold' : 'text-foreground'}`}>
+          <span className={`text-base truncate ${selected ? 'text-foreground font-semibold' : 'text-foreground'}`}>
             {project.name}
           </span>
           <Badge
-            className={`text-xs px-1 py-0 font-mono ${isRepo
+            className={`text-xs px-1 py-0 ${isRepo
                 ? "bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/30"
                 : "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30"
               }`}
@@ -770,7 +770,7 @@ function ProjectCard({
           </Badge>
         </div>
         {project.description && (
-          <p className="text-sm text-muted-foreground mt-0.5 font-mono line-clamp-2" title={project.description}>
+          <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2" title={project.description}>
             {project.description}
           </p>
         )}
@@ -795,7 +795,7 @@ function ZipUploadCard({
     return (
       <div className="flex items-center gap-3 p-3 border border-border rounded bg-blue-50 dark:bg-blue-950/20">
         <Loader2 className="w-5 h-5 animate-spin text-blue-600 dark:text-blue-400" />
-        <span className="text-sm font-mono text-blue-600 dark:text-blue-400">
+        <span className="text-sm text-blue-600 dark:text-blue-400">
           {translate("audit:checkingFile")}
         </span>
       </div>
@@ -818,10 +818,10 @@ function ZipUploadCard({
             <Package className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300 font-mono">
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               {zipState.storedZipInfo.original_filename}
             </p>
-            <p className="text-xs text-emerald-600 dark:text-emerald-500 font-mono">
+            <p className="text-xs text-emerald-600 dark:text-emerald-500">
               {zipState.storedZipInfo.file_size &&
                 formatFileSize(zipState.storedZipInfo.file_size)}
               {zipState.storedZipInfo.uploaded_at &&
@@ -831,7 +831,7 @@ function ZipUploadCard({
         </div>
 
         <div className="flex gap-4 pt-2 border-t border-emerald-500/20">
-          <label className="flex items-center gap-2 cursor-pointer font-mono text-sm">
+          <label className="flex items-center gap-2 cursor-pointer text-sm">
             <input
               type="radio"
               checked={zipState.useStoredZip}
@@ -840,7 +840,7 @@ function ZipUploadCard({
             />
             <span className="text-emerald-700 dark:text-emerald-300">{translate("audit:useThisFile")}</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer font-mono text-sm">
+          <label className="flex items-center gap-2 cursor-pointer text-sm">
             <input
               type="radio"
               checked={!zipState.useStoredZip}
@@ -868,7 +868,7 @@ function ZipUploadCard({
                   zipState.handleFileSelect(file, e.target);
                 }
               }}
-              className="h-9 flex-1 border border-border rounded bg-background px-3 py-1.5 text-sm font-mono file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-mono file:bg-primary/20 file:text-primary hover:file:bg-primary/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
+              className="h-9 flex-1 border border-border rounded bg-background px-3 py-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:file:bg-primary/20 file:text-primary hover:file:bg-primary/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
             />
             {zipState.zipFile && (
               <Button
@@ -897,7 +897,7 @@ function ZipUploadCard({
           <Upload className="w-4 h-4 text-amber-600 dark:text-amber-400" />
         </div>
         <div className="flex-1">
-          <p className="text-sm font-bold text-amber-700 dark:text-amber-300 font-mono uppercase">
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
             {translate("audit:uploadZipFile")}
           </p>
           <div className="flex gap-2 items-center mt-2">
@@ -916,7 +916,7 @@ function ZipUploadCard({
                   zipState.handleFileSelect(file, e.target);
                 }
               }}
-              className="h-9 flex-1 border border-border rounded bg-background px-3 py-1.5 text-sm font-mono file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-mono file:bg-primary/20 file:text-primary hover:file:bg-primary/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
+              className="h-9 flex-1 border border-border rounded bg-background px-3 py-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:file:bg-primary/20 file:text-primary hover:file:bg-primary/30 focus:outline-none focus:ring-1 focus:ring-primary/50"
             />
             {zipState.zipFile && (
               <Button
@@ -934,7 +934,7 @@ function ZipUploadCard({
             )}
           </div>
           {zipState.zipFile && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 font-mono">
+            <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">
               {translate("audit:selected")} {zipState.zipFile.name} (
               {formatFileSize(zipState.zipFile.size)})
             </p>

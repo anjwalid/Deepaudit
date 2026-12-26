@@ -556,7 +556,7 @@ export default function ProjectDetail() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("projects:loadingProjectData")}</p>
+          <p className="text-muted-foreground text-sm">{translate("projects:loadingProjectData")}</p>
         </div>
       </div>
     );
@@ -567,8 +567,8 @@ export default function ProjectDetail() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="cyber-card p-8 text-center">
           <AlertTriangle className="w-16 h-16 text-rose-600 dark:text-rose-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-foreground mb-2 uppercase">{translate("projects:projectNotFound")}</h2>
-          <p className="text-muted-foreground mb-4 font-mono">{translate("projects:checkTheProjectId")}</p>
+          <h2 className="text-2xl font-semibold text-foreground mb-2">{translate("projects:projectNotFound")}</h2>
+          <p className="text-muted-foreground mb-4">{translate("projects:checkTheProjectId")}</p>
           <Link to="/projects">
             <Button className="cyber-btn-primary">
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -581,9 +581,7 @@ export default function ProjectDetail() {
   }
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* 顶部操作栏 */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
@@ -594,7 +592,7 @@ export default function ProjectDetail() {
             </Button>
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground uppercase tracking-wider">{project.name}</h1>
+            <h1 className="text-2xl font-semibold text-foreground">{project.name}</h1>
             <Badge className={`${project.is_active ? 'cyber-badge-success' : 'cyber-badge-muted'}`}>
               {project.is_active ? translate("common:activeStatus") : translate("common:pausedStatus")}
             </Badge>
@@ -631,7 +629,7 @@ export default function ProjectDetail() {
               ["members", "projects:members"],
               ...(caps.can_edit ? [["settings", "projects:projectSettings"]] : []),
             ].map(([value, label]) => (
-              <TabsTrigger key={value} value={value} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground motion-reduce:transition-none rounded text-sm">
+              <TabsTrigger key={value} value={value} className="text-sm">
                 {translate(label)}
               </TabsTrigger>
             ))}
@@ -643,19 +641,18 @@ export default function ProjectDetail() {
             {/* 项目信息 */}
             <div className="cyber-card p-4">
               <div className="section-header">
-                <Terminal className="w-5 h-5 text-primary" />
                 <h3 className="section-title">{translate("common:projectInformation")}</h3>
               </div>
-              <div className="space-y-4 font-mono">
+              <div className="space-y-4">
                 <div className="space-y-3">
                   {project.repository_url && (
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground uppercase">{translate("projects:repositoryUrl")}</span>
+                      <span className="text-sm text-muted-foreground">{translate("projects:repositoryUrl")}</span>
                       <a
                         href={project.repository_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline flex items-center font-bold"
+                        className="text-sm text-primary hover:underline flex items-center font-semibold"
                       >
                         {translate("projects:viewRepository")}
                         <ExternalLink className="w-3 h-3 ml-1" />
@@ -664,7 +661,7 @@ export default function ProjectDetail() {
                   )}
 
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground uppercase">{translate("common:projectType")}</span>
+                    <span className="text-sm text-muted-foreground">{translate("common:projectType")}</span>
                     <Badge className={`${isRepositoryProject(project) ? 'cyber-badge-info' : 'cyber-badge-warning'}`}>
                       {getSourceTypeLabel(project.source_type)}
                     </Badge>
@@ -673,33 +670,33 @@ export default function ProjectDetail() {
                   {isRepositoryProject(project) && (
                     <>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground uppercase">{translate("common:repositoryPlatform")}</span>
+                        <span className="text-sm text-muted-foreground">{translate("common:repositoryPlatform")}</span>
                         <Badge className="cyber-badge-muted">
                           {getRepositoryPlatformLabel(project.repository_type)}
                         </Badge>
                       </div>
 
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground uppercase">{translate("common:defaultBranch")}</span>
-                        <span className="text-sm font-bold text-foreground bg-muted px-2 py-0.5 rounded border border-border">{project.default_branch}</span>
+                        <span className="text-sm text-muted-foreground">{translate("common:defaultBranch")}</span>
+                        <span className="text-sm font-semibold text-foreground bg-muted px-2 py-0.5 rounded border border-border">{project.default_branch}</span>
                       </div>
                     </>
                   )}
 
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground uppercase">{translate("common:created")}</span>
+                    <span className="text-sm text-muted-foreground">{translate("common:created")}</span>
                     <span className="text-sm text-foreground">{formatDate(project.created_at)}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground uppercase">{translate("projects:owner")}</span>
+                    <span className="text-sm text-muted-foreground">{translate("projects:owner")}</span>
                     <span className="text-sm text-foreground">{project.owner?.full_name || project.owner?.email || translate("common:unknown")}</span>
                   </div>
                 </div>
 
                 {project.programming_languages && (
                   <div className="pt-4 border-t border-border">
-                    <h4 className="text-sm font-bold mb-2 uppercase text-muted-foreground">{translate("projects:supportedLanguages")}</h4>
+                    <h4 className="text-sm font-semibold mb-2 text-muted-foreground">{translate("projects:supportedLanguages")}</h4>
                     <div className="flex flex-wrap gap-2">
                       {JSON.parse(project.programming_languages).map((lang: string) => (
                         <Badge key={lang} className="cyber-badge-primary">
@@ -736,12 +733,12 @@ export default function ProjectDetail() {
                             {getStatusIcon(t.task.status)}
                           </div>
                           <div>
-                            <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors uppercase">
+                            <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                               {t.kind === 'audit'
                                 ? ((t.task as AuditTask).task_type === 'repository' ? translate("common:auditTasks") : translate("common:instantAnalysis"))
                                 : translate("common:agentAuditMode")}
                             </p>
-                            <p className="text-xs text-muted-foreground font-mono">
+                            <p className="text-xs text-muted-foreground">
                               {formatDate(t.task.created_at)}
                             </p>
                           </div>
@@ -803,7 +800,7 @@ export default function ProjectDetail() {
               {/* 基本信息 */}
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="edit-name" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                  <Label htmlFor="edit-name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
                   <Input
                     id="edit-name"
                     value={editForm.name}
@@ -814,7 +811,7 @@ export default function ProjectDetail() {
                 </div>
 
                 <div>
-                  <Label htmlFor="edit-description" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:projectDescription")}</Label>
+                  <Label htmlFor="edit-description" className="font-semibold text-xs text-muted-foreground">{translate("common:projectDescription")}</Label>
                   <Textarea
                     id="edit-description"
                     value={editForm.description}
@@ -829,13 +826,13 @@ export default function ProjectDetail() {
               {/* 仓库信息 - 仅远程仓库类型显示 */}
               {editForm.source_type === 'repository' && (
                 <div className="space-y-4 border-t border-border pt-4">
-                  <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground flex items-center gap-2">
+                  <h3 className="font-semibold text-sm text-muted-foreground flex items-center gap-2">
                     <GitBranch className="w-4 h-4" />
                     {translate("projects:repositoryDetails")}
                   </h3>
 
                   <div>
-                    <Label htmlFor="edit-repo-url" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
+                    <Label htmlFor="edit-repo-url" className="font-semibold text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
                     <Input
                       id="edit-repo-url"
                       value={editForm.repository_url}
@@ -847,7 +844,7 @@ export default function ProjectDetail() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="edit-repo-type" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
+                      <Label htmlFor="edit-repo-type" className="font-semibold text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
                       <Select
                         value={editForm.repository_type}
                         onValueChange={(value: any) => setEditForm({ ...editForm, repository_type: value })}
@@ -866,7 +863,7 @@ export default function ProjectDetail() {
                     </div>
 
                     <div>
-                      <Label htmlFor="edit-branch" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
+                      <Label htmlFor="edit-branch" className="font-mono font-semibold text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
                       <Input
                         id="edit-branch"
                         value={editForm.default_branch}
@@ -885,8 +882,8 @@ export default function ProjectDetail() {
                   <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded">
                     <div className="flex items-start space-x-3">
                       <Upload className="w-5 h-5 text-amber-700 dark:text-amber-400 mt-0.5" />
-                      <div className="text-sm font-mono">
-                        <p className="font-bold text-amber-800 dark:text-amber-300 mb-1 uppercase">{translate("projects:zipProject")}</p>
+                      <div className="text-sm">
+                        <p className="font-semibold text-amber-800 dark:text-amber-300 mb-1">{translate("projects:zipProject")}</p>
                         <p className="text-amber-700 dark:text-amber-400/90 text-xs">
                           {translate("projects:thisProjectWasCreatedFromAZipFileUpload")}
                         </p>
@@ -898,7 +895,7 @@ export default function ProjectDetail() {
 
               {/* 编程语言 */}
               <div className="space-y-4 border-t border-border pt-4">
-                <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground">{translate("common:programmingLanguage")}</h3>
+                <h3 className="font-semibold text-sm text-muted-foreground">{translate("common:programmingLanguage")}</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {supportedLanguages.map((lang) => (
                     <div
@@ -919,7 +916,7 @@ export default function ProjectDetail() {
                           <CheckCircle className="w-3 h-3 text-foreground" />
                         )}
                       </div>
-                      <span className="text-sm font-bold font-mono">{lang}</span>
+                      <span className="text-sm font-semibold">{lang}</span>
                     </div>
                   ))}
                 </div>

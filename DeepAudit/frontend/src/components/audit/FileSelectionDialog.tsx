@@ -380,12 +380,12 @@ export default function FileSelectionDialog({
                                 <Folder className="w-4 h-4 text-amber-400" />
                             )}
                             <span
-                                className="text-sm font-mono font-medium flex-1 text-foreground"
+                                className="text-sm font-medium flex-1 text-foreground"
                                 onClick={() => handleExpandFolder(folder.path)}
                             >
                                 {folder.name}
                             </span>
-                            <Badge className="cyber-badge-muted font-mono text-xs">
+                            <Badge className="cyber-badge-muted text-xs">
                                 {
                                     filteredFiles.filter((f) =>
                                         f.path.startsWith(folder.path + "/")
@@ -419,13 +419,13 @@ export default function FileSelectionDialog({
                         </div>
                         {getFileIcon(file.path)}
                         <span
-                            className="text-sm font-mono flex-1 min-w-0 truncate text-foreground"
+                            className="text-sm flex-1 min-w-0 truncate text-foreground"
                             title={file.path}
                         >
                             {fileName}
                         </span>
                         {file.size > 0 && (
-                            <Badge className="cyber-badge-muted font-mono text-xs flex-shrink-0">
+                            <Badge className="cyber-badge-muted text-xs flex-shrink-0">
                                 {formatSize(file.size)}
                             </Badge>
                         )}
@@ -453,12 +453,12 @@ export default function FileSelectionDialog({
                 </div>
                 {getFileIcon(file.path)}
                 <div className="flex-1 min-w-0">
-                    <p className="text-sm font-mono truncate text-foreground" title={file.path}>
+                    <p className="text-sm truncate text-foreground" title={file.path}>
                         {file.path}
                     </p>
                 </div>
                 {file.size > 0 && (
-                    <Badge className="cyber-badge-muted font-mono text-xs flex-shrink-0">
+                    <Badge className="cyber-badge-muted text-xs flex-shrink-0">
                         {formatSize(file.size)}
                     </Badge>
                 )}
@@ -472,12 +472,12 @@ export default function FileSelectionDialog({
                 <DialogHeader className="cyber-card-header flex-shrink-0">
                     <div className="flex items-center gap-3">
                         <FolderOpen className="w-5 h-5 text-primary" />
-                        <DialogTitle className="text-lg font-bold uppercase tracking-wider text-foreground">
+                        <DialogTitle className="text-lg font-semibold text-foreground">
                             {translate("audit:selectFilesToAudit")}
                         </DialogTitle>
                     </div>
                     {excludePatterns && excludePatterns.length > 0 && (
-                        <Badge className="cyber-badge-muted font-mono text-xs ml-auto">
+                        <Badge className="cyber-badge-muted text-xs ml-auto">
                             {translate("audit:excluded")} {excludePatterns.length} {translate("audit:patterns")}
                         </Badge>
                     )}
@@ -504,7 +504,7 @@ export default function FileSelectionDialog({
                                 <select
                                     value={filterType}
                                     onChange={(e) => setFilterType(e.target.value)}
-                                    className="h-9 px-2 py-1 border border-border rounded font-mono text-xs cyber-bg-elevated text-foreground"
+                                    className="h-9 px-2 py-1 border border-border rounded text-xs cyber-bg-elevated text-foreground"
                                 >
                                     <option value="">{translate("audit:allTypes")}</option>
                                     {fileTypes.slice(0, 10).map(([ext, count]) => (
@@ -520,13 +520,13 @@ export default function FileSelectionDialog({
                         <div className="flex border border-border rounded overflow-hidden">
                             <button
                                 onClick={() => setViewMode("tree")}
-                                className={`px-3 py-1.5 text-xs font-mono uppercase ${viewMode === "tree" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted"}`}
+                                className={`px-3 py-1.5 text-xs ${viewMode === "tree" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted"}`}
                             >
                                 {translate("audit:tree")}
                             </button>
                             <button
                                 onClick={() => setViewMode("flat")}
-                                className={`px-3 py-1.5 text-xs font-mono uppercase border-l border-border ${viewMode === "flat" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted"}`}
+                                className={`px-3 py-1.5 text-xs border-l border-border ${viewMode === "flat" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted"}`}
                             >
                                 {translate("audit:list")}
                             </button>
@@ -541,7 +541,7 @@ export default function FileSelectionDialog({
                                 variant="outline"
                                 size="sm"
                                 onClick={handleSelectAll}
-                                className="h-8 px-3 cyber-btn-outline font-mono text-xs"
+                                className="h-8 px-3 cyber-btn-outline text-xs"
                             >
                                 <CheckSquare className="w-3 h-3 mr-1" />
                                 {translate("audit:selectAll")}
@@ -550,7 +550,7 @@ export default function FileSelectionDialog({
                                 variant="outline"
                                 size="sm"
                                 onClick={handleDeselectAll}
-                                className="h-8 px-3 cyber-btn-outline font-mono text-xs"
+                                className="h-8 px-3 cyber-btn-outline text-xs"
                             >
                                 <Square className="w-3 h-3 mr-1" />
                                 {translate("audit:clear")}
@@ -559,7 +559,7 @@ export default function FileSelectionDialog({
                                 variant="outline"
                                 size="sm"
                                 onClick={handleInvertSelection}
-                                className="h-8 px-3 cyber-btn-outline font-mono text-xs"
+                                className="h-8 px-3 cyber-btn-outline text-xs"
                             >
                                 <RefreshCw className="w-3 h-3 mr-1" />
                                 {translate("audit:invertSelection")}
@@ -570,7 +570,7 @@ export default function FileSelectionDialog({
                                         variant="outline"
                                         size="sm"
                                         onClick={handleExpandAll}
-                                        className="h-8 px-3 cyber-btn-outline font-mono text-xs"
+                                        className="h-8 px-3 cyber-btn-outline text-xs"
                                     >
                                         <ChevronDown className="w-3 h-3 mr-1" />
                                         {translate("common:expand")}
@@ -579,7 +579,7 @@ export default function FileSelectionDialog({
                                         variant="outline"
                                         size="sm"
                                         onClick={handleCollapseAll}
-                                        className="h-8 px-3 cyber-btn-outline font-mono text-xs"
+                                        className="h-8 px-3 cyber-btn-outline text-xs"
                                     >
                                         <ChevronRight className="w-3 h-3 mr-1" />
                                         {translate("common:collapse")}
@@ -594,18 +594,18 @@ export default function FileSelectionDialog({
                                         setSearchTerm("");
                                         setFilterType("");
                                     }}
-                                    className="h-8 px-3 cyber-btn-outline font-mono text-xs text-muted-foreground"
+                                    className="h-8 px-3 cyber-btn-outline text-xs text-muted-foreground"
                                 >
                                     <RotateCcw className="w-3 h-3 mr-1" />
                                     {translate("audit:resetFilters")}
                                 </Button>
                             )}
                         </div>
-                        <div className="text-sm font-mono text-muted-foreground">
+                        <div className="text-sm text-muted-foreground">
                             {searchTerm || filterType
                               ? translate("audit:filteredFileCount", { visible: filteredFiles.length, total: files.length })
                               : translate("audit:fileCount", { total: files.length })}
-                            {" / "}<span className="text-primary font-bold">{translate("audit:selectedFileCount", { selected: selectedFiles.size })}</span>
+                            {" / "}<span className="text-primary font-semibold">{translate("audit:selectedFileCount", { selected: selectedFiles.size })}</span>
                         </div>
                     </div>
 
@@ -626,7 +626,7 @@ export default function FileSelectionDialog({
                         ) : (
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground">
                                 <FileText className="w-12 h-12 mb-2 opacity-20" />
-                                <p className="font-mono text-sm">
+                                <p className="text-sm">
                                     {searchTerm || filterType
                                         ? translate("audit:noMatchingFiles")
                                         : translate("audit:noFilesFound")}
@@ -637,7 +637,7 @@ export default function FileSelectionDialog({
                 </div>
 
                 <DialogFooter className="p-5 border-t border-border bg-muted flex-shrink-0 flex justify-between">
-                    <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
+                    <div className="text-xs text-muted-foreground flex items-center gap-2">
                         <Terminal className="w-3 h-3" />
                         {translate("audit:clickAFolderToExpandOrCollapseItSelect")}
                     </div>
@@ -645,14 +645,14 @@ export default function FileSelectionDialog({
                         <Button
                             variant="outline"
                             onClick={() => onOpenChange(false)}
-                            className="px-4 h-10 cyber-btn-outline font-mono"
+                            className="px-4 h-10 cyber-btn-outline"
                         >
                             {translate("common:cancel")}
                         </Button>
                         <Button
                             onClick={handleConfirm}
                             disabled={selectedFiles.size === 0}
-                            className="px-5 h-10 cyber-btn-primary font-mono font-bold uppercase"
+                            className="px-5 h-10 cyber-btn-primary font-semibold"
                         >
                             <FileText className="w-4 h-4 mr-2" />
                             {translate("audit:confirmSelection")}{selectedFiles.size})

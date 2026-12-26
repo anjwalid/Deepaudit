@@ -1,4 +1,7 @@
 export default {
+  "startIntro": "Specialised agents read the repository, follow data to dangerous calls, then challenge their own findings before publishing them.",
+  "auditSteps": "Steps of an audit",
+  "recentAgentAudits": "Recent audits",
   "phaseBaseline": "Baseline",
   "phaseArchitect": "Architect",
   "phaseHunting": "Parallel Hunt",

@@ -334,7 +334,7 @@ export function SystemConfig() {
           ) : (
             <div className="flex items-center gap-4">
               <Info className="h-5 w-5 text-sky-700 dark:text-sky-400" />
-              <span className="font-mono text-sm">
+              <span className="text-sm">
                 {isConfigured ? (
                   <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4" /> {serverKey ? translate("system:envConfigured") : translate("system:providerConfigured", { provider: translate(`system:provider_${llm.llmProvider}`, { defaultValue: currentProvider?.name ?? llm.llmProvider }) })}
@@ -361,14 +361,14 @@ export function SystemConfig() {
       </div>
 
       <Tabs defaultValue="llm" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 bg-muted border border-border p-1 h-auto gap-1 rounded-lg mb-6">
-          <TabsTrigger value="llm" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2.5 text-muted-foreground transition-all rounded text-xs flex items-center gap-2">
+        <TabsList className="grid w-full grid-cols-3 mb-6">
+          <TabsTrigger value="llm" className="text-xs flex items-center gap-2">
             <Zap className="w-3 h-3" /> {translate("system:llmSettings")}
           </TabsTrigger>
-          <TabsTrigger value="analysis" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2.5 text-muted-foreground transition-all rounded text-xs flex items-center gap-2">
+          <TabsTrigger value="analysis" className="text-xs flex items-center gap-2">
             <Settings className="w-3 h-3" /> {translate("system:analysisParameters")}
           </TabsTrigger>
-          <TabsTrigger value="git" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2.5 text-muted-foreground transition-all rounded text-xs flex items-center gap-2">
+          <TabsTrigger value="git" className="text-xs flex items-center gap-2">
             <Globe className="w-3 h-3" /> {translate("system:gitIntegration")}
           </TabsTrigger>
         </TabsList>
@@ -378,19 +378,19 @@ export function SystemConfig() {
           <div className="cyber-card p-6 space-y-6">
             {/* Provider Selection */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("system:selectLlmProvider")}</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{translate("system:selectLlmProvider")}</Label>
               <Select value={config.llmProvider} onValueChange={selectProvider}>
-                <SelectTrigger aria-label={translate("system:selectLlmProvider")} className="h-10 cyber-input font-mono text-sm">
+                <SelectTrigger aria-label={translate("system:selectLlmProvider")} className="h-10 cyber-input text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="cyber-dialog border-border max-h-80">
                   {categories.map(category => (
                     <SelectGroup key={category}>
-                      <SelectLabel className="px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      <SelectLabel className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
                         {translate(`system:category_${category}`)}
                       </SelectLabel>
                       {providers.filter(provider => provider.category === category).map(provider => (
-                        <SelectItem key={provider.id} value={provider.id} className="font-mono text-sm py-1.5">
+                        <SelectItem key={provider.id} value={provider.id} className="text-sm py-1.5">
                           {translate(`system:provider_${provider.id}`, { defaultValue: provider.name })}
                         </SelectItem>
                       ))}
@@ -403,7 +403,7 @@ export function SystemConfig() {
             {/* API Key */}
             {currentProvider?.requiresApiKey && (
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-muted-foreground uppercase">API Key</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">API Key</Label>
                 <div className="flex gap-2">
                   <Input
                     type={showApiKey ? 'text' : 'password'}
@@ -411,7 +411,7 @@ export function SystemConfig() {
                     value={config.llmApiKey}
                     onChange={(e) => updateConfig('llmApiKey', e.target.value)}
                     placeholder={config.llmProvider === 'baidu' ? translate("system:apiKeySecretKeyFormat") : translate("system:enterYourApiKey")}
-                    className="h-10 cyber-input font-mono text-sm"
+                    className="h-10 cyber-input text-sm"
                   />
                   <Button
                     variant="outline"
@@ -429,17 +429,17 @@ export function SystemConfig() {
             {/* Model and Base URL */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="llm-model" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:modelNameOptional")}</Label>
+                <Label htmlFor="llm-model" className="text-xs font-semibold text-muted-foreground">{translate("system:modelNameOptional")}</Label>
                 <Input
                   id="llm-model"
                   value={config.llmModel}
                   onChange={(e) => updateConfig('llmModel', e.target.value)}
                   placeholder={translate("system:default", { value1: currentProvider?.defaultModel || 'auto' })}
-                  className="h-10 cyber-input font-mono text-sm"
+                  className="h-10 cyber-input text-sm"
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="llm-base-url" className="text-xs font-bold text-muted-foreground uppercase">{isOllama ? translate("system:ollamaUrl") : currentProvider?.requiresBaseUrl ? "API Base URL *" : translate("system:apiBaseUrlOptional")}</Label>
+                <Label htmlFor="llm-base-url" className="text-xs font-semibold text-muted-foreground">{isOllama ? translate("system:ollamaUrl") : currentProvider?.requiresBaseUrl ? "API Base URL *" : translate("system:apiBaseUrlOptional")}</Label>
                 <Input
                   id="llm-base-url"
                   value={baseUrl}
@@ -452,7 +452,7 @@ export function SystemConfig() {
                     } else updateConfig("llmBaseUrl", value);
                   }}
                   placeholder={currentProvider?.defaultBaseUrl || "https://your-relay.com/v1"}
-                  className="h-10 cyber-input font-mono text-sm"
+                  className="h-10 cyber-input text-sm"
                 />
               </div>
             </div>
@@ -467,7 +467,7 @@ export function SystemConfig() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      className={`h-7 px-2.5 py-0 font-mono text-xs transition-colors ${
+                      className={`h-7 px-2.5 py-0 text-xs transition-colors ${
                         selected
                           ? "border-primary/60 bg-primary/15 text-primary hover:bg-primary/20"
                           : "border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
@@ -489,19 +489,19 @@ export function SystemConfig() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="llm-effort" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:reasoningEffort")}</Label>
+                <Label htmlFor="llm-effort" className="text-xs font-semibold text-muted-foreground">{translate("system:reasoningEffort")}</Label>
                 <Select value={llm.llmReasoningEffort || "default"} disabled={!currentProvider?.supportsReasoningEffort}
                   onValueChange={value => updateConfig("llmReasoningEffort", value === "default" ? "" : value as LLMSettings["llmReasoningEffort"])}>
-                  <SelectTrigger id="llm-effort" className="h-10 cyber-input font-mono text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="llm-effort" className="h-10 cyber-input text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
                     {(["default", "none", "low", "medium", "high", "xhigh", "max"] as const).map(value =>
-                      <SelectItem key={value} value={value} className="font-mono text-sm py-1.5">{translate(`system:effort_${value}`)}</SelectItem>
+                      <SelectItem key={value} value={value} className="text-sm py-1.5">{translate(`system:effort_${value}`)}</SelectItem>
                     )}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="llm-headers" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:customHeaders")}</Label>
+                <Label htmlFor="llm-headers" className="text-xs font-semibold text-muted-foreground">{translate("system:customHeaders")}</Label>
                 <Textarea id="llm-headers" rows={1} className="min-h-10 cyber-input font-mono text-sm" value={llm.llmCustomHeaders}
                   aria-invalid={invalidHeaders} aria-describedby={invalidHeaders ? "llm-headers-error" : undefined}
                   placeholder='{"X-Gateway-ID": "example"}' onChange={event => updateConfig("llmCustomHeaders", event.target.value)} />
@@ -512,7 +512,7 @@ export function SystemConfig() {
             {/* Test Connection */}
             <div className="pt-4 border-t border-border border-dashed flex items-center justify-between flex-wrap gap-4">
               <div className="text-sm">
-                <span className="font-bold text-foreground">{translate("system:testConnection")}</span>
+                <span className="font-semibold text-foreground">{translate("system:testConnection")}</span>
                 <span className="text-muted-foreground ml-2">{translate("system:verifyYourConfiguration")}</span>
               </div>
               <Button
@@ -557,8 +557,8 @@ export function SystemConfig() {
                 </div>
                 {showDebugInfo && llmTestResult.debug && (
                   <div className="mt-3 pt-3 border-t border-border/50">
-                    <div className="text-xs font-mono space-y-1 text-muted-foreground">
-                      <div className="font-bold text-foreground mb-2">{translate("system:connectionDetails")}</div>
+                    <div className="text-xs space-y-1 text-muted-foreground">
+                      <div className="font-semibold text-foreground mb-2">{translate("system:connectionDetails")}</div>
                       <div>{translate("common:uiProvider")} <span className="text-foreground">{String(llmTestResult.debug.provider)}</span></div>
                       <div>{translate("common:uiModel")} <span className="text-foreground">{String(llmTestResult.debug.model_used || llmTestResult.debug.model_requested || 'N/A')}</span></div>
                       <div>Base URL: <span className="text-foreground">{String(llmTestResult.debug.base_url_used || llmTestResult.debug.base_url_requested || '(default)')}</span></div>
@@ -571,7 +571,7 @@ export function SystemConfig() {
                       {/* 用户保存的配置参数 */}
                       {llmTestResult.debug.saved_config && (
                         <div className="mt-3 pt-2 border-t border-border/30">
-                          <div className="font-bold text-cyan-700 dark:text-cyan-400 mb-2">{translate("system:savedSettings")}</div>
+                          <div className="font-semibold text-cyan-700 dark:text-cyan-400 mb-2">{translate("system:savedSettings")}</div>
                           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                             <div>{translate("system:temperature")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).temperature ?? 'N/A')}</span></div>
                             <div>{translate("system:maximumTokens")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).max_tokens ?? 'N/A')}</span></div>
@@ -587,7 +587,7 @@ export function SystemConfig() {
                       {/* 测试时实际使用的参数 */}
                       {llmTestResult.debug.test_params && (
                         <div className="mt-2 pt-2 border-t border-border/30">
-                          <div className="font-bold text-emerald-700 dark:text-emerald-400 mb-2">{translate("system:testParameters")}</div>
+                          <div className="font-semibold text-emerald-700 dark:text-emerald-400 mb-2">{translate("system:testParameters")}</div>
                           <div className="grid grid-cols-3 gap-x-4">
                             <div>{translate("system:temperature")} <span className="text-foreground">{String((llmTestResult.debug.test_params as Record<string, unknown>).temperature ?? 'N/A')}</span></div>
                             <div>{translate("system:timeout")} <span className="text-foreground">{String((llmTestResult.debug.test_params as Record<string, unknown>).timeout ?? 'N/A')}s</span></div>
@@ -607,7 +607,7 @@ export function SystemConfig() {
                       )}
                       {llmTestResult.debug.api_response && (
                         <div className="mt-2">
-                          <div className="font-bold text-amber-700 dark:text-amber-400">{translate("system:apiResponse")}</div>
+                          <div className="font-semibold text-amber-700 dark:text-amber-400">{translate("system:apiResponse")}</div>
                           <pre className="mt-1 p-2 bg-amber-500/10 border border-amber-500/30 rounded text-xs overflow-x-auto">
                             {String(llmTestResult.debug.api_response)}
                           </pre>
@@ -615,7 +615,7 @@ export function SystemConfig() {
                       )}
                       {llmTestResult.debug.error_message && (
                         <div className="mt-2">
-                          <div className="font-bold text-foreground">{translate("system:fullErrorMessage")}</div>
+                          <div className="font-semibold text-foreground">{translate("system:fullErrorMessage")}</div>
                           <pre className="mt-1 p-2 bg-background/50 rounded text-xs overflow-x-auto max-h-32 overflow-y-auto">
                             {String(llmTestResult.debug.error_message)}
                           </pre>
@@ -637,15 +637,15 @@ export function SystemConfig() {
 
             {/* Advanced Parameters */}
             <details open className="pt-4 border-t border-border border-dashed">
-              <summary className="font-bold uppercase cursor-pointer hover:text-primary text-muted-foreground text-sm">{translate("system:advancedParameters")}</summary>
+              <summary className="font-semibold cursor-pointer hover:text-primary text-muted-foreground text-sm">{translate("system:advancedParameters")}</summary>
 
               {/* LLM基础参数 */}
               <div className="mt-4 mb-2">
-                <span className="text-xs text-muted-foreground uppercase font-semibold">{translate("system:llmParameters")}</span>
+                <span className="text-xs text-muted-foreground font-semibold">{translate("system:llmParameters")}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="llmTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:requestTimeoutMs")}</Label>
+                  <Label htmlFor="llmTimeout" className="text-xs text-muted-foreground">{translate("system:requestTimeoutMs")}</Label>
                   <Input id="llmTimeout"
                     type="number"
                     value={config.llmTimeout}
@@ -655,7 +655,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:timeLimitForASingleLlmRequest")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="llmTemperature" className="text-xs text-muted-foreground uppercase">{translate("system:temperature02")}</Label>
+                  <Label htmlFor="llmTemperature" className="text-xs text-muted-foreground">{translate("system:temperature02")}</Label>
                   <Input id="llmTemperature"
                     type="number"
                     step="0.1"
@@ -668,7 +668,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:lowerValuesMakeOutputMoreDeterministic")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="llmTopP" className="text-xs text-muted-foreground uppercase">{translate("system:topP")}</Label>
+                  <Label htmlFor="llmTopP" className="text-xs text-muted-foreground">{translate("system:topP")}</Label>
                   <Input id="llmTopP" type="number" min="0" max="1" step="0.05"
                     value={llm.llmTopP ?? ""}
                     onChange={e => updateConfig("llmTopP", e.target.value === "" ? null : e.target.valueAsNumber)}
@@ -679,7 +679,7 @@ export function SystemConfig() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="llmMaxTokens" className="text-xs text-muted-foreground uppercase">{translate("system:maxOutputTokens")}</Label>
+                  <Label htmlFor="llmMaxTokens" className="text-xs text-muted-foreground">{translate("system:maxOutputTokens")}</Label>
                   <Input id="llmMaxTokens"
                     type="number"
                     value={config.llmMaxTokens}
@@ -692,12 +692,12 @@ export function SystemConfig() {
 
               {/* Agent超时配置 */}
               <div className="mt-6 mb-2">
-                <span className="text-xs text-muted-foreground uppercase font-semibold">{translate("system:agentTimeouts")}</span>
+                <span className="text-xs text-muted-foreground font-semibold">{translate("system:agentTimeouts")}</span>
                 <p className="mt-1 text-xs text-muted-foreground">{translate("system:engineTimeouts")}</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="llmFirstTokenTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:firstTokenTimeoutSeconds")}</Label>
+                  <Label htmlFor="llmFirstTokenTimeout" className="text-xs text-muted-foreground">{translate("system:firstTokenTimeoutSeconds")}</Label>
                   <Input id="llmFirstTokenTimeout"
                     type="number"
                     value={config.llmFirstTokenTimeout}
@@ -707,7 +707,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:timeToWaitForTheFirstToken")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="llmStreamTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:streamTimeoutSeconds")}</Label>
+                  <Label htmlFor="llmStreamTimeout" className="text-xs text-muted-foreground">{translate("system:streamTimeoutSeconds")}</Label>
                   <Input id="llmStreamTimeout"
                     type="number"
                     value={config.llmStreamTimeout}
@@ -717,7 +717,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:maximumTimeBetweenStreamedTokens")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="toolTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:toolTimeoutSeconds")}</Label>
+                  <Label htmlFor="toolTimeout" className="text-xs text-muted-foreground">{translate("system:toolTimeoutSeconds")}</Label>
                   <Input id="toolTimeout"
                     type="number"
                     value={config.toolTimeout}
@@ -727,7 +727,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:defaultTimeLimitForOneToolInvocation")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="subAgentTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:subAgentTimeoutArchitectHunterCriticVerifier")}</Label>
+                  <Label htmlFor="subAgentTimeout" className="text-xs text-muted-foreground">{translate("system:subAgentTimeoutArchitectHunterCriticVerifier")}</Label>
                   <Input id="subAgentTimeout"
                     type="number"
                     value={config.subAgentTimeout}
@@ -737,7 +737,7 @@ export function SystemConfig() {
                   <p className="text-xs text-muted-foreground">{translate("system:subAgentSeconds")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="agentTimeout" className="text-xs text-muted-foreground uppercase">{translate("system:totalTimeoutSeconds")}</Label>
+                  <Label htmlFor="agentTimeout" className="text-xs text-muted-foreground">{translate("system:totalTimeoutSeconds")}</Label>
                   <Input id="agentTimeout"
                     type="number"
                     value={config.agentTimeout}
@@ -757,7 +757,7 @@ export function SystemConfig() {
           <div className="cyber-card p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="maxAnalyzeFiles" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:maximumFilesToAnalyze")}</Label>
+                <Label htmlFor="maxAnalyzeFiles" className="text-xs font-semibold text-muted-foreground">{translate("system:maximumFilesToAnalyze")}</Label>
                 <Input id="maxAnalyzeFiles"
                   type="number"
                   value={config.maxAnalyzeFiles}
@@ -767,7 +767,7 @@ export function SystemConfig() {
                 <p className="text-xs text-muted-foreground">{translate("system:maximumFilesPerTaskSetTo0ForUnlimited")}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="llmConcurrency" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:llmConcurrency")}</Label>
+                <Label htmlFor="llmConcurrency" className="text-xs font-semibold text-muted-foreground">{translate("system:llmConcurrency")}</Label>
                 <Input id="llmConcurrency"
                   type="number"
                   value={config.llmConcurrency}
@@ -777,7 +777,7 @@ export function SystemConfig() {
                 <p className="text-xs text-muted-foreground">{translate("system:numberOfSimultaneousLlmRequests")}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="llmGapMs" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:requestIntervalMs")}</Label>
+                <Label htmlFor="llmGapMs" className="text-xs font-semibold text-muted-foreground">{translate("system:requestIntervalMs")}</Label>
                 <Input id="llmGapMs"
                   type="number"
                   value={config.llmGapMs}
@@ -787,14 +787,14 @@ export function SystemConfig() {
                 <p className="text-xs text-muted-foreground">{translate("system:delayBetweenRequests")}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="output-language" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:outputLanguageLabel")}</Label>
+                <Label htmlFor="output-language" className="text-xs font-semibold text-muted-foreground">{translate("system:outputLanguageLabel")}</Label>
                 <Select value={config.outputLanguage} onValueChange={(v) => updateConfig('outputLanguage', v)}>
                   <SelectTrigger id="output-language" className="h-10 cyber-input">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
-                    <SelectItem value="fr-FR" className="font-mono">{translate("system:french")}</SelectItem>
-                    <SelectItem value="en-US" className="font-mono">English (EN)</SelectItem>
+                    <SelectItem value="fr-FR" className="">{translate("system:french")}</SelectItem>
+                    <SelectItem value="en-US" className="">English (EN)</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">{translate("system:languageForCodeReviewResults")}</p>
@@ -807,7 +807,7 @@ export function SystemConfig() {
         <TabsContent value="git" className="space-y-6">
           <div className="cyber-card p-6 space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="githubToken" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:githubTokenOptional")}</Label>
+              <Label htmlFor="githubToken" className="text-xs font-semibold text-muted-foreground">{translate("system:githubTokenOptional")}</Label>
               <Input id="githubToken"
                 type="password"
                 value={config.githubToken}
@@ -823,7 +823,7 @@ export function SystemConfig() {
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gitlabToken" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:gitlabTokenOptional")}</Label>
+              <Label htmlFor="gitlabToken" className="text-xs font-semibold text-muted-foreground">{translate("system:gitlabTokenOptional")}</Label>
               <Input id="gitlabToken"
                 type="password"
                 value={config.gitlabToken}
@@ -839,7 +839,7 @@ export function SystemConfig() {
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="giteaToken" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:giteaTokenOptional")}</Label>
+              <Label htmlFor="giteaToken" className="text-xs font-semibold text-muted-foreground">{translate("system:giteaTokenOptional")}</Label>
               <Input id="giteaToken"
                 type="password"
                 value={config.giteaToken}
@@ -855,7 +855,7 @@ export function SystemConfig() {
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="bitbucketToken" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:bitbucketTokenOptional")}</Label>
+              <Label htmlFor="bitbucketToken" className="text-xs font-semibold text-muted-foreground">{translate("system:bitbucketTokenOptional")}</Label>
               <Input id="bitbucketToken"
                 type="password"
                 value={config.bitbucketToken}
@@ -866,7 +866,7 @@ export function SystemConfig() {
               <p id="bitbucket-token-help" className="text-xs text-muted-foreground">{translate("system:bitbucketTokenHelp")}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="gitblitToken" className="text-xs font-bold text-muted-foreground uppercase">{translate("system:gitblitTokenOptional")}</Label>
+              <Label htmlFor="gitblitToken" className="text-xs font-semibold text-muted-foreground">{translate("system:gitblitTokenOptional")}</Label>
               <Input id="gitblitToken"
                 type="password"
                 value={config.gitblitToken}
@@ -876,7 +876,7 @@ export function SystemConfig() {
               />
             </div>
             <div className="bg-muted border border-border p-4 rounded-lg text-xs">
-              <p className="font-bold text-muted-foreground flex items-center gap-2 mb-2">
+              <p className="font-semibold text-muted-foreground flex items-center gap-2 mb-2">
                 <Info className="w-4 h-4 text-sky-400" />
                 {translate("common:tip")}
               </p>
@@ -889,7 +889,7 @@ export function SystemConfig() {
           <div className="cyber-card p-6 space-y-4">
             <div className="flex items-center gap-3 mb-2">
               <Key className="w-5 h-5 text-emerald-400" />
-              <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("system:sshKeys")}</h3>
+              <h3 className="text-lg font-semibold text-foreground">{translate("system:sshKeys")}</h3>
             </div>
 
             <div className="flex items-start gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
@@ -937,7 +937,7 @@ export function SystemConfig() {
                 {/* Public Key Display */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label className="text-xs font-bold text-muted-foreground uppercase flex items-center gap-2">
+                    <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                       {translate("system:sshPublicKey")}
                     </Label>
@@ -954,13 +954,13 @@ export function SystemConfig() {
                   <Textarea
                     value={sshKey.public_key || ""}
                     readOnly
-                    className="cyber-input font-mono text-xs h-24 resize-none"
+                    className="cyber-input text-xs h-24 resize-none"
                   />
 
                   {/* 显示指纹 */}
                   {sshKey.fingerprint && (
                     <div className="p-3 bg-muted/50 rounded border border-border">
-                      <Label className="text-xs font-bold text-muted-foreground uppercase mb-1 block">
+                      <Label className="text-xs font-semibold text-muted-foreground mb-1 block">
                         {translate("system:publicKeyFingerprintSha256")}
                       </Label>
                       <code className="text-xs text-emerald-400 font-mono break-all">
@@ -976,7 +976,7 @@ export function SystemConfig() {
 
                 {/* Test SSH Connection */}
                 <div className="space-y-2 pt-4 border-t border-border">
-                  <Label className="text-xs font-bold text-muted-foreground uppercase">
+                  <Label className="text-xs font-semibold text-muted-foreground">
                     {translate("system:testSshConnection")}
                   </Label>
                   <div className="flex gap-2">
@@ -984,7 +984,7 @@ export function SystemConfig() {
                       placeholder="git@github.com:username/repo.git"
                       value={testRepoUrl}
                       onChange={(e) => setTestRepoUrl(e.target.value)}
-                      className="cyber-input font-mono text-xs"
+                      className="cyber-input text-xs"
                     />
                     <Button
                       onClick={handleTestSSHKey}
@@ -1056,7 +1056,7 @@ export function SystemConfig() {
       <AlertDialog open={showDeleteKeyDialog} onOpenChange={setShowDeleteKeyDialog}>
         <AlertDialogContent className="cyber-card border-rose-500/30 cyber-dialog">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold uppercase text-foreground flex items-center gap-2">
+            <AlertDialogTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
               <Trash2 className="w-5 h-5 text-rose-400" />
               {translate("system:deleteSshKey")}
             </AlertDialogTitle>

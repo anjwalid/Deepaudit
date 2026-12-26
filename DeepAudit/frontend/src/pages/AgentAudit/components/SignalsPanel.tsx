@@ -63,7 +63,7 @@ export function SignalsPanel({ signals, focusId, onFinding }: { signals: AuditSa
     </div>
     {!filtered.length && <Empty>{signals.length ? translate("agent:noSignalsMatchTheseFilters") : translate("agent:noSastSignalsYet")}</Empty>}
     {Array.from(grouped, ([name, items]) => <section key={name} className="space-y-2">
-      <h3 className="font-mono text-sm font-semibold">{name}</h3>
+      <h3 className="text-sm font-semibold">{name}</h3>
       {items.map(item => <SignalRow key={item.id} item={item} focused={item.id === focusId} onFinding={onFinding} />)}
     </section>)}
     {filtered.length > limit && <Button variant="outline" size="sm" onClick={() => setLimit(limit + 50)}>{translate("agent:showMoreSignals")}</Button>}

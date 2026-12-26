@@ -205,16 +205,14 @@ export default function PromptManager() {
       <div className="flex items-center justify-center min-h-screen cyber-bg-elevated">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("common:loading")}</p>
+          <p className="text-muted-foreground text-sm">{translate("common:loading")}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
@@ -222,7 +220,7 @@ export default function PromptManager() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("rulesPrompts:totalTemplates")}</p>
-              <p className="stat-value text-primary">{templates.length}</p>
+              <p className="stat-value">{templates.length}</p>
             </div>
             <div className="stat-icon text-primary">
               <FileText className="w-6 h-6" />
@@ -234,7 +232,7 @@ export default function PromptManager() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("rulesPrompts:systemTemplates")}</p>
-              <p className="stat-value text-sky-600 dark:text-sky-400">{templates.filter(t => t.is_system).length}</p>
+              <p className="stat-value">{templates.filter(t => t.is_system).length}</p>
             </div>
             <div className="stat-icon text-sky-600 dark:text-sky-400">
               <Shield className="w-6 h-6" />
@@ -246,7 +244,7 @@ export default function PromptManager() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("rulesPrompts:customTemplates")}</p>
-              <p className="stat-value text-emerald-600 dark:text-emerald-400">{templates.filter(t => !t.is_system).length}</p>
+              <p className="stat-value">{templates.filter(t => !t.is_system).length}</p>
             </div>
             <div className="stat-icon text-emerald-600 dark:text-emerald-400">
               <Sparkles className="w-6 h-6" />
@@ -258,7 +256,7 @@ export default function PromptManager() {
           <div className="flex items-center justify-between">
             <div>
               <p className="stat-label">{translate("rulesPrompts:enabled")}</p>
-              <p className="stat-value text-amber-600 dark:text-amber-400">{templates.filter(t => t.is_active).length}</p>
+              <p className="stat-value">{templates.filter(t => t.is_active).length}</p>
             </div>
             <div className="stat-icon text-amber-600 dark:text-amber-400">
               <Activity className="w-6 h-6" />
@@ -270,8 +268,7 @@ export default function PromptManager() {
       {/* Action Bar */}
       <div className="cyber-card p-0 relative z-10">
         <div className="cyber-card-header">
-          <Terminal className="w-5 h-5 text-primary" />
-          <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("rulesPrompts:promptTemplates")}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{translate("rulesPrompts:promptTemplates")}</h3>
           <div className="ml-auto">
             <Button onClick={() => { resetForm(); setShowCreateDialog(true); }} className="cyber-btn-primary h-9">
               <Plus className="w-4 h-4 mr-2" />
@@ -308,7 +305,7 @@ export default function PromptManager() {
                         <TemplateIcon className="w-5 h-5 text-muted-foreground" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-base text-foreground uppercase">{template.name}</h3>
+                        <h3 className="font-semibold text-base text-foreground">{template.name}</h3>
                         <p className="text-xs text-muted-foreground line-clamp-1">{template.description}</p>
                       </div>
                     </div>
@@ -328,7 +325,7 @@ export default function PromptManager() {
                 {/* Template Content Preview */}
                 <div className="p-4">
                   <div
-                    className="cyber-bg-elevated p-3 border border-border font-mono mb-4 cursor-pointer hover:border-primary/40 transition-colors rounded"
+                    className="cyber-bg-elevated p-3 border border-border mb-4 cursor-pointer hover:border-primary/40 transition-colors rounded"
                     onClick={() => openViewDialog(template)}
                     title={translate("rulesPrompts:clickToViewFullContent")}
                   >
@@ -381,12 +378,11 @@ export default function PromptManager() {
       <Dialog open={showCreateDialog || showEditDialog} onOpenChange={(open) => { if (!open) { setShowCreateDialog(false); setShowEditDialog(false); } }}>
         <DialogContent className="!w-[min(90vw,700px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
           <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
-            <DialogTitle className="flex items-center gap-3 font-mono text-foreground">
+            <DialogTitle className="flex items-center gap-3 text-foreground">
               <div className="p-2 bg-primary/20 rounded border border-primary/30">
-                <Terminal className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <span className="text-base font-bold uppercase tracking-wider">
+                <span className="text-base font-semibold">
                   {showEditDialog ? translate("rulesPrompts:editTemplate") : translate("rulesPrompts:newTemplate")}
                 </span>
               </div>
@@ -395,11 +391,11 @@ export default function PromptManager() {
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("rulesPrompts:templateName")}</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:templateName")}</Label>
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder={translate("rulesPrompts:eGSecurityReview")} className="cyber-input" />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("rulesPrompts:templateType")}</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:templateType")}</Label>
                 <Select value={form.template_type} onValueChange={v => setForm({ ...form, template_type: v })}>
                   <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                   <SelectContent className="cyber-dialog border-border">
@@ -409,15 +405,15 @@ export default function PromptManager() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("common:description")}</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:description")}</Label>
               <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={translate("rulesPrompts:describeThePurposeOfThisTemplate")} className="cyber-input" />
             </div>
             <Tabs defaultValue="fr" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 bg-muted border border-border p-1 h-auto gap-1 rounded">
-                <TabsTrigger value="fr" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="fr" className="text-xs">
                   {translate("rulesPrompts:frenchPrompt")}
                 </TabsTrigger>
-                <TabsTrigger value="en" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                <TabsTrigger value="en" className="text-xs">
                   {translate("rulesPrompts:englishPrompt")}
                 </TabsTrigger>
               </TabsList>
@@ -430,7 +426,7 @@ export default function PromptManager() {
             </Tabs>
             <div className="flex items-center gap-2">
               <Switch checked={form.is_active} onCheckedChange={v => setForm({ ...form, is_active: v })} />
-              <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("rulesPrompts:enableThisTemplate")}</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:enableThisTemplate")}</Label>
             </div>
           </div>
           <DialogFooter className="flex-shrink-0 flex justify-end gap-3 px-6 py-4 bg-muted border-t border-border">
@@ -444,12 +440,12 @@ export default function PromptManager() {
       <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
         <DialogContent className="!w-[min(95vw,1200px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
           <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
-            <DialogTitle className="flex items-center gap-3 font-mono text-foreground">
+            <DialogTitle className="flex items-center gap-3 text-foreground">
               <div className="p-2 bg-violet-500/20 rounded border border-violet-500/30">
                 <Sparkles className="w-5 h-5 text-violet-700 dark:text-violet-400" />
               </div>
               <div>
-                <span className="text-base font-bold uppercase tracking-wider">
+                <span className="text-base font-semibold">
                   {translate("rulesPrompts:testPrompt")} {selectedTemplate?.name}
                 </span>
                 <p className="text-xs text-muted-foreground font-normal mt-0.5">{translate("rulesPrompts:testThePromptAgainstSampleCode")}</p>
@@ -461,7 +457,7 @@ export default function PromptManager() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("common:programmingLanguage")}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground">{translate("common:programmingLanguage")}</Label>
                   <Select value={testForm.language} onValueChange={v => {
                     const templateCodes = selectedTemplate ? TEMPLATE_TEST_CODES[selectedTemplate.name] : null;
                     const code = templateCodes?.[v] || TEST_CODE_SAMPLES[v] || TEST_CODE_SAMPLES.python;
@@ -476,7 +472,7 @@ export default function PromptManager() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("rulesPrompts:promptLanguage")}</Label>
+                  <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:promptLanguage")}</Label>
                   <Select value={testForm.promptLang} onValueChange={(v: 'fr' | 'en') => setTestForm({ ...testForm, promptLang: v })}>
                     <SelectTrigger className="cyber-input"><SelectValue /></SelectTrigger>
                     <SelectContent className="cyber-dialog border-border">
@@ -487,7 +483,7 @@ export default function PromptManager() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("rulesPrompts:testCode")}</Label>
+                <Label className="text-xs font-semibold text-muted-foreground">{translate("rulesPrompts:testCode")}</Label>
                 <Textarea value={testForm.code} onChange={e => setTestForm({ ...testForm, code: e.target.value })} rows={10} className="cyber-input font-mono text-sm text-slate-800 dark:text-emerald-400" />
               </div>
               <Button onClick={handleTest} disabled={testing} className="w-full cyber-btn-primary h-12">
@@ -496,18 +492,18 @@ export default function PromptManager() {
             </div>
             {/* Right: Results */}
             <div className="space-y-4">
-              <Label className="text-xs font-bold text-muted-foreground uppercase">{translate("common:analysisResults")}</Label>
+              <Label className="text-xs font-semibold text-muted-foreground">{translate("common:analysisResults")}</Label>
               <div className="border border-border h-[400px] overflow-auto cyber-bg-elevated rounded">
                 {testResult ? (
                   testResult.success ? (
                     <div className="flex flex-col h-full">
                       {/* Success Header */}
                       <div className="flex items-center justify-between p-3 bg-emerald-500/10 border-b border-emerald-500/30">
-                        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold">
+                        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold">
                           <Check className="w-5 h-5" />
-                          <span className="uppercase text-sm">{translate("rulesPrompts:analysisComplete")}</span>
+                          <span className="text-sm">{translate("rulesPrompts:analysisComplete")}</span>
                         </div>
-                        <Badge className="cyber-badge-muted font-mono">
+                        <Badge className="cyber-badge-muted">
                           {testResult.execution_time}s
                         </Badge>
                       </div>
@@ -515,9 +511,9 @@ export default function PromptManager() {
                       {/* Quality Score */}
                       {testResult.result?.quality_score !== undefined && (
                         <div className="p-3 bg-muted border-b border-border flex items-center justify-between">
-                          <span className="text-xs font-bold uppercase text-muted-foreground">{translate("common:qualityScore")}</span>
+                          <span className="text-xs font-semibold text-muted-foreground">{translate("common:qualityScore")}</span>
                           <div className="flex items-center gap-2">
-                            <div className={`text-2xl font-bold ${testResult.result.quality_score >= 80 ? 'text-emerald-700 dark:text-emerald-400' :
+                            <div className={`text-2xl font-semibold ${testResult.result.quality_score >= 80 ? 'text-emerald-700 dark:text-emerald-400' :
                               testResult.result.quality_score >= 60 ? 'text-amber-700 dark:text-amber-400' : 'text-rose-700 dark:text-rose-400'
                               }`}>
                               {testResult.result.quality_score}
@@ -532,7 +528,7 @@ export default function PromptManager() {
                         {testResult.result?.issues?.length > 0 ? (
                           <div className="space-y-3">
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-bold uppercase text-muted-foreground">{translate("common:issuesFound")}</span>
+                              <span className="text-xs font-semibold text-muted-foreground">{translate("common:issuesFound")}</span>
                               <Badge className="cyber-badge-danger">
                                 {testResult.result.issues.length} {translate("common:items")}
                               </Badge>
@@ -543,18 +539,18 @@ export default function PromptManager() {
                                   issue.severity === 'high' ? 'bg-orange-500/20 text-orange-700 dark:text-orange-400' :
                                     issue.severity === 'medium' ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400' : 'bg-sky-500/20 text-sky-700 dark:text-sky-400'
                                   }`}>
-                                  <span className="font-bold text-xs uppercase">{issue.severity}</span>
+                                  <span className="font-semibold text-xs">{issue.severity}</span>
                                   {issue.line && <span className="text-xs opacity-80">{translate("common:lines")} {issue.line}</span>}
                                 </div>
                                 <div className="p-3">
-                                  <h4 className="font-bold text-sm mb-1 text-foreground">{issue.title}</h4>
+                                  <h4 className="font-semibold text-sm mb-1 text-foreground">{issue.title}</h4>
                                   {issue.description && (
                                     <p className="text-xs text-muted-foreground leading-relaxed">{issue.description}</p>
                                   )}
                                   {issue.suggestion && (
                                     <div className="mt-2 p-2 bg-sky-500/10 border-l-2 border-sky-500 rounded-r">
                                       <p className="text-xs text-sky-700 dark:text-sky-300">
-                                        <span className="font-bold">{translate("rulesPrompts:suggestion")} </span>
+                                        <span className="font-semibold">{translate("rulesPrompts:suggestion")} </span>
                                         {issue.suggestion}
                                       </p>
                                     </div>
@@ -568,7 +564,7 @@ export default function PromptManager() {
                             <div className="w-12 h-12 bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center mx-auto mb-3 rounded">
                               <Check className="w-6 h-6 text-emerald-700 dark:text-emerald-400" />
                             </div>
-                            <p className="font-bold text-emerald-700 dark:text-emerald-400 uppercase text-sm">{translate("common:noIssuesFound")}</p>
+                            <p className="font-semibold text-emerald-700 dark:text-emerald-400 text-sm">{translate("common:noIssuesFound")}</p>
                             <p className="text-xs text-muted-foreground mt-1">{translate("rulesPrompts:codeQualityLooksGood")}</p>
                           </div>
                         )}
@@ -578,12 +574,12 @@ export default function PromptManager() {
                     <div className="flex flex-col h-full">
                       {/* Error Header */}
                       <div className="flex items-center justify-between p-3 bg-rose-500/10 border-b border-rose-500/30">
-                        <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold">
+                        <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-semibold">
                           <AlertTriangle className="w-5 h-5" />
-                          <span className="uppercase text-sm">{translate("rulesPrompts:testFailed")}</span>
+                          <span className="text-sm">{translate("rulesPrompts:testFailed")}</span>
                         </div>
                         {testResult.execution_time && (
-                          <Badge className="cyber-badge-muted font-mono">
+                          <Badge className="cyber-badge-muted">
                             {testResult.execution_time}s
                           </Badge>
                         )}
@@ -603,8 +599,8 @@ export default function PromptManager() {
                     <div className="w-16 h-16 bg-muted border border-border flex items-center justify-center mb-4 rounded">
                       <Play className="w-8 h-8 opacity-50" />
                     </div>
-                    <p className="font-mono uppercase text-sm">{translate("rulesPrompts:selectRunTest")}</p>
-                    <p className="font-mono text-xs mt-1">{translate("rulesPrompts:viewAnalysisResults")}</p>
+                    <p className="text-sm">{translate("rulesPrompts:selectRunTest")}</p>
+                    <p className="text-xs mt-1">{translate("rulesPrompts:viewAnalysisResults")}</p>
                   </div>
                 )}
               </div>
@@ -620,12 +616,12 @@ export default function PromptManager() {
       <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
         <DialogContent className="!w-[min(90vw,800px)] !max-w-none max-h-[85vh] flex flex-col p-0 gap-0 cyber-dialog border border-border rounded-lg">
           <DialogHeader className="px-6 py-4 border-b border-border flex-shrink-0 bg-muted">
-            <DialogTitle className="flex items-center gap-3 font-mono text-foreground">
+            <DialogTitle className="flex items-center gap-3 text-foreground">
               <div className="p-2 bg-primary/20 rounded border border-primary/30">
                 <FileText className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <span className="text-base font-bold uppercase tracking-wider">
+                <span className="text-base font-semibold">
                   {viewTemplate?.name}
                 </span>
                 <p className="text-xs text-muted-foreground font-normal mt-0.5">{viewTemplate?.description || 'View Template'}</p>
@@ -645,21 +641,21 @@ export default function PromptManager() {
             </div>
 
             <Tabs defaultValue="fr" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 bg-muted border border-border p-1 h-auto gap-1 rounded">
-                <TabsTrigger value="fr" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="fr" className="text-xs">
                   {translate("rulesPrompts:frenchPrompt")}
                 </TabsTrigger>
-                <TabsTrigger value="en" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                <TabsTrigger value="en" className="text-xs">
                   {translate("rulesPrompts:englishPrompt")}
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="fr" className="mt-4">
-                <div className="cyber-bg-elevated text-slate-800 dark:text-emerald-400 p-4 border border-border font-mono text-sm whitespace-pre-wrap max-h-[500px] overflow-y-auto rounded">
+                <div className="cyber-bg-elevated text-slate-800 dark:text-emerald-400 p-4 border border-border text-sm whitespace-pre-wrap max-h-[500px] overflow-y-auto rounded">
                   {viewTemplate?.content_fr || translate("rulesPrompts:noFrenchContent")}
                 </div>
               </TabsContent>
               <TabsContent value="en" className="mt-4">
-                <div className="cyber-bg-elevated text-slate-800 dark:text-emerald-400 p-4 border border-border font-mono text-sm whitespace-pre-wrap max-h-[500px] overflow-y-auto rounded">
+                <div className="cyber-bg-elevated text-slate-800 dark:text-emerald-400 p-4 border border-border text-sm whitespace-pre-wrap max-h-[500px] overflow-y-auto rounded">
                   {viewTemplate?.content_en || '(No English content)'}
                 </div>
               </TabsContent>

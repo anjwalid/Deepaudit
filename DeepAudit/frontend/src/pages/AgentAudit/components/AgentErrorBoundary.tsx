@@ -189,7 +189,7 @@ export class AgentErrorBoundary extends Component<Props, State> {
               )} />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-foreground">{i18n.t("common:uiAgentError")}</h2>
+              <h2 className="text-xl font-semibold text-foreground">{i18n.t("common:uiAgentError")}</h2>
               <p className="text-sm text-muted-foreground">{this.getRecoveryHint()}</p>
             </div>
           </div>
@@ -198,7 +198,7 @@ export class AgentErrorBoundary extends Component<Props, State> {
           <div className="cyber-dialog border border-border rounded-lg overflow-hidden">
             <div className="px-4 py-3 border-b border-border flex items-center gap-2">
               <Terminal className="w-4 h-4 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground uppercase tracking-wider font-bold">
+              <span className="text-xs text-muted-foreground font-semibold">
                 {i18n.t("common:uiErrorDetails")}
               </span>
             </div>
@@ -208,7 +208,7 @@ export class AgentErrorBoundary extends Component<Props, State> {
                   <div className="flex items-start gap-2">
                     <Bug className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
                     <div>
-                      <p className="text-sm font-mono text-red-400">{error.name}</p>
+                      <p className="text-sm text-red-400">{error.name}</p>
                       <p className="text-sm text-foreground">{error.message}</p>
                     </div>
                   </div>
@@ -217,7 +217,7 @@ export class AgentErrorBoundary extends Component<Props, State> {
 
               {this.props.taskId && (
                 <div className="text-xs text-muted-foreground">
-                  {i18n.t("common:uiTaskID")} <span className="font-mono text-muted-foreground">{this.props.taskId}</span>
+                  {i18n.t("common:uiTaskID")} <span className="text-muted-foreground">{this.props.taskId}</span>
                 </div>
               )}
 

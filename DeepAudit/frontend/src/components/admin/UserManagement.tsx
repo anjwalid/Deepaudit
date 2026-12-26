@@ -58,7 +58,7 @@ function UserSummary({ version }: { version: number }) {
       <div key={label} className="cyber-card flex items-center gap-3 p-4">
         <Icon className={`size-5 ${color}`} />
         <span className="text-sm text-muted-foreground">{t(label)}</span>
-        <span className="ml-auto text-2xl font-bold tabular-nums">{totals[index] ?? "—"}</span>
+        <span className="ml-auto text-2xl font-semibold tabular-nums">{totals[index] ?? "—"}</span>
       </div>
     ))}
   </div>;
@@ -153,7 +153,7 @@ export function UserManagement() {
         {result ? t("auth:noUsers") : t("common:loading")}
       </p> : <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-muted-foreground">
+          <thead className="text-xs text-muted-foreground">
             <tr>{["auth:user", "auth:userRole", "common:uiStatus", "common:created", "auth:actions"].map(key =>
               <th scope="col" className="whitespace-nowrap px-4 py-3 last:text-right" key={key}>{t(key)}</th>)}</tr>
           </thead>

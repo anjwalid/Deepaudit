@@ -51,7 +51,7 @@ export function IssueStatusMenu<T extends string>({ status, options, onChange }:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className={`text-xs font-mono ${statusBadgeClass(status)}`}>
+        <Button variant="outline" size="sm" className={`text-xs ${statusBadgeClass(status)}`}>
           {issueStatusLabel(status)}
           <ChevronDown className="w-3 h-3 ml-1" />
         </Button>

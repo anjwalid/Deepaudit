@@ -31,20 +31,20 @@ export function AgentTreeNodeItem({ node, depth = 0, selectedId, onSelect, slice
           <ChevronDown className={cn("size-3.5 transition-transform", !expanded && "-rotate-90")} />
         </button>}
         <button type="button" aria-pressed={selectedId === node.agent_id} onClick={() => onSelect(node.agent_id)} title={`${name} / ${status}`}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded py-2 text-left font-mono">
+          className="flex min-w-0 flex-1 items-center gap-2 rounded py-2 text-left">
           <span className={cn("relative size-2 shrink-0 rounded-full bg-muted-foreground/50", (running || node.status === "completed") && "bg-emerald-500", node.status === "failed" && "bg-rose-500", superseded && "bg-slate-400")}>
             {running && <span className="absolute inset-0 rounded-full bg-emerald-500 motion-safe:animate-ping" />}
           </span>
-          <strong className="min-w-0 flex-1 truncate text-xs font-medium">{name}</strong><span className={superseded ? "text-[10px]" : "sr-only"}>{status}</span>
-          <span title={translate("agent:rounds", { value1: node.iterations ?? 0 })} className="inline-flex items-center gap-1 rounded border border-border bg-background px-1 text-[10px] tabular-nums text-muted-foreground">
+          <strong className="min-w-0 flex-1 truncate text-xs font-medium">{name}</strong><span className={superseded ? "text-xs" : "sr-only"}>{status}</span>
+          <span title={translate("agent:rounds", { value1: node.iterations ?? 0 })} className="inline-flex items-center gap-1 rounded border border-border bg-background px-1 text-xs tabular-nums text-muted-foreground">
             <Repeat2 className="size-3" />{node.iterations ?? 0}<span className="sr-only">{translate("agent:roundUnit")}</span>
           </span>
-          {!!node.findings_count && <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1 text-[10px] text-rose-700 dark:text-rose-300">
+          {!!node.findings_count && <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/10 px-1 text-xs text-rose-700 dark:text-rose-300">
             <Bug className="size-3" />{node.findings_count}<span className="sr-only">{translate("agent:findingCountUnit")}</span>
           </span>}
         </button>
       </div>
-      {node.slice_id && onSlice && <button type="button" className="mb-1.5 inline-flex max-w-full items-center gap-1 rounded text-[11px] text-primary hover:underline" onClick={() => onSlice(node.slice_id!)}>
+      {node.slice_id && onSlice && <button type="button" className="mb-1.5 inline-flex max-w-full items-center gap-1 rounded text-xs text-primary hover:underline" onClick={() => onSlice(node.slice_id!)}>
         <Layers3 className="size-3 shrink-0" /><span className="truncate">{formatTitle(slice?.title || slice?.slice_key || node.slice_id)}</span>
       </button>}
     </div>

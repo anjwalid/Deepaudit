@@ -77,7 +77,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
     finally { setResuming(false); }
   }
   const content = "custom-scrollbar min-h-0 min-w-0 overflow-y-auto p-4 lg:p-5";
-  return <div className="audit-workbench flex min-h-screen min-w-0 flex-col bg-background text-foreground lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+  return <div className="audit-workbench flex min-h-[calc(100dvh-3rem)] min-w-0 flex-col bg-background text-foreground lg:h-[calc(100dvh-3rem)] lg:min-h-0 lg:overflow-hidden">
     <ResourceView resource={audit.task} label={translate("common:auditTasks")}>{task => {
       const canResume = canScan && audit.v2 && !audit.running && (
         ["failed", "cancelled", "paused"].includes(task.status) || Boolean(task.error_message) ||
@@ -101,12 +101,12 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
             className="audit-main min-h-0 min-w-0 flex-1 gap-0 border-border lg:overflow-hidden lg:border-r">
             <TraceSection active={tab === "trace"} trace={audit.trace} tree={audit.treeNodes} findingsById={findingsById}
               task={task} running={audit.running} agent={agent} onAgent={selectAgent} onFinding={selectFinding}>
-              <div className="audit-tab-strip custom-scrollbar min-w-0 overflow-x-auto py-1">
-                <TabsList aria-label={translate("agent:auditWorkbench")} className="h-auto min-w-max gap-0.5 rounded-lg bg-background p-0.5">
+              <div className="audit-tab-strip custom-scrollbar min-w-0 overflow-x-auto ">
+                <TabsList aria-label={translate("agent:auditWorkbench")} className="h-10 min-w-max border-0">
                   {panels.map(({ key, label, icon: Icon, count }) => <TabsTrigger key={key} value={key} aria-label={label}
-                    className="h-7 flex-none gap-1 rounded-md px-1.5 py-0 text-[11px] tracking-normal data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+                    className="min-h-10 gap-1.5 whitespace-normal px-2.5 text-left text-sm">
                     <Icon className="audit-tab-icon size-3.5" />{label}
-                    {count != null && <span className={key === "findings" ? "rounded bg-rose-500/15 px-1 text-rose-700 dark:text-rose-300" : "rounded bg-muted px-1 text-muted-foreground"}>{count}</span>}
+                    {count != null && <span className={key === "findings" ? "severity-critical px-1.5 text-xs" : "bg-muted px-1.5 text-xs text-muted-foreground"}>{count}</span>}
                   </TabsTrigger>)}
                 </TabsList>
               </div>

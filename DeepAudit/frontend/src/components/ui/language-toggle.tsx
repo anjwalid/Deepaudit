@@ -7,14 +7,14 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const active = i18n.resolvedLanguage === "en" ? "en" : "fr";
   const next = active === "fr" ? "en" : "fr";
   const labels = { fr: "FR", en: "EN" };
-  const button = "inline-flex items-center justify-center whitespace-nowrap rounded-md px-2 py-1.5 font-mono text-xs leading-4 transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  const button = "inline-flex items-center justify-center whitespace-nowrap rounded-md px-2 py-1.5 text-xs leading-4 transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
   if (compact) return (
     <button
       type="button"
       className={cn(
         button,
-        "gap-1 dark:bg-[#0a0a0a] dark:border dark:border-[#1a2535] bg-muted border border-border text-muted-foreground hover:text-primary hover:border-primary/30"
+        "gap-1 dark:bg-card dark:border dark:border-border bg-muted border border-border text-muted-foreground hover:text-primary hover:border-primary/30"
       )}
       onClick={() => void i18n.changeLanguage(next)}
       aria-label={t("common:switchLanguage")}
@@ -29,7 +29,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
     <div
       role="group"
       aria-label={t("common:interfaceLanguage")}
-      className="inline-flex shrink-0 items-center gap-1 p-1 rounded-lg dark:bg-[#0a0a0a] dark:border dark:border-[#1a2535] bg-muted border border-border"
+      className="inline-flex shrink-0 items-center gap-1 p-1 rounded-lg dark:bg-card dark:border dark:border-border bg-muted border border-border"
     >
       {(["fr", "en"] as const).map(language => {
         const isActive = active === language;

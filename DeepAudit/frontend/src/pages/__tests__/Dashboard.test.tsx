@@ -69,7 +69,7 @@ it("shows a single category in the legend and tooltip with a seamless, unlabeled
   const row = within(legend).getByRole("listitem");
   expect(within(row).getByText("Problèmes de sécurité")).toBeVisible();
   expect(within(row).getByText("42 (100%)")).toBeVisible();
-  expect(row.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#f43f5e" });
+  expect(row.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#9c212d" });
 
   await waitFor(() => {
     const slice = screen.getByRole("img");
@@ -84,7 +84,7 @@ it("shows a single category in the legend and tooltip with a seamless, unlabeled
   const tooltip = await screen.findByRole("tooltip");
   expect(tooltip).toHaveClass("bg-popover", "text-popover-foreground");
   expect(tooltip).toHaveTextContent(/^Problèmes de sécurité42 \(100%\)$/);
-  expect(tooltip.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#f43f5e" });
+  expect(tooltip.querySelector('[aria-hidden="true"]')).toHaveStyle({ backgroundColor: "#9c212d" });
 });
 
 it("distinguishes tasks finished in the same minute and keeps the full timestamp in the quality tooltip", async () => {

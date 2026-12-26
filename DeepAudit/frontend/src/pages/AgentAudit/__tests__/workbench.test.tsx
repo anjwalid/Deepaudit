@@ -155,7 +155,7 @@ describe("workbench route", () => {
       <Suspense fallback={null}><AppRoutes /></Suspense>
     </MemoryRouter>);
     if (path.endsWith("/task")) expect(await screen.findByRole("tab", { name: "Trace en direct" })).toBeVisible();
-    else expect(await screen.findByText("root@deepaudit:~#")).toBeVisible();
+    else expect(await screen.findByRole("button", { name: "Nouvel audit" })).toBeVisible();
   });
 
   it("shows the rerun label on a superseded tree node", async () => {
@@ -632,7 +632,7 @@ describe("workbench route", () => {
     expect(api.getAgentEvents).toHaveBeenCalledWith("task", { after_sequence: 1, limit: 500 });
     expect(api.streamAgentEvents).toHaveBeenCalledWith("task", 1, expect.any(AbortSignal), expect.any(Function));
     expect(await screen.findByText("Relecture de l'historique")).toBeVisible();
-    expect(await screen.findByText("COMPLETED")).toBeVisible();
+    expect((await screen.findAllByText("Terminé"))[0]).toBeVisible();
   });
 
   it("discards a live delta whose durable result was already applied during gap backfill", async () => {

@@ -78,15 +78,15 @@ function TraceToolbar({ taskId, connection, view, total, active, agent, onAgent,
       setExporting(false);
     }
   }
-  return <div className="audit-trace-controls flex min-w-0 items-center gap-2 whitespace-nowrap font-mono text-[11px]">
-    <span role="status" className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-muted-foreground",
+  return <div className="audit-trace-controls flex min-w-0 items-center gap-2 whitespace-nowrap text-xs">
+    <span role="status" className={cn("inline-flex shrink-0 items-center gap-1.5 px-1 text-muted-foreground",
       connection === "live" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       (connection === "retrying" || connection === "error") && "border-amber-500/30 text-amber-700 dark:text-amber-300")}>
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{connections[connection]}
     </span>
-    <span className="rounded border border-border bg-background px-1.5 py-0.5 tabular-nums text-muted-foreground">{agent && active ? `${view.entries.length} / ` : ""}{total} {translate("agent:records")}</span>
+    <span className="tabular-nums text-muted-foreground">{agent && active ? `${view.entries.length} / ` : ""}{total} {translate("agent:records")}</span>
     {active && <>
-      <FilterSelect aria-label={translate("agent:filterByAgent")} value={agent} onChange={e => onAgent(e.target.value)} className="ml-auto h-7 w-28 max-w-[9rem] shrink overflow-hidden text-ellipsis px-1.5 text-[11px]">
+      <FilterSelect aria-label={translate("agent:filterByAgent")} value={agent} onChange={e => onAgent(e.target.value)} className="ml-auto h-7 w-28 max-w-[9rem] shrink overflow-hidden text-ellipsis px-1.5 text-xs">
         <option value="">{translate("agent:allAgents")}</option>
         {Array.from(view.agents, ([id, name]) => <option key={id} value={id}>{name}</option>)}
         {agent && !view.agents.has(agent) && <option value={agent}>{formatTitle(agent)}</option>}
@@ -99,7 +99,7 @@ function TraceToolbar({ taskId, connection, view, total, active, agent, onAgent,
       <DropdownMenu>
         <DropdownMenuTrigger asChild disabled={exporting}>
           <Button type="button" variant="outline" size="sm" aria-label={translate("agent:exportLog")} aria-busy={exporting}
-            title={translate("agent:exportLog")} className="h-7 shrink-0 gap-1 px-1.5 text-[11px] font-normal [&_svg]:size-3.5">
+            title={translate("agent:exportLog")} className="h-7 shrink-0 gap-1 px-1.5 text-xs font-normal [&_svg]:size-3.5">
             {exporting ? <Loader2 className="motion-safe:animate-spin" /> : <Download />}
             <span className="audit-export-label">{translate("agent:exportLog")}</span>
           </Button>
@@ -167,7 +167,7 @@ function LiveTrace({ trace, state, view, findingsById, task, running, agent, onA
   const action = running ? runningNames.join(", ") || task.current_step || task.current_phase : statusLabels[task.status] ?? task.status;
 
   return <>
-    {agent && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-primary/25 bg-primary/10 px-4 py-1.5 font-mono text-xs text-primary">
+    {agent && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-primary/25 bg-primary/10 px-4 py-1.5 text-xs text-primary">
       <span className="flex min-w-0 items-center gap-2"><Filter className="size-3.5 shrink-0" /><span className="truncate">{agents.get(agent) || formatTitle(agent)}</span></span>
       <button type="button" onClick={() => onAgent("")} className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 hover:bg-primary/10"><X className="size-3" />{translate("agent:clearFilters")}</button>
     </div>}
@@ -185,7 +185,7 @@ function LiveTrace({ trace, state, view, findingsById, task, running, agent, onA
         setHistoryOrder(entries[start - count].order);
         setLimit(limit + count);
       }}>{translate("agent:loadEarlierRecords")}</Button>}
-      {entries.length ? <ol className="space-y-2.5">{entries.slice(start, start + limit).map(position => {
+      {entries.length ? <ol className="space-y-1">{entries.slice(start, start + limit).map(position => {
         const row = state.rows[position.row - state.firstRow];
         const agentId = view.resolveAgent(position.agent);
         const call = position.call !== undefined && row.kind === "tools" ? row.calls[position.call - (row.firstCall ?? 0)] : undefined;
@@ -198,8 +198,8 @@ function LiveTrace({ trace, state, view, findingsById, task, running, agent, onA
         {translate("agent:showLaterRecords")}
       </Button>}
     </div>
-    <footer className="relative flex h-10 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-border bg-card px-4 font-mono text-[11px]">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 bg-primary/10 motion-safe:transition-[width]" style={{ width: `${task.progress_percentage}%` }} />
+    <footer className="relative flex h-10 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-border bg-card px-4 text-xs">
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-[3px] bg-primary motion-safe:transition-[width]" style={{ width: `${task.progress_percentage}%` }} />
       <span className="relative flex min-w-0 items-center gap-2">
         {running ? <Loader2 className="size-3.5 shrink-0 text-primary motion-safe:animate-spin" /> : <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground" />}
         <span className="truncate" title={formatTitle(action || "")}>{formatTitle(action || "")}</span>

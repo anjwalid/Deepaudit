@@ -448,9 +448,7 @@ export default function Projects() {
   };
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* 创建项目对话框 */}
       <Dialog open={showCreateDialog} onOpenChange={handleCreateDialogOpenChange}>
@@ -468,14 +466,13 @@ export default function Projects() {
               <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
               <div className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="ml-2 font-mono text-xs text-muted-foreground tracking-wider">
+            <span className="ml-2 text-xs text-muted-foreground">
               new_project@deepaudit
             </span>
           </div>
 
           <DialogHeader className="px-6 pt-4 flex-shrink-0">
-            <DialogTitle className="font-mono text-lg uppercase tracking-wider flex items-center gap-2 text-foreground">
-              <Terminal className="w-5 h-5 text-primary" />
+            <DialogTitle className="text-lg flex items-center gap-2 text-foreground">
               {translate("projects:initializeNewProject")}
             </DialogTitle>
           </DialogHeader>
@@ -486,18 +483,18 @@ export default function Projects() {
             className="flex-1 min-h-0 gap-0"
           >
             <div className="shrink-0 px-6 pt-4">
-              <TabsList className="flex w-full bg-muted border border-border p-1 h-auto gap-1 rounded">
+              <TabsList className="flex w-full">
                 <TabsTrigger
                   value="repository"
                   disabled={uploading}
-                  className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm"
+                  className="flex-1 "
                 >
                   <GitBranch className="w-4 h-4 mr-2" />
                   {translate("projects:gitRepository")}
                 </TabsTrigger>
                 <TabsTrigger
                   value="upload"
-                  className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm"
+                  className="flex-1 "
                 >
                   <Upload className="w-4 h-4 mr-2" />
                   {translate("projects:uploadSource")}
@@ -509,7 +506,7 @@ export default function Projects() {
               <TabsContent value="repository" className="data-[state=active]:flex flex-col gap-5">
                 <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <Label htmlFor="name" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                    <Label htmlFor="name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
                     <Input
                       id="name"
                       value={createForm.name}
@@ -519,7 +516,7 @@ export default function Projects() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="repository_type" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
+                    <Label htmlFor="repository_type" className="font-semibold text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
                     <Select
                       value={createPlatform}
                       onValueChange={(value: any) => setCreateForm({ ...createForm, repository_type: value })}
@@ -539,7 +536,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="description" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:description")}</Label>
+                  <Label htmlFor="description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
                   <Textarea
                     id="description"
                     value={createForm.description}
@@ -552,7 +549,7 @@ export default function Projects() {
 
                 <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-1.5">
-                    <Label htmlFor="repository_url" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
+                    <Label htmlFor="repository_url" className="font-semibold text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
                     <Input
                       id="repository_url"
                       value={createForm.repository_url}
@@ -560,12 +557,12 @@ export default function Projects() {
                       placeholder={repositoryUrlPlaceholder(createPlatform)}
                       className="cyber-input"
                     />
-                    <p className="text-xs text-muted-foreground font-mono">
+                    <p className="text-xs text-muted-foreground">
                       {repositoryUrlHint(createPlatform)}
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="default_branch" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
+                    <Label htmlFor="default_branch" className="font-mono font-semibold text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
                     <Input
                       id="default_branch"
                       value={createForm.default_branch}
@@ -577,7 +574,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
+                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {supportedLanguages.map((lang) => (
                       <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
@@ -602,7 +599,7 @@ export default function Projects() {
                           }}
                           className="rounded border border-border w-3.5 h-3.5 text-primary focus:ring-0 bg-transparent"
                         />
-                        <span className="text-xs font-mono font-bold uppercase">{lang}</span>
+                        <span className="text-xs font-semibold">{lang}</span>
                       </label>
                     ))}
                   </div>
@@ -611,7 +608,7 @@ export default function Projects() {
 
               <TabsContent value="upload" className="data-[state=active]:flex flex-col gap-5">
                 <div className="space-y-1.5">
-                  <Label htmlFor="upload-name" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                  <Label htmlFor="upload-name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
                   <Input
                     id="upload-name"
                     value={createForm.name}
@@ -622,7 +619,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="upload-description" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:description")}</Label>
+                  <Label htmlFor="upload-description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
                   <Textarea
                     id="upload-description"
                     value={createForm.description}
@@ -634,7 +631,7 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
+                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:technologyStack")}</Label>
                   <div className="flex flex-wrap gap-2">
                     {supportedLanguages.map((lang) => (
                       <label key={lang} className={`flex items-center space-x-2 px-3 py-1.5 border cursor-pointer transition-all rounded ${createForm.programming_languages.includes(lang)
@@ -659,14 +656,14 @@ export default function Projects() {
                           }}
                           className="rounded border border-border w-3.5 h-3.5 text-primary focus:ring-0 bg-transparent"
                         />
-                        <span className="text-xs font-mono font-bold uppercase">{lang}</span>
+                        <span className="text-xs font-semibold">{lang}</span>
                       </label>
                     ))}
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <Label className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:sourceCode")}</Label>
+                  <Label className="font-semibold text-xs text-muted-foreground">{translate("projects:sourceCode")}</Label>
 
                   {!selectedFile ? (
                     <div
@@ -674,8 +671,8 @@ export default function Projects() {
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Upload className="w-10 h-10 text-muted-foreground mx-auto mb-3 group-hover:text-primary transition-colors" />
-                      <h3 className="text-base font-bold text-foreground uppercase mb-1">{translate("projects:uploadZipArchive")}</h3>
-                      <p className="text-xs font-mono text-muted-foreground mb-3">
+                      <h3 className="text-base font-semibold text-foreground mb-1">{translate("projects:uploadZipArchive")}</h3>
+                      <p className="text-xs text-muted-foreground mb-3">
                         {translate("projects:maximum500MbFormatZip")}
                       </p>
                       <input
@@ -707,8 +704,8 @@ export default function Projects() {
                           <FileText className="w-5 h-5 text-primary" />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-mono font-bold text-sm text-foreground truncate">{selectedFile.name}</p>
-                          <p className="font-mono text-xs text-muted-foreground">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                          <p className="font-semibold text-sm text-foreground truncate">{selectedFile.name}</p>
+                          <p className="text-xs text-muted-foreground">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB</p>
                         </div>
                       </div>
                       <Button
@@ -725,7 +722,7 @@ export default function Projects() {
 
                   {uploading && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
                         <span>{translate("projects:uploadingAndAnalyzing")}</span>
                         <span className="text-primary">{uploadProgress}%</span>
                       </div>
@@ -736,8 +733,8 @@ export default function Projects() {
                   <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded">
                     <div className="flex items-start space-x-3">
                       <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 mt-0.5" />
-                      <div className="text-xs font-mono text-amber-800 dark:text-amber-300">
-                        <p className="font-bold mb-1 uppercase">{translate("projects:uploadChecklist")}</p>
+                      <div className="text-xs text-amber-800 dark:text-amber-300">
+                        <p className="font-semibold mb-1">{translate("projects:uploadChecklist")}</p>
                         <ul className="space-y-0.5 list-disc list-inside text-amber-700 dark:text-amber-400/90">
                           <li>{translate("projects:includeTheCompleteProjectSource")}</li>
                           <li>{translate("projects:removeDependencyDirectoriesSuchAsNodeModules")}</li>
@@ -886,7 +883,7 @@ export default function Projects() {
                     {getRepositoryIcon(project.repository_type)}
                   </div>
                   <div>
-                    <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors">
+                    <h3 className="font-semibold text-base text-foreground group-hover:text-primary transition-colors">
                       <Link to={`/projects/${project.id}`}>
                         {project.name}
                       </Link>
@@ -907,14 +904,14 @@ export default function Projects() {
               {/* Card Body */}
               <div className="p-4 flex-1 space-y-3">
                 {project.description && (
-                  <p className="text-sm text-muted-foreground font-mono line-clamp-2 border-l-2 border-border pl-2">
+                  <p className="text-sm text-muted-foreground line-clamp-2 border-l-2 border-border pl-2">
                     {project.description}
                   </p>
                 )}
 
                 <div className="space-y-2">
                   {project.repository_url && (
-                    <div className="flex items-center text-xs font-mono text-muted-foreground bg-muted p-2 border border-border rounded">
+                    <div className="flex items-center text-xs text-muted-foreground bg-muted p-2 border border-border rounded">
                       <GitBranch className="w-3 h-3 mr-2 flex-shrink-0 text-muted-foreground" />
                       <a
                         href={project.repository_url}
@@ -927,7 +924,7 @@ export default function Projects() {
                     </div>
                   )}
 
-                  <div className="flex justify-between items-center text-xs font-mono text-muted-foreground">
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
                     <span className="flex items-center"><Calendar className="w-3 h-3 mr-1" /> {formatDate(project.created_at)}</span>
                     {project.owner_id !== user?.id && (
                       <span className="ml-3 flex min-w-0 items-center gap-1" title={translate("projects:owner")}>
@@ -941,12 +938,12 @@ export default function Projects() {
                 {project.programming_languages && (
                   <div className="flex flex-wrap gap-1">
                     {JSON.parse(project.programming_languages).slice(0, 4).map((lang: string) => (
-                      <span key={lang} className="text-xs font-mono font-bold border border-primary/30 px-1.5 py-0.5 bg-primary/10 text-primary rounded">
+                      <span key={lang} className="text-xs font-semibold border border-primary/30 px-1.5 py-0.5 bg-primary/10 text-primary rounded">
                         {lang.toUpperCase()}
                       </span>
                     ))}
                     {JSON.parse(project.programming_languages).length > 4 && (
-                      <span className="text-xs font-mono font-bold border border-border px-1.5 py-0.5 bg-muted text-muted-foreground rounded">
+                      <span className="text-xs font-semibold border border-border px-1.5 py-0.5 bg-muted text-muted-foreground rounded">
                         +{JSON.parse(project.programming_languages).length - 4}
                       </span>
                     )}
@@ -986,10 +983,10 @@ export default function Projects() {
           <div className="col-span-full">
             <div className="cyber-card p-16 text-center border-dashed">
               <Code className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2">
+              <h3 className="text-xl font-semibold text-foreground mb-2">
                 {hasFilters ? translate("projects:noMatches") : translate("projects:noProjectsYet")}
               </h3>
-              <p className="text-muted-foreground font-mono mb-6">
+              <p className="text-muted-foreground mb-6">
                 {hasFilters ? translate("audit:tryChangingYourSearchOrFilters") : translate("projects:initializeYourFirstProjectToGetStarted")}
               </p>
               {!hasFilters && (
@@ -1044,13 +1041,13 @@ export default function Projects() {
               <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
               <div className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="ml-2 font-mono text-xs text-muted-foreground tracking-wider">
+            <span className="ml-2 text-xs text-muted-foreground">
               edit_project@deepaudit
             </span>
           </div>
 
           <DialogHeader className="px-6 pt-4 flex-shrink-0">
-            <DialogTitle className="font-mono text-lg uppercase tracking-wider flex items-center gap-2 text-foreground">
+            <DialogTitle className="text-lg flex items-center gap-2 text-foreground">
               <Edit className="w-5 h-5 text-primary" />
               {translate("projects:editProjectSettings")}
               {projectToEdit && (
@@ -1064,9 +1061,9 @@ export default function Projects() {
           <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
             {/* 基本信息 */}
             <div className="space-y-4">
-              <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground border-b border-border pb-2">{translate("common:profileDetails")}</h3>
+              <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2">{translate("common:profileDetails")}</h3>
               <div>
-                <Label htmlFor="edit-name" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
+                <Label htmlFor="edit-name" className="font-semibold text-xs text-muted-foreground">{translate("projects:projectName")}</Label>
                 <Input
                   id="edit-name"
                   value={editForm.name}
@@ -1075,7 +1072,7 @@ export default function Projects() {
                 />
               </div>
               <div>
-                <Label htmlFor="edit-description" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:description")}</Label>
+                <Label htmlFor="edit-description" className="font-semibold text-xs text-muted-foreground">{translate("common:description")}</Label>
                 <Textarea
                   id="edit-description"
                   value={editForm.description}
@@ -1089,13 +1086,13 @@ export default function Projects() {
             {/* 仓库信息 - 仅远程仓库类型显示 */}
             {editForm.source_type === 'repository' && (
               <div className="space-y-4">
-                <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground border-b border-border pb-2 flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2 flex items-center gap-2">
                   <GitBranch className="w-4 h-4" />
                   {translate("projects:repositoryDetails")}
                 </h3>
 
                 <div>
-                  <Label htmlFor="edit-repo-url" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
+                  <Label htmlFor="edit-repo-url" className="font-semibold text-xs text-muted-foreground">{translate("projects:repositoryUrl")}</Label>
                   <Input
                     id="edit-repo-url"
                     value={editForm.repository_url}
@@ -1103,14 +1100,14 @@ export default function Projects() {
                     placeholder={repositoryUrlPlaceholder(editForm.repository_type)}
                     className="cyber-input mt-1"
                   />
-                  <p className="text-xs text-muted-foreground font-mono mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {repositoryUrlHint(editForm.repository_type)}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="edit-repo-type" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
+                    <Label htmlFor="edit-repo-type" className="font-semibold text-xs text-muted-foreground">{translate("common:repositoryPlatform")}</Label>
                     <Select
                       value={editForm.repository_type}
                       onValueChange={(value: any) => setEditForm({ ...editForm, repository_type: value })}
@@ -1129,7 +1126,7 @@ export default function Projects() {
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-default-branch" className="font-mono font-bold uppercase text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
+                    <Label htmlFor="edit-default-branch" className="font-mono font-semibold text-xs text-muted-foreground">{translate("common:defaultBranch")}</Label>
                     <Input
                       id="edit-default-branch"
                       value={editForm.default_branch}
@@ -1145,7 +1142,7 @@ export default function Projects() {
             {/* ZIP项目文件管理 */}
             {editForm.source_type === 'zip' && editCaps.can_manage_source && (
               <div className="space-y-4">
-                <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground border-b border-border pb-2 flex items-center gap-2">
+                <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2 flex items-center gap-2">
                   <Upload className="w-4 h-4" />
                   {translate("projects:manageZipFile")}
                 </h3>
@@ -1153,14 +1150,14 @@ export default function Projects() {
                 {loadingEditZipInfo ? (
                   <div className="flex items-center space-x-3 p-4 bg-sky-500/10 border border-sky-500/30 rounded">
                     <div className="loading-spinner w-5 h-5"></div>
-                    <p className="text-sm text-sky-700 dark:text-sky-400 font-bold font-mono">{translate("projects:loadingZipDetails")}</p>
+                    <p className="text-sm text-sky-700 dark:text-sky-400 font-semibold">{translate("projects:loadingZipDetails")}</p>
                   </div>
                 ) : editZipInfo?.has_file ? (
                   <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded">
                     <div className="flex items-start space-x-3">
                       <FileText className="w-5 h-5 text-emerald-700 dark:text-emerald-400 mt-0.5" />
-                      <div className="flex-1 text-sm font-mono">
-                        <p className="font-bold text-emerald-800 dark:text-emerald-300 mb-1 uppercase">{translate("projects:storedZipFile")}</p>
+                      <div className="flex-1 text-sm">
+                        <p className="font-semibold text-emerald-800 dark:text-emerald-300 mb-1">{translate("projects:storedZipFile")}</p>
                         <p className="text-emerald-700 dark:text-emerald-400/90 text-xs">
                           {translate("projects:filename")} {editZipInfo.original_filename}
                           {editZipInfo.file_size && (
@@ -1182,8 +1179,8 @@ export default function Projects() {
                   <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded">
                     <div className="flex items-start space-x-3">
                       <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400 mt-0.5" />
-                      <div className="text-sm font-mono">
-                        <p className="font-bold text-amber-800 dark:text-amber-300 mb-1 uppercase">{translate("projects:noZipFileYet")}</p>
+                      <div className="text-sm">
+                        <p className="font-semibold text-amber-800 dark:text-amber-300 mb-1">{translate("projects:noZipFileYet")}</p>
                         <p className="text-amber-700 dark:text-amber-400/90 text-xs">
                           {translate("projects:uploadAZipFileToAuditThisProject")}
                         </p>
@@ -1194,7 +1191,7 @@ export default function Projects() {
 
                 {/* 上传新文件 */}
                 <div className="space-y-2">
-                  <Label className="font-mono font-bold uppercase text-xs text-muted-foreground">
+                  <Label className="font-semibold text-xs text-muted-foreground">
                     {editZipInfo?.has_file ? translate("projects:updateZip") : translate("projects:uploadZip")}
                   </Label>
                   <input
@@ -1221,7 +1218,7 @@ export default function Projects() {
                     <div className="flex items-center justify-between p-3 bg-sky-500/10 border border-sky-500/30 rounded">
                       <div className="flex items-center space-x-2">
                         <FileText className="w-4 h-4 text-sky-700 dark:text-sky-400" />
-                        <span className="text-sm font-mono font-bold text-sky-800 dark:text-sky-300">{editZipFile.name}</span>
+                        <span className="text-sm font-semibold text-sky-800 dark:text-sky-300">{editZipFile.name}</span>
                         <span className="text-xs text-muted-foreground">
                           ({(editZipFile.size / 1024 / 1024).toFixed(2)} MB)
                         </span>
@@ -1251,7 +1248,7 @@ export default function Projects() {
 
             {/* 技术栈 */}
             <div className="space-y-4">
-              <h3 className="font-mono font-bold uppercase text-sm text-muted-foreground border-b border-border pb-2">{translate("projects:technologyStack")}</h3>
+              <h3 className="font-semibold text-sm text-muted-foreground border-b border-border pb-2">{translate("projects:technologyStack")}</h3>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {supportedLanguages.map((lang) => (
                   <div
@@ -1272,7 +1269,7 @@ export default function Projects() {
                         <CheckCircle className="w-3 h-3 text-foreground" />
                       )}
                     </div>
-                    <span className="text-sm font-mono font-bold uppercase">{lang}</span>
+                    <span className="text-sm font-semibold">{lang}</span>
                   </div>
                 ))}
               </div>
@@ -1300,25 +1297,25 @@ export default function Projects() {
               <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
               <div className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="ml-2 font-mono text-xs text-rose-600 dark:text-rose-400 tracking-wider">
+            <span className="ml-2 text-xs text-rose-600 dark:text-rose-400">
               confirm_delete@deepaudit
             </span>
           </div>
 
           <AlertDialogHeader className="p-6">
-            <AlertDialogTitle className="font-mono text-lg uppercase tracking-wider flex items-center gap-2 text-foreground">
+            <AlertDialogTitle className="text-lg flex items-center gap-2 text-foreground">
               <Trash2 className="w-5 h-5 text-rose-600 dark:text-rose-400" />
               {translate("common:confirmDeletion")}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-muted-foreground font-mono">
+            <AlertDialogDescription className="text-muted-foreground">
               {translate("projects:recycleProjectPrompt", { name: projectToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="px-6 pb-6">
             <div className="bg-sky-500/10 border border-sky-500/30 p-4 rounded">
-              <p className="text-sky-800 dark:text-sky-300 font-bold mb-2 font-mono uppercase text-sm">{translate("projects:systemNotice")}</p>
-              <ul className="list-none text-sky-700 dark:text-sky-400/90 space-y-1 text-xs font-mono">
+              <p className="text-sky-800 dark:text-sky-300 font-semibold mb-2 text-sm">{translate("projects:systemNotice")}</p>
+              <ul className="list-none text-sky-700 dark:text-sky-400/90 space-y-1 text-xs">
                 <li className="flex items-center gap-2"><span className="text-sky-700 dark:text-sky-400">&gt;</span> {translate("projects:projectMovesToTheRecycleBin")}</li>
                 <li className="flex items-center gap-2"><span className="text-sky-700 dark:text-sky-400">&gt;</span> {translate("projects:recoverable")}</li>
                 <li className="flex items-center gap-2"><span className="text-sky-700 dark:text-sky-400">&gt;</span> {translate("projects:auditDataIsRetained")}</li>
@@ -1331,7 +1328,7 @@ export default function Projects() {
             <AlertDialogCancel className="cyber-btn-outline">{translate("common:cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
-              className="cyber-btn bg-rose-500/90 border-rose-500/50 text-foreground hover:bg-rose-500"
+              className="cyber-btn cyber-btn-primary"
             >
               {translate("common:confirmDeletion")}
             </AlertDialogAction>

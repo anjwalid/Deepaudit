@@ -340,16 +340,14 @@ export default function AuditTasks() {
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("audit:loadingTaskData")}</p>
+          <p className="text-muted-foreground text-sm">{translate("audit:loadingTaskData")}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* Tab 切换 - 卡片式设计 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
@@ -357,17 +355,14 @@ export default function AuditTasks() {
         <button
           onClick={() => setActiveTab("agent")}
           className={`
-            relative group text-left p-5 rounded-xl font-mono
+            relative group text-left p-5 rounded-xl 
             transition-all duration-300 border-2 overflow-hidden
             ${activeTab === "agent"
-              ? "bg-gradient-to-br from-primary/20 via-primary/10 to-transparent border-primary shadow-lg shadow-primary/20"
+              ? "bg-card border-primary"
               : "bg-muted border-border hover:border-primary/50 hover:bg-card/80"
             }
           `}
         >
-          {/* 背景装饰 */}
-          <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl transition-opacity duration-300 ${activeTab === "agent" ? "bg-primary/20 opacity-100" : "bg-primary/5 opacity-0 group-hover:opacity-50"
-            }`} />
 
           <div className="relative flex items-start gap-4">
             {/* 图标区域 */}
@@ -375,7 +370,7 @@ export default function AuditTasks() {
               flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center
               transition-all duration-300
               ${activeTab === "agent"
-                ? "bg-primary/30 shadow-lg shadow-primary/30"
+                ? "bg-primary/30"
                 : "bg-muted/80 group-hover:bg-primary/20"
               }
             `}>
@@ -386,16 +381,16 @@ export default function AuditTasks() {
             {/* 内容区域 */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h3 className={`text-lg font-mono font-bold uppercase tracking-[0.15em] transition-colors duration-300 ${activeTab === "agent" ? "text-primary text-glow-primary" : "text-foreground group-hover:text-primary"}`}>
+                <h3 className={`text-lg font-semibold transition-colors duration-300 ${activeTab === "agent" ? "text-primary " : "text-foreground group-hover:text-primary"}`}>
                   {translate("common:agentAuditHeading")}
                 </h3>
                 {agentStats.running > 0 && (
-                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-primary/30 text-primary border border-primary/50 animate-pulse">
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-primary/30 text-primary border border-primary/50">
                     {agentStats.running} {translate("common:running")}
                   </span>
                 )}
                 {activeTab === "agent" && (
-                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-primary text-background">
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-primary text-background">
                     {translate("audit:current")}
                   </span>
                 )}
@@ -408,7 +403,7 @@ export default function AuditTasks() {
               {/* 统计数据 */}
               <div className="flex items-center gap-4 mt-3 text-xs">
                 <span className={`transition-colors duration-300 ${activeTab === "agent" ? "text-muted-foreground" : "text-muted-foreground"}`}>
-                  {translate("common:total")} <span className="font-bold text-foreground">{agentStats.total}</span> {translate("audit:tasks")}
+                  {translate("common:total")} <span className="font-semibold text-foreground">{agentStats.total}</span> {translate("audit:tasks")}
                 </span>
                 <span className="text-emerald-700 dark:text-emerald-400">
                   <CheckCircle className="w-3 h-3 inline mr-1" />
@@ -426,7 +421,7 @@ export default function AuditTasks() {
 
           {/* 选中指示条 */}
           {activeTab === "agent" && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-primary to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />
           )}
         </button>
 
@@ -434,17 +429,14 @@ export default function AuditTasks() {
         <button
           onClick={() => setActiveTab("regular")}
           className={`
-            relative group text-left p-5 rounded-xl font-mono
+            relative group text-left p-5 rounded-xl 
             transition-all duration-300 border-2 overflow-hidden
             ${activeTab === "regular"
-              ? "bg-gradient-to-br from-cyan-500/20 via-cyan-500/10 to-transparent border-cyan-500 shadow-lg shadow-cyan-500/20"
+              ? "bg-card border-primary"
               : "bg-muted border-border hover:border-cyan-500/50 hover:bg-card/80"
             }
           `}
         >
-          {/* 背景装饰 */}
-          <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl transition-opacity duration-300 ${activeTab === "regular" ? "bg-cyan-500/20 opacity-100" : "bg-cyan-500/5 opacity-0 group-hover:opacity-50"
-            }`} />
 
           <div className="relative flex items-start gap-4">
             {/* 图标区域 */}
@@ -452,7 +444,7 @@ export default function AuditTasks() {
               flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center
               transition-all duration-300
               ${activeTab === "regular"
-                ? "bg-cyan-500/30 shadow-lg shadow-cyan-500/30"
+                ? "bg-cyan-500/30"
                 : "bg-muted/80 group-hover:bg-cyan-500/20"
               }
             `}>
@@ -463,16 +455,16 @@ export default function AuditTasks() {
             {/* 内容区域 */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h3 className={`text-lg font-mono font-bold uppercase tracking-[0.15em] transition-colors duration-300 ${activeTab === "regular" ? "text-cyan-700 dark:text-cyan-400 text-glow-cyan" : "text-foreground group-hover:text-cyan-700 dark:group-hover:text-cyan-400"}`}>
+                <h3 className={`text-lg font-semibold transition-colors duration-300 ${activeTab === "regular" ? "text-cyan-700 dark:text-cyan-400 " : "text-foreground group-hover:text-cyan-700 dark:group-hover:text-cyan-400"}`}>
                   {translate("audit:quickScanTasks")}
                 </h3>
                 {regularStats.running > 0 && (
-                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-cyan-500/30 text-cyan-700 dark:text-cyan-400 border border-cyan-500/50 animate-pulse">
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/30 text-cyan-700 dark:text-cyan-400 border border-cyan-500/50">
                     {regularStats.running} {translate("common:running")}
                   </span>
                 )}
                 {activeTab === "regular" && (
-                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-cyan-500 text-background">
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500 text-background">
                     {translate("audit:current")}
                   </span>
                 )}
@@ -485,7 +477,7 @@ export default function AuditTasks() {
               {/* 统计数据 */}
               <div className="flex items-center gap-4 mt-3 text-xs">
                 <span className={`transition-colors duration-300 ${activeTab === "regular" ? "text-muted-foreground" : "text-muted-foreground"}`}>
-                  {translate("common:total")} <span className="font-bold text-foreground">{regularStats.total}</span> {translate("audit:tasks")}
+                  {translate("common:total")} <span className="font-semibold text-foreground">{regularStats.total}</span> {translate("audit:tasks")}
                 </span>
                 <span className="text-emerald-700 dark:text-emerald-400">
                   <CheckCircle className="w-3 h-3 inline mr-1" />
@@ -503,7 +495,7 @@ export default function AuditTasks() {
 
           {/* 选中指示条 */}
           {activeTab === "regular" && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-cyan-500 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />
           )}
         </button>
       </div>
@@ -594,21 +586,21 @@ export default function AuditTasks() {
             <Button
               size="sm"
               onClick={() => setStatusFilter("running")}
-              className={`h-10 ${statusFilter === "running" ? "bg-sky-500/90 border-sky-500/50 text-foreground hover:bg-sky-500" : "cyber-btn-outline"}`}
+              className={`h-10 ${statusFilter === "running" ? "cyber-btn-primary" : "cyber-btn-outline"}`}
             >
               {translate("common:running")}
             </Button>
             <Button
               size="sm"
               onClick={() => setStatusFilter("completed")}
-              className={`h-10 ${statusFilter === "completed" ? "bg-emerald-500/90 border-emerald-500/50 text-foreground hover:bg-emerald-500" : "cyber-btn-outline"}`}
+              className={`h-10 ${statusFilter === "completed" ? "cyber-btn-primary" : "cyber-btn-outline"}`}
             >
               {translate("common:completed")}
             </Button>
             <Button
               size="sm"
               onClick={() => setStatusFilter("failed")}
-              className={`h-10 ${statusFilter === "failed" ? "bg-rose-500/90 border-rose-500/50 text-foreground hover:bg-rose-500" : "cyber-btn-outline"}`}
+              className={`h-10 ${statusFilter === "failed" ? "cyber-btn-primary" : "cyber-btn-outline"}`}
             >
               {translate("common:failed")}
             </Button>
@@ -622,7 +614,7 @@ export default function AuditTasks() {
           {filteredAgentTasks.length > 0 ? (
             <div className="space-y-4 relative z-10">
               {filteredAgentTasks.map((task) => (
-                <div key={task.id} className="cyber-card p-6">
+                <div key={task.id} className="cyber-card p-4">
                   {/* Task Header */}
                   <div className="flex items-center justify-between mb-4 pb-4 border-b border-border">
                     <div className="flex items-center space-x-4">
@@ -638,10 +630,10 @@ export default function AuditTasks() {
                           }`} />
                       </div>
                       <div>
-                        <h3 className="font-bold text-xl text-foreground uppercase tracking-wide">
+                        <h3 className="font-semibold text-xl text-foreground">
                           {task.name || translate("common:agentAuditTask")}
                         </h3>
-                        <p className="text-sm text-muted-foreground font-mono">
+                        <p className="text-sm text-muted-foreground">
                           {task.current_phase || task.task_type}
                         </p>
                       </div>
@@ -660,32 +652,32 @@ export default function AuditTasks() {
                   </div>
 
                   {/* Stats Grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4 font-mono">
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-foreground">{task.total_files}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("audit:files")}</p>
+                      <p className="text-2xl font-semibold text-foreground">{task.total_files}</p>
+                      <p className="text-xs text-muted-foreground">{translate("audit:files")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-foreground">{task.analyzed_files}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("audit:analyzed")}</p>
+                      <p className="text-2xl font-semibold text-foreground">{task.analyzed_files}</p>
+                      <p className="text-xs text-muted-foreground">{translate("audit:analyzed")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-amber-700 dark:text-amber-400">{task.findings_count}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:issuesFound")}</p>
+                      <p className="text-2xl font-semibold text-amber-700 dark:text-amber-400">{task.findings_count}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:issuesFound")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-sky-700 dark:text-sky-400">{task.tool_calls_count || 0}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:toolCalls")}</p>
+                      <p className="text-2xl font-semibold text-sky-700 dark:text-sky-400">{task.tool_calls_count || 0}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:toolCalls")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-primary">{task.security_score?.toFixed(1) || '-'}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:securityScore")}</p>
+                      <p className="text-2xl font-semibold text-primary">{task.security_score?.toFixed(1) || '-'}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:securityScore")}</p>
                     </div>
                   </div>
 
                   {/* Severity Distribution */}
                   {task.findings_count > 0 && (
-                    <div className="flex gap-4 mb-4 font-mono text-xs">
+                    <div className="flex gap-4 mb-4 text-xs">
                       {task.critical_count > 0 && (
                         <span className="text-rose-500">{translate("common:uiCritical")} {task.critical_count}</span>
                       )}
@@ -702,9 +694,9 @@ export default function AuditTasks() {
                   )}
 
                   {/* Progress Bar */}
-                  <div className="mb-4 font-mono">
+                  <div className="mb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-bold text-muted-foreground uppercase">{translate("common:auditProgress")}</span>
+                      <span className="text-sm font-semibold text-muted-foreground">{translate("common:auditProgress")}</span>
                       <span className="text-sm text-muted-foreground">
                         {task.analyzed_files || 0} / {task.total_files || 0} {translate("common:files")}
                       </span>
@@ -721,8 +713,8 @@ export default function AuditTasks() {
                   </div>
 
                   {/* Task Footer */}
-                  <div className="flex items-center justify-between pt-4 border-t border-border">
-                    <div className="flex items-center space-x-6 text-sm text-muted-foreground font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-muted-foreground">
                       <div className="flex items-center">
                         <Calendar className="w-4 h-4 mr-2" />
                         {formatDate(task.created_at)}
@@ -740,19 +732,19 @@ export default function AuditTasks() {
                       )}
                     </div>
 
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-2">
                       {(task.status === 'running' || task.status === 'pending') && (
                         <>
                           {/* 🔥 查看终端实时流按钮 */}
                           <Link to={`/agent-audit/${task.id}`}>
-                            <Button size="sm" className="cyber-btn bg-sky-500/90 border-sky-500/50 text-foreground hover:bg-sky-500 h-9">
+                            <Button size="sm" className="cyber-btn cyber-btn-primary h-9">
                               <Terminal className="w-4 h-4 mr-2" />
                               {translate("audit:viewLiveTrace")}
                             </Button>
                           </Link>
                           <Button
                             size="sm"
-                            className="cyber-btn bg-rose-500/90 border-rose-500/50 text-foreground hover:bg-rose-500 h-9"
+                            className="cyber-btn cyber-btn-primary h-9"
                             onClick={() => handleCancelAgentTask(task.id)}
                             disabled={cancellingAgentTaskId === task.id}
                           >
@@ -787,10 +779,10 @@ export default function AuditTasks() {
           ) : (
             <div className="cyber-card p-16 text-center relative z-10 border-dashed">
               <Bot className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2 uppercase">
+              <h3 className="text-xl font-semibold text-foreground mb-2">
                 {searchTerm || statusFilter !== "all" ? translate("audit:noMatchingAgentTasks") : translate("audit:noAgentAuditsYet")}
               </h3>
-              <p className="text-muted-foreground mb-6 font-mono">
+              <p className="text-muted-foreground mb-6">
                 {searchTerm || statusFilter !== "all" ? translate("audit:tryChangingYourSearchOrFilters") : translate("audit:createYourFirstAgentAuditToBeginASecurity")}
               </p>
               {!searchTerm && statusFilter === "all" && (
@@ -810,7 +802,7 @@ export default function AuditTasks() {
           {filteredTasks.length > 0 ? (
             <div className="space-y-4 relative z-10">
               {filteredTasks.map((task) => (
-                <div key={task.id} className="cyber-card p-6">
+                <div key={task.id} className="cyber-card p-4">
                   {/* Task Header */}
                   <div className="flex items-center justify-between mb-4 pb-4 border-b border-border">
                     <div className="flex items-center space-x-4">
@@ -822,10 +814,10 @@ export default function AuditTasks() {
                         {getStatusIcon(task.status)}
                       </div>
                       <div>
-                        <h3 className="font-bold text-xl text-foreground uppercase tracking-wide">
+                        <h3 className="font-semibold text-xl text-foreground">
                           {task.project?.name || translate("common:unknownProject")}
                         </h3>
-                        <p className="text-sm text-muted-foreground font-mono">
+                        <p className="text-sm text-muted-foreground">
                           {task.task_type === 'repository' ? translate("audit:repositoryAuditTask") : translate("common:instantAnalysisTask")}
                         </p>
                       </div>
@@ -834,29 +826,29 @@ export default function AuditTasks() {
                   </div>
 
                   {/* Stats Grid */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 font-mono">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-foreground">{task.total_files}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("audit:files")}</p>
+                      <p className="text-2xl font-semibold text-foreground">{task.total_files}</p>
+                      <p className="text-xs text-muted-foreground">{translate("audit:files")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-foreground">{task.total_lines.toLocaleString()}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:linesOfCode")}</p>
+                      <p className="text-2xl font-semibold text-foreground">{task.total_lines.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:linesOfCode")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-amber-700 dark:text-amber-400">{task.issues_count}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:issuesFound")}</p>
+                      <p className="text-2xl font-semibold text-amber-700 dark:text-amber-400">{task.issues_count}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:issuesFound")}</p>
                     </div>
                     <div className="text-center p-3 bg-muted rounded-lg border border-border">
-                      <p className="text-2xl font-bold text-primary">{task.quality_score.toFixed(1)}</p>
-                      <p className="text-xs text-muted-foreground uppercase">{translate("common:qualityScore")}</p>
+                      <p className="text-2xl font-semibold text-primary">{task.quality_score.toFixed(1)}</p>
+                      <p className="text-xs text-muted-foreground">{translate("common:qualityScore")}</p>
                     </div>
                   </div>
 
                   {/* Progress Bar */}
-                  <div className="mb-4 font-mono">
+                  <div className="mb-4">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-bold text-muted-foreground uppercase">{translate("audit:scanProgress")}</span>
+                      <span className="text-sm font-semibold text-muted-foreground">{translate("audit:scanProgress")}</span>
                       <span className="text-sm text-muted-foreground">
                         {task.scanned_files || 0} / {task.total_files || 0} {translate("common:files")}
                       </span>
@@ -873,8 +865,8 @@ export default function AuditTasks() {
                   </div>
 
                   {/* Task Footer */}
-                  <div className="flex items-center justify-between pt-4 border-t border-border">
-                    <div className="flex items-center space-x-6 text-sm text-muted-foreground font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-muted-foreground">
                       <div className="flex items-center">
                         <Calendar className="w-4 h-4 mr-2" />
                         {formatDate(task.created_at)}
@@ -887,11 +879,11 @@ export default function AuditTasks() {
                       )}
                     </div>
 
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-2">
                       {(task.status === 'running' || task.status === 'pending') && (
                         <Button
                           size="sm"
-                          className="cyber-btn bg-rose-500/90 border-rose-500/50 text-foreground hover:bg-rose-500 h-9"
+                          className="cyber-btn cyber-btn-primary h-9"
                           onClick={() => handleCancelTask(task.id)}
                           disabled={cancellingTaskId === task.id}
                         >
@@ -932,10 +924,10 @@ export default function AuditTasks() {
           ) : (
             <div className="cyber-card p-16 text-center relative z-10 border-dashed">
               <Activity className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2 uppercase">
+              <h3 className="text-xl font-semibold text-foreground mb-2">
                 {searchTerm || statusFilter !== "all" ? translate("audit:noMatchingTasks") : translate("common:noAuditTasksYet")}
               </h3>
-              <p className="text-muted-foreground mb-6 font-mono">
+              <p className="text-muted-foreground mb-6">
                 {searchTerm || statusFilter !== "all" ? translate("audit:tryChangingYourSearchOrFilters") : translate("common:createATaskToStartAnalyzingCodeQuality")}
               </p>
               {!searchTerm && statusFilter === "all" && (

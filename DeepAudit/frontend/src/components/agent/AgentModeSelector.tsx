@@ -14,7 +14,7 @@ export default function AgentModeSelector({ value, onChange, disabled }: AgentMo
   const { t: translate } = useTranslation();
   return (
     <fieldset disabled={disabled} className="space-y-2">
-      <legend className="mb-2 text-xs font-mono font-bold uppercase text-muted-foreground">
+      <legend className="mb-2 text-xs font-semibold text-muted-foreground">
         {translate("agent:auditMode")}
       </legend>
       <div className="grid grid-cols-2 gap-2.5">
@@ -30,16 +30,16 @@ export default function AgentModeSelector({ value, onChange, disabled }: AgentMo
             )}
           >
             <input type="radio" name="auditMode" className="sr-only" checked={value === id} onChange={() => onChange(id)} />
-            <span className="flex items-center gap-2 font-mono text-sm font-semibold text-foreground">
+            <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Icon size={16} className={value === id ? "text-primary" : "text-muted-foreground"} />
               {name}
             </span>
-            <span className="mt-1 block font-mono text-xs text-muted-foreground">{detail}</span>
+            <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>
           </label>
         ))}
       </div>
       {value === "fast" && (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 font-mono text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
           {translate("agent:fileByFileModeNotice")}
         </p>
       )}

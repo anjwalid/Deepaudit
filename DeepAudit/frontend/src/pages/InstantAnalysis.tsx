@@ -350,15 +350,15 @@ public class Example {
             {getTypeIcon(issue.type)}
           </div>
           <div className="flex-1">
-            <h4 className="font-bold text-base text-foreground mb-1 group-hover:text-primary transition-colors uppercase">{issue.title}</h4>
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground font-mono">
+            <h4 className="font-semibold text-base text-foreground mb-1 group-hover:text-primary transition-colors">{issue.title}</h4>
+            <div className="flex items-center space-x-1 text-xs text-muted-foreground">
               <span className="text-primary">&gt;</span>
               <span>{translate("common:uiLine")} {issue.line}</span>
               {issue.column && <span>{translate("common:uiCol")} {issue.column}</span>}
             </div>
           </div>
         </div>
-        <Badge className={`${getSeverityClasses(issue.severity)} font-bold uppercase px-2 py-1 rounded text-xs`}>
+        <Badge className={`${getSeverityClasses(issue.severity)} font-semibold px-2 py-1 rounded text-xs`}>
           {issue.severity === 'critical' ? translate("common:critical") :
             issue.severity === 'high' ? translate("common:high") :
             issue.severity === 'medium' ? translate("common:medium") : translate("common:low")}
@@ -366,10 +366,10 @@ public class Example {
       </div>
 
       {issue.description && (
-        <div className="bg-muted border border-border p-3 mb-3 rounded font-mono">
+        <div className="bg-muted border border-border p-3 mb-3 rounded">
           <div className="flex items-center mb-1 border-b border-border pb-1">
             <Info className="w-3 h-3 text-muted-foreground mr-1" />
-            <span className="font-bold text-muted-foreground text-xs uppercase">{translate("audit:issueDetails")}</span>
+            <span className="font-semibold text-muted-foreground text-xs">{translate("audit:issueDetails")}</span>
           </div>
           <p className="text-foreground text-xs leading-relaxed mt-1">{issue.description}</p>
         </div>
@@ -382,9 +382,9 @@ public class Example {
               <div className="w-4 h-4 bg-primary rounded flex items-center justify-center">
                 <Code className="w-2 h-2 text-foreground" />
               </div>
-              <span className="text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono uppercase">CODE_SNIPPET</span>
+              <span className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold font-mono">CODE_SNIPPET</span>
             </div>
-            <span className="text-muted-foreground text-xs font-mono">{translate("common:uiLine")} {issue.line}</span>
+            <span className="text-muted-foreground text-xs">{translate("common:uiLine")} {issue.line}</span>
           </div>
           <div className="bg-slate-100 dark:bg-black/40 p-2 border border-border rounded">
             <pre className="text-xs text-emerald-700 dark:text-emerald-400 font-mono overflow-x-auto">
@@ -401,9 +401,9 @@ public class Example {
               <div className="w-5 h-5 bg-sky-500/20 border border-sky-500/40 rounded flex items-center justify-center mr-2">
                 <Lightbulb className="w-3 h-3 text-sky-600 dark:text-sky-400" />
               </div>
-              <span className="font-bold text-sky-700 dark:text-sky-300 text-sm uppercase">{translate("common:remediation")}</span>
+              <span className="font-semibold text-sky-700 dark:text-sky-300 text-sm">{translate("common:remediation")}</span>
             </div>
-            <p className="text-sky-800 dark:text-sky-200/80 text-xs leading-relaxed font-mono">{issue.suggestion}</p>
+            <p className="text-sky-800 dark:text-sky-200/80 text-xs leading-relaxed">{issue.suggestion}</p>
           </div>
         )}
 
@@ -417,35 +417,35 @@ public class Example {
                   <div className="w-5 h-5 bg-violet-500/20 border border-violet-500/40 rounded flex items-center justify-center mr-2">
                     <Zap className="w-3 h-3 text-violet-600 dark:text-violet-400" />
                   </div>
-                  <span className="font-bold text-violet-700 dark:text-violet-300 text-sm uppercase">{translate("audit:aiExplanation")}</span>
+                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
                 </div>
-                <div className="space-y-2 text-xs font-mono">
+                <div className="space-y-2 text-xs">
                   {parsedExplanation.what && (
                     <div className="border-l-2 border-rose-500 pl-2">
-                      <span className="font-bold text-rose-600 dark:text-rose-400 uppercase">{translate("audit:issue")}</span>
+                      <span className="font-semibold text-rose-600 dark:text-rose-400">{translate("audit:issue")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.what}</span>
                     </div>
                   )}
                   {parsedExplanation.why && (
                     <div className="border-l-2 border-amber-500 pl-2">
-                      <span className="font-bold text-amber-600 dark:text-amber-400 uppercase">{translate("audit:cause")}</span>
+                      <span className="font-semibold text-amber-600 dark:text-amber-400">{translate("audit:cause")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.why}</span>
                     </div>
                   )}
                   {parsedExplanation.how && (
                     <div className="border-l-2 border-emerald-500 pl-2">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase">{translate("audit:solution")}</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">{translate("audit:solution")}</span>
                       <span className="text-foreground ml-1">{parsedExplanation.how}</span>
                     </div>
                   )}
                   {parsedExplanation.learn_more && (
                     <div className="border-l-2 border-sky-500 pl-2">
-                      <span className="font-bold text-sky-600 dark:text-sky-400 uppercase">{translate("audit:link")}</span>
+                      <span className="font-semibold text-sky-600 dark:text-sky-400">{translate("audit:link")}</span>
                       <a
                         href={parsedExplanation.learn_more}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline ml-1 font-bold"
+                        className="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300 hover:underline ml-1 font-semibold"
                       >
                         {parsedExplanation.learn_more}
                       </a>
@@ -459,9 +459,9 @@ public class Example {
               <div className="bg-violet-500/10 border border-violet-500/30 p-3 rounded">
                 <div className="flex items-center mb-2 border-b border-violet-500/20 pb-1">
                   <Zap className="w-4 h-4 text-violet-600 dark:text-violet-400 mr-2" />
-                  <span className="font-bold text-violet-700 dark:text-violet-300 text-sm uppercase">{translate("audit:aiExplanation")}</span>
+                  <span className="font-semibold text-violet-700 dark:text-violet-300 text-sm">{translate("audit:aiExplanation")}</span>
                 </div>
-                <p className="text-foreground text-xs leading-relaxed font-mono">{parsedExplanation}</p>
+                <p className="text-foreground text-xs leading-relaxed">{parsedExplanation}</p>
               </div>
             );
           }
@@ -471,16 +471,14 @@ public class Example {
   );
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* History Panel */}
       {showHistory && (
         <div className="cyber-card p-0 relative z-10">
           <div className="cyber-card-header">
             <History className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("audit:analysisHistory")}</h3>
+            <h3 className="text-lg font-semibold text-foreground">{translate("audit:analysisHistory")}</h3>
             <div className="ml-auto flex items-center gap-2">
               {historyRecords.length > 0 && (
                 <Button
@@ -506,7 +504,7 @@ public class Example {
             {loadingHistory ? (
               <div className="text-center py-8">
                 <div className="loading-spinner mx-auto mb-4"></div>
-                <p className="text-muted-foreground font-mono">{translate("common:loading")}</p>
+                <p className="text-muted-foreground">{translate("common:loading")}</p>
               </div>
             ) : historyRecords.length === 0 ? (
               <div className="empty-state">
@@ -530,10 +528,10 @@ public class Example {
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <Badge className="cyber-badge-muted">{record.language}</Badge>
-                          <span className="text-sm font-mono text-muted-foreground">{formatDate(record.created_at)}</span>
+                          <span className="text-sm text-muted-foreground">{formatDate(record.created_at)}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge className={`font-mono ${
+                          <Badge className={`${
                             record.quality_score >= 80 ? 'cyber-badge-success' :
                             record.quality_score >= 60 ? 'cyber-badge-warning' :
                             'cyber-badge-danger'
@@ -551,7 +549,7 @@ public class Example {
                           <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </div>
                       </div>
-                      <div className="flex items-center gap-4 text-xs font-mono text-muted-foreground">
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" />
                           {record.issues_count} {translate("audit:issues")}
@@ -573,8 +571,7 @@ public class Example {
       {/* Code Input Area */}
       <div className="cyber-card p-0 relative z-10">
         <div className="cyber-card-header">
-          <Terminal className="w-5 h-5 text-primary" />
-          <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("audit:codeAnalysis")}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{translate("audit:codeAnalysis")}</h3>
           <div className="ml-auto flex items-center gap-2">
             <Button
               variant="outline"
@@ -598,7 +595,7 @@ public class Example {
           {/* Toolbar */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 space-y-1">
-              <label className="text-xs font-bold text-muted-foreground uppercase">{translate("common:programmingLanguage")}</label>
+              <label className="text-xs font-semibold text-muted-foreground">{translate("common:programmingLanguage")}</label>
               <Select value={language} onValueChange={setLanguage}>
                 <SelectTrigger className="cyber-input h-10">
                   <SelectValue placeholder={translate("audit:selectLanguage")} />
@@ -613,7 +610,7 @@ public class Example {
               </Select>
             </div>
             <div className="flex-1 space-y-1">
-              <label className="text-xs font-bold text-muted-foreground uppercase">{translate("common:promptTemplate")}</label>
+              <label className="text-xs font-semibold text-muted-foreground">{translate("common:promptTemplate")}</label>
               <Select value={selectedPromptTemplateId} onValueChange={setSelectedPromptTemplateId}>
                 <SelectTrigger className="cyber-input h-10">
                   <div className="flex items-center gap-2">
@@ -652,7 +649,7 @@ public class Example {
 
           {/* Quick Examples */}
           <div className="flex flex-wrap gap-2 items-center p-3 bg-muted border border-border rounded">
-            <span className="text-xs font-bold uppercase text-muted-foreground mr-2">{translate("audit:samples")}</span>
+            <span className="text-xs font-semibold text-muted-foreground mr-2">{translate("audit:samples")}</span>
             {['javascript', 'python', 'java'].map((lang) => (
               <Button
                 key={lang}
@@ -669,17 +666,17 @@ public class Example {
 
           {/* Code Editor */}
           <div className="relative">
-            <div className="absolute top-0 right-0 bg-muted text-muted-foreground px-2 py-1 text-xs font-mono uppercase z-10 rounded-bl border-l border-b border-border">
+            <div className="absolute top-0 right-0 bg-muted text-muted-foreground px-2 py-1 text-xs z-10 rounded-bl border-l border-b border-border">
               {translate("common:uiEditor")}
             </div>
             <Textarea
               placeholder={translate("audit:pasteCodeOrUploadAFile")}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="min-h-[300px] font-mono text-sm cyber-bg-elevated text-slate-900 dark:text-emerald-400 border border-border p-4 focus:ring-0 focus:border-primary/50 placeholder:text-muted-foreground"
+              className="min-h-[300px] text-sm cyber-bg-elevated text-slate-900 dark:text-emerald-400 border border-border p-4 focus:ring-0 focus:border-primary/50 placeholder:text-muted-foreground"
               disabled={analyzing}
             />
-            <div className="text-xs text-muted-foreground mt-1 font-mono text-right">
+            <div className="text-xs text-muted-foreground mt-1 text-right">
               {translate("audit:editorSize", { characters: code.length, lines: code.split('\n').length })}
             </div>
           </div>
@@ -688,7 +685,7 @@ public class Example {
           <Button
             onClick={handleAnalyze}
             disabled={!code.trim() || !language || analyzing}
-            className="w-full cyber-btn-primary h-12 text-lg font-bold uppercase"
+            className="w-full cyber-btn-primary h-12 text-lg font-semibold"
           >
             {analyzing ? (
               <>
@@ -712,13 +709,13 @@ public class Example {
           <div className="cyber-card p-0">
             <div className="cyber-card-header">
               <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("common:analysisResults")}</h3>
+              <h3 className="text-lg font-semibold text-foreground">{translate("common:analysisResults")}</h3>
               <div className="ml-auto flex items-center gap-2">
                 <Badge className="cyber-badge-muted">
                   <Clock className="w-3 h-3 mr-1" />
                   {(analysisTime ?? 0).toFixed(2)}s
                 </Badge>
-                <Badge className="cyber-badge-muted uppercase">{language}</Badge>
+                <Badge className="cyber-badge-muted">{language}</Badge>
                 <Button
                   size="sm"
                   onClick={() => setExportDialogOpen(true)}
@@ -736,7 +733,7 @@ public class Example {
                   <div className="stat-icon mx-auto mb-3 text-primary">
                     <Target className="w-6 h-6" />
                   </div>
-                  <div className="stat-value text-primary mb-1">
+                  <div className="stat-value">
                     {(result.quality_score ?? 0).toFixed(1)}
                   </div>
                   <p className="stat-label mb-2">{translate("common:qualityScore")}</p>
@@ -747,33 +744,33 @@ public class Example {
                   <div className="stat-icon mx-auto mb-3 text-rose-600 dark:text-rose-400">
                     <AlertTriangle className="w-6 h-6" />
                   </div>
-                  <div className="stat-value text-rose-600 dark:text-rose-400 mb-1">
+                  <div className="stat-value">
                     {(result.summary?.critical_issues ?? 0) + (result.summary?.high_issues ?? 0)}
                   </div>
                   <p className="stat-label mb-1">{translate("audit:criticalIssueCount")}</p>
-                  <div className="text-xs text-rose-600 dark:text-rose-400 uppercase">{translate("audit:immediateAttentionRequired")}</div>
+                  <div className="text-xs text-rose-600 dark:text-rose-400">{translate("audit:immediateAttentionRequired")}</div>
                 </div>
 
                 <div className="cyber-card p-4 text-center">
                   <div className="stat-icon mx-auto mb-3 text-amber-600 dark:text-amber-400">
                     <Info className="w-6 h-6" />
                   </div>
-                  <div className="stat-value text-amber-600 dark:text-amber-400 mb-1">
+                  <div className="stat-value">
                     {(result.summary?.medium_issues ?? 0) + (result.summary?.low_issues ?? 0)}
                   </div>
                   <p className="stat-label mb-1">{translate("audit:otherIssues")}</p>
-                  <div className="text-xs text-amber-600 dark:text-amber-400 uppercase">{translate("audit:improvementsSuggested")}</div>
+                  <div className="text-xs text-amber-600 dark:text-amber-400">{translate("audit:improvementsSuggested")}</div>
                 </div>
 
                 <div className="cyber-card p-4 text-center">
                   <div className="stat-icon mx-auto mb-3 text-emerald-600 dark:text-emerald-400">
                     <FileText className="w-6 h-6" />
                   </div>
-                  <div className="stat-value text-emerald-600 dark:text-emerald-400 mb-1">
+                  <div className="stat-value">
                     {result.issues.length}
                   </div>
                   <p className="stat-label mb-1">{translate("audit:totalIssues")}</p>
-                  <div className="text-xs text-emerald-600 dark:text-emerald-400 uppercase">{translate("audit:allIdentified")}</div>
+                  <div className="text-xs text-emerald-600 dark:text-emerald-400">{translate("audit:allIdentified")}</div>
                 </div>
               </div>
 
@@ -783,7 +780,7 @@ public class Example {
                   <TrendingUp className="w-4 h-4" />
                   {translate("audit:detailedMetrics")}
                 </h3>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 font-mono">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                   {[
                     { label: translate("audit:complexity"), value: result.metrics?.complexity ?? 0 },
                     { label: translate("common:maintainability"), value: result.metrics?.maintainability ?? 0 },
@@ -791,8 +788,8 @@ public class Example {
                     { label: translate("common:performance"), value: result.metrics?.performance ?? 0 },
                   ].map((metric) => (
                     <div key={metric.label} className="text-center">
-                      <div className="text-xl font-bold text-foreground mb-1">{metric.value}</div>
-                      <p className="text-xs text-muted-foreground uppercase mb-2">{metric.label}</p>
+                      <div className="text-xl font-semibold text-foreground mb-1">{metric.value}</div>
+                      <p className="text-xs text-muted-foreground mb-2">{metric.label}</p>
                       <Progress value={metric.value} className="h-2 bg-muted [&>div]:bg-primary" />
                     </div>
                   ))}
@@ -805,22 +802,22 @@ public class Example {
           <div className="cyber-card p-0">
             <div className="cyber-card-header">
               <Shield className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-              <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("audit:issuesHeading")}{result.issues.length})</h3>
+              <h3 className="text-lg font-semibold text-foreground">{translate("audit:issuesHeading")}{result.issues.length})</h3>
             </div>
             <div className="p-6">
               {result.issues.length > 0 ? (
                 <Tabs defaultValue="all" className="w-full">
-                  <TabsList className="grid w-full grid-cols-4 bg-muted border border-border p-1 h-auto gap-1 rounded mb-6">
-                    <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                  <TabsList className="grid w-full grid-cols-4 mb-6">
+                    <TabsTrigger value="all" className="text-xs">
                       {translate("audit:allIssuesTab")}{result.issues.length})
                     </TabsTrigger>
-                    <TabsTrigger value="critical" className="data-[state=active]:bg-rose-500 data-[state=active]:text-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                    <TabsTrigger value="critical" className="text-xs">
                       {translate("audit:critical")}{result.issues.filter(i => i.severity === 'critical').length})
                     </TabsTrigger>
-                    <TabsTrigger value="high" className="data-[state=active]:bg-orange-500 data-[state=active]:text-foreground font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                    <TabsTrigger value="high" className="text-xs">
                       {translate("audit:high")}{result.issues.filter(i => i.severity === 'high').length})
                     </TabsTrigger>
-                    <TabsTrigger value="medium" className="data-[state=active]:bg-amber-500 data-[state=active]:text-background font-mono font-bold uppercase py-2 text-muted-foreground transition-all rounded-sm text-xs">
+                    <TabsTrigger value="medium" className="text-xs">
                       {translate("audit:medium")}{result.issues.filter(i => i.severity === 'medium').length})
                     </TabsTrigger>
                   </TabsList>
@@ -836,10 +833,10 @@ public class Example {
                       ) : (
                         <div className="cyber-card p-12 text-center border-dashed">
                           <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-                          <h3 className="text-lg font-bold text-foreground uppercase mb-2">
+                          <h3 className="text-lg font-semibold text-foreground mb-2">
                             {translate(severity === "critical" ? "audit:noCriticalFindings" : severity === "high" ? "audit:noHighPriorityFindings" : "audit:noMediumPriorityFindings")}
                           </h3>
-                          <p className="text-muted-foreground font-mono">{translate("audit:theCodePassedChecksAtThisLevel")}</p>
+                          <p className="text-muted-foreground">{translate("audit:theCodePassedChecksAtThisLevel")}</p>
                         </div>
                       )}
                     </TabsContent>
@@ -848,10 +845,10 @@ public class Example {
               ) : (
                 <div className="cyber-card p-16 text-center border-dashed">
                   <CheckCircle className="w-16 h-16 text-emerald-600 dark:text-emerald-400 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mb-2 uppercase">{translate("audit:excellentCodeQuality")}</h3>
-                  <p className="text-emerald-600 dark:text-emerald-400/80 mb-4 font-mono">{translate("audit:noIssuesFound")}</p>
+                  <h3 className="text-xl font-semibold text-emerald-700 dark:text-emerald-300 mb-2">{translate("audit:excellentCodeQuality")}</h3>
+                  <p className="text-emerald-600 dark:text-emerald-400/80 mb-4">{translate("audit:noIssuesFound")}</p>
                   <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 max-w-md mx-auto rounded">
-                    <p className="text-emerald-700 dark:text-emerald-300/80 text-sm font-mono">
+                    <p className="text-emerald-700 dark:text-emerald-300/80 text-sm">
                       {translate("audit:theCodePassedAllQualityChecksIncludingSecurityPerformance")}
                     </p>
                   </div>
@@ -869,11 +866,11 @@ public class Example {
             <div className="w-20 h-20 bg-primary/20 border border-primary/40 rounded-lg flex items-center justify-center mx-auto mb-6">
               <div className="loading-spinner w-12 h-12"></div>
             </div>
-            <h3 className="text-2xl font-bold text-foreground uppercase mb-3">{translate("audit:aiIsAnalyzingYourCode")}</h3>
-            <p className="text-muted-foreground mb-6 font-mono">{translate("audit:thisUsuallyTakesAtLeast30Seconds")}</p>
-            <p className="text-muted-foreground text-sm mb-6 font-mono">{translate("audit:durationDependsOnTheNetworkCodeLengthAndModel")}</p>
+            <h3 className="text-2xl font-semibold text-foreground mb-3">{translate("audit:aiIsAnalyzingYourCode")}</h3>
+            <p className="text-muted-foreground mb-6">{translate("audit:thisUsuallyTakesAtLeast30Seconds")}</p>
+            <p className="text-muted-foreground text-sm mb-6">{translate("audit:durationDependsOnTheNetworkCodeLengthAndModel")}</p>
             <div className="bg-primary/10 border border-primary/30 p-4 max-w-md mx-auto rounded">
-              <p className="text-primary text-sm font-mono">
+              <p className="text-primary text-sm">
                 {translate("audit:checkingSecurityPerformanceAndCodeStyle")}<br />
                 {translate("audit:keepThisPageOpen")}
               </p>

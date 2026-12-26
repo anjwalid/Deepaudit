@@ -1,4 +1,7 @@
 export default {
+  "startIntro": "Des agents spécialisés lisent le dépôt, suivent les données jusqu'aux points dangereux, puis contestent leurs propres constats avant de les publier.",
+  "auditSteps": "Étapes d'un audit",
+  "recentAgentAudits": "Audits récents",
   "phaseBaseline": "Analyse initiale",
   "phaseArchitect": "Architecte",
   "phaseHunting": "Recherche parallèle",

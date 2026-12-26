@@ -115,22 +115,20 @@ export default function RecycleBin() {
       <div className="flex items-center justify-center min-h-screen cyber-bg-elevated">
         <div className="text-center space-y-4">
           <div className="loading-spinner mx-auto" />
-          <p className="text-muted-foreground font-mono text-sm uppercase tracking-wider">{translate("common:loading")}</p>
+          <p className="text-muted-foreground text-sm">{translate("common:loading")}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6 cyber-bg-elevated min-h-screen font-mono relative">
-      {/* Grid background */}
-      <div className="absolute inset-0 cyber-grid-subtle pointer-events-none" />
+    <div className="space-y-4 p-3 md:p-4">
 
       {/* Search Bar */}
       <div className="cyber-card p-0 relative z-10">
         <div className="cyber-card-header">
           <Trash2 className="w-5 h-5 text-rose-700 dark:text-rose-400" />
-          <h3 className="text-lg font-bold uppercase tracking-wider text-foreground">{translate("common:recycleBin")}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{translate("common:recycleBin")}</h3>
           <Badge className="ml-2 cyber-badge-muted">{deletedProjects.length} {translate("dashboard:projects")}</Badge>
         </div>
         <div className="p-4">
@@ -159,7 +157,7 @@ export default function RecycleBin() {
                       {getRepositoryIcon(project.repository_type)}
                     </div>
                     <div>
-                      <h3 className="text-base font-bold uppercase text-foreground truncate max-w-[150px] group-hover:text-primary transition-colors">
+                      <h3 className="text-base font-semibold text-foreground truncate max-w-[150px] group-hover:text-primary transition-colors">
                         {project.name}
                       </h3>
                       {project.description && (
@@ -268,7 +266,7 @@ export default function RecycleBin() {
         <AlertDialogContent className="cyber-card p-0 cyber-dialog max-w-md !fixed">
           <AlertDialogHeader className="cyber-card-header">
             <RotateCcw className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
-            <AlertDialogTitle className="text-lg font-bold uppercase tracking-wider text-foreground">
+            <AlertDialogTitle className="text-lg font-semibold text-foreground">
               {translate("dashboard:restoreProject")}
             </AlertDialogTitle>
           </AlertDialogHeader>
@@ -294,7 +292,7 @@ export default function RecycleBin() {
         <AlertDialogContent className="cyber-card p-0 cyber-dialog max-w-md !fixed">
           <AlertDialogHeader className="p-4 border-b border-rose-500/30 bg-rose-500/10 flex flex-row items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400" />
-            <AlertDialogTitle className="text-lg font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+            <AlertDialogTitle className="text-lg font-semibold text-rose-700 dark:text-rose-400">
               {translate("dashboard:permanentlyDeleteProject")}
             </AlertDialogTitle>
           </AlertDialogHeader>
@@ -302,7 +300,7 @@ export default function RecycleBin() {
             {translate("dashboard:deleteProjectPrompt", { name: selectedProject?.name })}
             <br /><br />
             <div className="bg-rose-500/10 border border-rose-500/30 p-4 rounded">
-              <p className="text-rose-700 dark:text-rose-400 font-bold mb-2 uppercase flex items-center">
+              <p className="text-rose-700 dark:text-rose-400 font-semibold mb-2 flex items-center">
                 <AlertTriangle className="w-4 h-4 mr-2" />
                 {translate("dashboard:thisActionCannotBeUndone")}
               </p>

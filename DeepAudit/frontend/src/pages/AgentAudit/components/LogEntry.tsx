@@ -1,7 +1,7 @@
 import { uiLocale } from "@/i18n";
 import { useTranslation } from "react-i18next";
 import { memo, useId, useState } from "react";
-import { ArrowDownRight, ArrowRight, Bot, CheckCircle2, ChevronDown, Copy, Loader2, ShieldCheck, XCircle, Zap } from "lucide-react";
+import { ArrowDownRight, ArrowRight, Bot, CheckCircle2, ChevronDown, Copy, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn, copyToClipboard } from "@/shared/utils/utils";
@@ -78,28 +78,27 @@ export const LogEntry = memo(function LogEntry({ row, call, agentId, agentName, 
   const expandable = !!(call || event?.detail || event?.findingId);
   const severity = (event?.severity ?? (tag === "VULN" ? finding?.original_severity || finding?.severity : undefined))?.toLowerCase();
   const findingId = event?.findingId;
-  return <li className={cn("rounded-lg border border-l-[3px] transition-colors", card)}>
+  return <li className={cn("border border-l-[3px]", card)}>
     <div className="overflow-x-auto custom-scrollbar">
-      <div className="audit-log-header relative flex items-center gap-2 px-3 py-2.5 font-mono text-[11px]">
+      <div className="audit-log-header relative flex items-center gap-2 px-3 py-1.5 text-xs">
         <Icon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="audit-log-tag shrink-0 rounded border px-1.5 py-0.5 font-bold tracking-wider">{tag}</span>
+        <span className="audit-log-tag shrink-0 rounded border px-1.5 py-0.5 font-semibold">{tag}</span>
         <time dateTime={timestamp} className="shrink-0 tabular-nums text-muted-foreground">{Number.isFinite(time) ? timeFormats[uiLocale()].format(time) : "—"}</time>
-        <Zap aria-hidden="true" className="size-3 shrink-0 text-muted-foreground/50" />
         <span className="audit-log-title min-w-0 flex-1 truncate text-xs font-medium text-foreground" title={title}>
           {title}{call?.input && <span className="ml-2 font-normal text-muted-foreground">{formatTitle(call.input.slice(0, 120).replace(/\s+/g, " ")).slice(0, 120)}</span>}
         </span>
-        {toolState && <span title={toolState.label} className={cn("inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 uppercase", toolState.color)}>
+        {toolState && <span title={toolState.label} className={cn("inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 ", toolState.color)}>
           <toolState.icon className={cn("size-3", call?.status === "running" && "motion-safe:animate-spin")} /><span className="audit-tool-state">{toolState.label}</span>
         </span>}
-        {status && <span title={status} className="audit-log-status audit-log-tag max-w-32 shrink-0 truncate rounded border px-1.5 py-0.5 uppercase">
+        {status && <span title={status} className="audit-log-status audit-log-tag max-w-32 shrink-0 truncate rounded border px-1.5 py-0.5">
           <StatusIcon className="audit-status-icon hidden size-3" /><span className="audit-status-text">{formatTitle(status)}</span>
         </span>}
         {agentId && <button type="button" onClick={() => onAgent(agentId)} title={agentName} aria-label={translate("agent:filterByNamedAgent", { agentName })}
-          className="audit-agent-badge relative z-10 max-w-[8rem] shrink-0 truncate rounded border border-primary/35 bg-primary/10 px-1.5 py-0.5 font-semibold text-primary hover:bg-primary/20">
+          className="audit-agent-badge relative z-10 max-w-[8rem] shrink-0 truncate rounded px-1.5 py-0.5 text-muted-foreground hover:text-foreground hover:underline">
           <Bot className="audit-agent-icon hidden size-3" /><span className="audit-agent-name">{agentName}</span>
         </button>}
         {call?.duration != null && <span className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 tabular-nums text-muted-foreground">{call.duration} ms</span>}
-        {severity && <span className={cn("shrink-0 rounded px-1.5 py-0.5 font-semibold uppercase", SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.info)}>{formatTitle(severity)}</span>}
+        {severity && <span className={cn("shrink-0 rounded px-1.5 py-0.5 font-semibold ", SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.info)}>{formatTitle(severity)}</span>}
         {findingId && <button type="button" aria-label={translate("agent:viewEvidenceChain")} title={translate("agent:viewEvidenceChain")} onClick={() => onFinding(findingId)}
           className="relative z-10 inline-flex shrink-0 items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 text-primary hover:border-primary">
           <span className="audit-evidence-label">{translate("agent:viewEvidenceChain")}</span><ArrowRight className="size-3" />
@@ -111,19 +110,19 @@ export const LogEntry = memo(function LogEntry({ row, call, agentId, agentName, 
       </div>
     </div>
     {thought && <div className="relative mx-3 mb-3">
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 rounded-full bg-violet-500/60" />
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 rounded-full bg-border" />
       <p className="whitespace-pre-wrap break-words pl-3.5 text-sm leading-relaxed text-foreground">{thought.text}
-        {thought.streaming && <span aria-label={translate("agent:streaming")} className="audit-cursor ml-1 inline-block h-4 w-1.5 rounded-sm bg-violet-500 align-middle" />}
+        {thought.streaming && <span aria-label={translate("agent:streaming")} className="audit-cursor ml-1 inline-block h-4 w-1.5 rounded-sm bg-primary align-middle" />}
       </p>
     </div>}
     {open && expandable && <div id={detailId} className="mx-3 mb-3 overflow-hidden rounded-md border border-border bg-card text-foreground motion-safe:animate-in motion-safe:fade-in-0">
-      <div className="break-words border-b border-border bg-muted/50 px-3 py-1 font-mono text-[11px] tracking-wider text-muted-foreground">{call ? "Input / Output" : title}</div>
-      {call ? <dl className="space-y-2 p-3 font-mono text-xs">
+      <div className="break-words border-b border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground">{call ? "Input / Output" : title}</div>
+      {call ? <dl className="space-y-2 p-3 text-xs">
         <dt className="text-muted-foreground">Input</dt><dd><LogContent text={call.input} /></dd>
         <dt className="text-muted-foreground">Output</dt><dd><LogContent text={call.output} /></dd>
       </dl> : event?.reasoning ? <div className="space-y-2 p-3">
         <p className="whitespace-pre-wrap break-words text-sm">{event.reasoning}</p>
-        <details><summary className="w-fit cursor-pointer rounded font-mono text-[11px] text-muted-foreground">{translate("agent:eventData")}</summary>
+        <details><summary className="w-fit cursor-pointer rounded text-xs text-muted-foreground">{translate("agent:eventData")}</summary>
           <LogContent text={event.detail} className="mt-1" /></details>
       </div> : <LogContent text={event?.detail || title} className="p-3" />}
     </div>}
