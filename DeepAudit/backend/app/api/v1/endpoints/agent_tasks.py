@@ -1564,7 +1564,7 @@ async def generate_audit_report(
             project,
             (author.full_name or author.email) if author else "",
             [
-                _serialize_finding(f).model_dump()
+                _serialize_finding(f).model_dump() | {"symbol_name": f.function_name}
                 for f in findings
                 if f.critic_verdict != CriticVerdict.REJECTED_FP
                 and f.status != FindingStatus.FALSE_POSITIVE

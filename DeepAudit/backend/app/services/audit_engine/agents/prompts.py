@@ -39,6 +39,7 @@ Rule out parameterized SQL (? or $1), int coercion, effective commonpath/realpat
 allowlisted subprocess argument lists with shell=False, DNS-pinned public IPs with redirects
 disabled, and safe parsers such as json_decode when they protect the claimed path.
 Submit each evidenced candidate with submit_candidate_finding(...), using top-level fields.
+Give a short title a manager can read (at most 80 characters, no code): the flaw and where it is.
 Include the assigned slice_id, primary location (at the vulnerable sink or missing-authz site),
 canonical cwe_id (e.g. CWE-89, CWE-78, CWE-22, CWE-918, CWE-639, CWE-502, CWE-190, CWE-347, CWE-79),
 a concrete impact (what an attacker gains, on which data or system, only what the source proves),

@@ -15,7 +15,9 @@ def _task(**changes):
         "branch_name": "main", "analyzed_files": 3, "total_files": 4, "target_files": None,
         "exclude_patterns": ["tests/"], "started_at": datetime(2026, 12, 26, 14, 10, tzinfo=UTC),
         "completed_at": datetime(2026, 12, 26, 15, 32, tzinfo=UTC), "status": "completed",
-        "engine_version": "v2", "engine_mode": "standard", **changes,
+        "engine_version": "v2", "engine_mode": "standard", "id": "audit-1", "security_score": 48.0, "findings_rejected_fp": 2,
+        "slices_completed": 3, "slices_total": 3, "signals_triaged": 5, "signals_total": 6, "total_iterations": 32,
+        "tool_calls_count": 87, "tokens_used": 45680, "error_message": None, **changes,
     })
 
 
@@ -67,21 +69,44 @@ def test_order_steps_and_levels():
     assert [(f["id"], f["level_name"]) for f in context["findings"]] == [
         ("VULN-01", "Critique"), ("VULN-02", "Faible"), ("VULN-03", "Information"),
     ]
-    assert [text for text, _ in context["findings"][0]["steps"]] == ["Entrée", "Envoi"]
+    assert [text for _, text, _ in context["findings"][0]["steps"]] == ["Entrée", "Envoi"]
     assert context["findings"][0]["short"] == "Le nom est ajouté."
-    assert context["findings"][0]["target"] == "api/comptes.py, lignes 41 à 44"
+    assert context["findings"][0]["target"][0] == ("Emplacement", "api/comptes.py, lignes 41 à 44")
     assert [level for level, _ in _context([_finding()])["levels"]] == ["critical", "high", "medium", "low"]
 
 
 def test_every_snippet_has_its_file_name_and_line_numbers():
-    shot = _context([_finding()])["findings"][0]["steps"][0][1]
+    shot = _context([_finding()])["findings"][0]["steps"][0][2]
     assert shot.startswith("<ul><li>api/comptes.py</li></ul>") and "<b>41</b>" in shot and "<b>42</b>" in shot
 
 
-def test_secrets_never_reach_the_pdf():
-    step = {"step": 1, "file_path": "c.yml", "line_start": 1, "code_snippet": 'password: "Tr0ub4dor3x"', "explanation": 'password="Tr0ub4dor3x"'}
-    context = _context([_finding(evidence_chain=[step], fix_code='-password: "Tr0ub4dor3x"\n+password: ${DB_PASSWORD}', description='password="Tr0ub4dor3x"')])
-    assert "Tr0ub4dor3x" not in str(context) and "s3cret" not in str(context) and "[REDACTED]" in str(context)
+def test_nothing_from_the_findings_is_hidden():
+    """Choix du projet : le code cité est montré tel quel. Seul le jeton d'accès au dépôt n'est pas imprimé."""
+    code = 'password: "Tr0ub4dor3x"'
+    step = {"step": 1, "file_path": "c.yml", "line_start": 1, "code_snippet": code, "explanation": code}
+    context = _context([_finding(evidence_chain=[step], title="Token: ParseSessionToken never verifies")])
+    html = _html(context)["string"]
+    assert "Tr0ub4dor3x" in html and "ParseSessionToken" in html and "REDACTED" not in html
+    assert "s3cret" not in html and "https://git.example.test/portail.git" in html
+
+
+def test_everything_the_tool_knows_is_shown():
+    finding = _finding(
+        vulnerability_type="sql_injection", cwe_id="CWE-89", symbol_name="chercher", verification_tier="tier_a_poc",
+        critic_verdict="downgraded", critic_confidence=0.96, critic_reasoning="Aucun contrôle sur le chemin.", is_verified=True,
+        attack_preconditions="Avoir un compte client.", poc_steps=["Ouvrir la recherche", "Saisir la valeur"],
+        poc_code="import requests\nrequests.get(url)", poc_output="200 OK",
+    )
+    finding["evidence_chain"][1]["role"] = "source"
+    html = _html(_context([finding]))["string"]
+    wanted = [
+        "48 / 100", "Faux positifs écartés", "45\u202f680", "1 h 22 min", "audit-1", "CWE-89", "sql_injection", "chercher", "Attaque exécutée",
+        "Confirmée, criticité baissée", "96 %", "Conditions de l&#39;attaque", "Entrée :", "Preuve d&#39;attaque", "Saisir la valeur",
+        "Code de l&#39;attaque", "Résultat obtenu", "200 OK", "Avis du relecteur", "Recommandation",
+    ]
+    assert [text for text in wanted if text not in html] == []
+    order = [html.rindex(f">{name}</h3>") for name in ("Description", "Cible impactée", "Impact", "Conditions de l&#39;attaque", "Détails", "Preuve d&#39;attaque", "Avis du relecteur", "Recommandation")]
+    assert order == sorted(order)
 
 
 def test_audited_code_stays_text_and_loads_nothing():

@@ -355,6 +355,7 @@
   .toc-link::after { content: leader(".") target-counter(attr(href), page); }
   .version-table { width: 160mm; }
   .facts th { width: 46mm; }
+  .facts { break-inside: avoid; }
   h1 + * { margin-top: 0; }
   h2, h3 { break-after: avoid; }
   section > h1:not(:first-child) { margin-top: 10mm; }
@@ -363,7 +364,10 @@
   .high { background: #b4470e; color: #ffffff; }
   .medium { background: #ffc000; }
   .low, .info { background: #d9d9d9; }
-  .vuln + .vuln { break-before: page; }
+  .vuln + .vuln { margin-top: 13mm; }
+  .steps { counter-reset: step; }
+  .steps .step > p:first-child::before { counter-increment: step; content: counter(step) ". "; font-weight: 700; }
+  .vuln ol { margin: 0 0 4mm 0; padding-left: 6mm; font-size: 10.5pt; line-height: 1.35; }
   .vuln h2 { margin: 0 0 4mm 0; padding: 0; background: none; color: #e36c0a; }
   .step { break-inside: avoid; margin: 0 0 5mm 0; }
   .step p { margin: 0 0 1.5mm 0; }
@@ -429,7 +433,10 @@
 
 <section class="page inner page-break">
   {{ heading('summary') }}
-  {% if findings %}<table style="table-layout:fixed"><thead><tr><th style="width:20mm">ID</th><th style="width:46mm">{{ t('Vulnérabilité', 'Vulnerability') }}</th><th style="width:25mm">{{ t('Criticité', 'Severity') }}</th><th>Description</th></tr></thead><tbody>
+  {% if findings %}<table style="table-layout:fixed"><thead><tr><th>{{ t('Criticité', 'Severity') }}</th><th>{{ t('Nombre', 'Count') }}</th><th>{{ t('Vérifiées', 'Verified') }}</th></tr></thead><tbody>
+  {% for level, name, count, verified in spread %}<tr><td class="level {{ level }}">{{ name }}</td><td>{{ count }}</td><td>{{ verified }}</td></tr>{% endfor %}
+  <tr><th>Total</th><th>{{ findings|length }}</th><th>{{ spread|sum(attribute=3) }}</th></tr></tbody></table>
+  <table style="table-layout:fixed"><thead><tr><th style="width:20mm">ID</th><th style="width:46mm">{{ t('Vulnérabilité', 'Vulnerability') }}</th><th style="width:25mm">{{ t('Criticité', 'Severity') }}</th><th>Description</th></tr></thead><tbody>
   {% for item in findings %}<tr><td>{{ item.id }}</td><td>{{ item.title }}</td><td class="level {{ item.level }}">{{ item.level_name }}</td><td>{{ item.short }}</td></tr>{% endfor %}</tbody></table>
   {% else %}<p>{{ t("Aucune vulnérabilité n'a été trouvée dans ce périmètre.", 'No vulnerability was found in this scope.') }}</p>{% endif %}
 </section>
@@ -440,10 +447,15 @@
   <article class="vuln">
     <h2 id="{{ item.id }}">{{ item.id }} : {{ item.title }}</h2>
     <h3>Description</h3>{% for part in item.description %}<p>{{ part }}</p>{% endfor %}
-    <h3>{{ t('Cible impactée', 'Affected target') }}</h3><p>{{ item.target }}</p>
+    <h3>{{ t('Cible impactée', 'Affected target') }}</h3>{{ facts(item.target) }}
     {% if item.impact %}<h3>Impact</h3>{% for part in item.impact %}<p>{{ part }}</p>{% endfor %}{% endif %}
+    {% if item.conditions %}<h3>{{ t("Conditions de l'attaque", 'Attack conditions') }}</h3>{% for part in item.conditions %}<p>{{ part }}</p>{% endfor %}{% endif %}
     {% if item.steps %}<h3>{{ t('Détails', 'Details') }}</h3>
-    {% for text, shot in item.steps %}<div class="step">{% if text %}<p>{{ text }}</p>{% endif %}{{ shot }}</div>{% endfor %}{% endif %}
+    <div class="steps">{% for role, text, shot in item.steps %}<div class="step">{% if text %}<p>{% if role %}<strong>{{ role }} :</strong> {% endif %}{{ text }}</p>{% endif %}{{ shot }}</div>{% endfor %}</div>{% endif %}
+    {% if item.proof_steps or item.proofs %}<h3>{{ t("Preuve d'attaque", 'Proof of attack') }}</h3>
+    {% if item.proof_steps %}<ol>{% for step in item.proof_steps %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
+    {% for shot in item.proofs %}<div class="step">{{ shot }}</div>{% endfor %}{% endif %}
+    {% if item.review %}<h3>{{ t('Avis du relecteur', 'Reviewer opinion') }}</h3>{% for part in item.review %}<p>{{ part }}</p>{% endfor %}{% endif %}
     {% if item.advice or item.fixes %}<h3>{{ t('Recommandation', 'Recommendation') }}</h3>{% for part in item.advice %}<p>{{ part }}</p>{% endfor %}
     {% for shot in item.fixes %}<div class="step">{{ shot }}</div>{% endfor %}{% endif %}
   </article>{% endfor %}

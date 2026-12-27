@@ -11,12 +11,11 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 from markupsafe import Markup
-from pygments.lexers import TextLexer, get_lexer_for_filename
+from pygments.lexers import TextLexer, get_lexer_for_filename, guess_lexer
 from pygments.styles import get_style_by_name
 from pygments.util import ClassNotFound
 
 from app.services.report_locale import ReportLocale
-from app.utils.redaction import redact_secrets
 
 _HERE = Path(__file__).parent
 _ASSETS = {
@@ -33,6 +32,22 @@ _LEVELS = {
     "low": ("Faible", "Low"),
     "info": ("Information", "Info"),
 }
+_ROLES = {
+    "source": ("Entrée", "Source"),
+    "propagator": ("Passage", "Propagation"),
+    "sanitizer_bypass": ("Contrôle insuffisant", "Weak control"),
+    "sink": ("Point dangereux", "Sink"),
+}
+_TIERS = {
+    "tier_a_poc": ("Attaque exécutée", "Attack executed"),
+    "tier_b_script": ("Script exécuté", "Script executed"),
+    "tier_c_static": ("Lecture du code", "Code reading"),
+    "legacy_verified": ("Vérifiée", "Verified"),
+}
+_VERDICTS = {
+    "accepted": ("Confirmée", "Confirmed"),
+    "downgraded": ("Confirmée, criticité baissée", "Confirmed, severity lowered"),
+}
 # Texte officiel de la banque pour chaque niveau. Vide : le rapport montre seulement les niveaux.
 DEFINITIONS: dict[str, str] = {}
 _VERSION = "V1"
@@ -42,7 +57,7 @@ def _clean(value: Any) -> str:
     # Ces caractères de contrôle ne s'impriment pas.
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(value or "").replace("\r\n", "\n"))
     # Un guillemet français reste sur la même ligne que son mot.
-    return redact_secrets(text).strip().replace("« ", "«\u00a0").replace(" »", "\u00a0»")
+    return text.strip().replace("« ", "«\u00a0").replace(" »", "\u00a0»")
 
 
 def _paragraphs(value: Any) -> list[str]:
@@ -59,7 +74,11 @@ def _short(value: Any, limit: int = 220) -> str:
 def _colored(path: str, code: str) -> list[Markup]:
     """Une ligne de code colorée par élément, selon l'extension du fichier."""
     try:
-        lexer = get_lexer_for_filename(path, stripnl=False, ensurenl=False)
+        lexer = (
+            get_lexer_for_filename(path, stripnl=False, ensurenl=False)
+            if path
+            else guess_lexer(code, stripnl=False, ensurenl=False)
+        )
     except ClassNotFound:
         lexer = TextLexer(stripnl=False, ensurenl=False)
     lines = [Markup("")]
@@ -75,32 +94,32 @@ def _colored(path: str, code: str) -> list[Markup]:
     return lines
 
 
-def _window(path: str, code: str, gutter: list[str], classes: list[str] | None = None) -> Markup:
+def _window(
+    path: str, code: str, gutter: list[str], classes: list[str] | None = None, label: str = ""
+) -> Markup:
     """« • nom du fichier », puis le code dans une fenêtre d'éditeur. C'est du texte : net, et copiable."""
     rows = Markup("").join(
         Markup('<div class="{}"><b>{}</b>{}</div>').format(name, mark, line or Markup("&nbsp;"))
-        for name, mark, line in zip(
-            classes or [""] * len(gutter), gutter, _colored(path, code), strict=False
-        )
+        for name, mark, line in zip(classes or [""] * len(gutter), gutter, _colored(path, code), strict=False)
     )
     return Markup(
         '<ul><li>{}</li></ul><div class="window"><div class="bar"><i style="background:#ff5f56"></i>'
         '<i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></div><div class="code">{}</div></div>'
-    ).format(path, rows)
+    ).format(label or path, rows)
 
 
-def _snippet(path: Any, code: Any, start: Any) -> Markup | None:
-    text = redact_secrets(str(code or "")).replace("\r\n", "\n").strip("\n")
+def _snippet(path: Any, code: Any, start: Any, label: str = "") -> Markup | None:
+    text = str(code or "").replace("\r\n", "\n").strip("\n")
     if not text.strip():
         return None
     count = text.count("\n") + 1
     first = start if isinstance(start, int) and start > 0 else None
-    return _window(_clean(path), text, [str(first + n) if first else "" for n in range(count)])
+    return _window(_clean(path), text, [str(first + n) if first else "" for n in range(count)], label=label)
 
 
 def _fixes(diff: Any, path: Any) -> list[Markup]:
     """Un correctif peut toucher plusieurs fichiers : une fenêtre pour chacun, avec ses lignes + et -."""
-    lines = redact_secrets(str(diff or "")).replace("\r\n", "\n").strip("\n").split("\n")
+    lines = str(diff or "").replace("\r\n", "\n").strip("\n").split("\n")
     if lines and lines[0].startswith("```"):
         lines = lines[1:-1] if lines[-1].startswith("```") else lines[1:]
     if not any(line.strip() for line in lines):
@@ -147,18 +166,22 @@ def _lines(finding: dict[str, Any], t: ReportLocale) -> str:
 def _finding(number: int, finding: dict[str, Any], t: ReportLocale) -> dict[str, Any]:
     level = str(finding.get("severity") or "").lower()
     level = level if level in _LEVELS else "info"
+    tier, verdict = finding.get("verification_tier"), finding.get("critic_verdict")
+    confidence = finding.get("critic_confidence") or finding.get("ai_confidence")
     chain = [step for step in finding.get("evidence_chain") or [] if isinstance(step, dict)]
     steps = [
-        (_clean(step.get("explanation")), shot)
+        (
+            t(*_ROLES[step["role"]]) if step.get("role") in _ROLES else "",
+            _clean(step.get("explanation")),
+            shot,
+        )
         for step in sorted(chain, key=lambda step: step.get("step") or 0)
         if (shot := _snippet(step.get("file_path"), step.get("code_snippet"), step.get("line_start")))
     ]
     if not steps and (
-        shot := _snippet(
-            finding.get("file_path"), finding.get("code_snippet"), finding.get("line_start")
-        )
+        shot := _snippet(finding.get("file_path"), finding.get("code_snippet"), finding.get("line_start"))
     ):
-        steps = [("", shot)]
+        steps = [("", "", shot)]
     title = " ".join(_clean(finding.get("title")).split())
     return {
         "id": f"VULN-{number:02d}",
@@ -167,7 +190,34 @@ def _finding(number: int, finding: dict[str, Any], t: ReportLocale) -> dict[str,
         "level_name": t(*_LEVELS[level]),
         "short": _short(finding.get("description") or title),
         "description": _paragraphs(finding.get("description") or title),
-        "target": _lines(finding, t),
+        "target": _filled(
+            [
+                (t("Emplacement", "Location"), _lines(finding, t)),
+                (t("Fonction", "Function"), _clean(finding.get("symbol_name"))),
+                (t("Type", "Type"), _clean(finding.get("vulnerability_type"))),
+                ("CWE", _clean(finding.get("cwe_id"))),
+                (t("Vérification", "Verification"), t(*_TIERS.get(tier, ("Non vérifiée", "Not verified")))),
+                (
+                    t("Avis du relecteur", "Reviewer verdict"),
+                    t(*_VERDICTS[verdict]) if verdict in _VERDICTS else "",
+                ),
+                (t("Confiance", "Confidence"), f"{confidence * 100:.0f} %" if confidence else ""),
+            ]
+        ),
+        "is_verified": bool(finding.get("is_verified")),
+        "conditions": _paragraphs(finding.get("attack_preconditions")),
+        "review": _paragraphs(finding.get("critic_reasoning")),
+        "proof_steps": [_clean(step) for step in finding.get("poc_steps") or [] if _clean(step)],
+        "proofs": [
+            shot
+            for shot in (
+                _snippet("", finding.get("poc_code"), None, t("Code de l'attaque", "Attack code")),
+                _snippet(
+                    "result.txt", finding.get("poc_output"), None, t("Résultat obtenu", "Observed result")
+                ),
+            )
+            if shot
+        ],
         "impact": _paragraphs(finding.get("impact")),
         "steps": steps,
         "advice": _paragraphs(finding.get("suggestion")),
@@ -198,7 +248,27 @@ def _verification(findings: list[dict[str, Any]], t: ReportLocale) -> str:
             f"{executed} sur {len(findings)} vérifiée(s) par exécution, le reste par lecture du code",
             f"{executed} of {len(findings)} verified by execution, the rest by reading the code",
         )
-    return t("Lecture du code, sans exécution", "Code reading, without execution")
+    if all(item.get("verification_tier") == "tier_c_static" for item in findings):
+        return t("Lecture du code, sans exécution", "Code reading, without execution")
+    verified = sum(bool(item.get("is_verified")) for item in findings)
+    return t(f"{verified} sur {len(findings)} vérifiée(s)", f"{verified} of {len(findings)} verified")
+
+
+def _duration(task: Any) -> str:
+    if not (task.started_at and task.completed_at):
+        return ""
+    seconds = round((task.completed_at - task.started_at).total_seconds())
+    hours, minutes = divmod(max(seconds, 0) // 60, 60)
+    return f"{hours} h {minutes} min" if hours else f"{minutes} min {max(seconds, 0) % 60} s"
+
+
+def _count(value: Any) -> str:
+    return f"{value:,}".replace(",", "\u202f") if value else ""
+
+
+def _repository(url: Any) -> str:
+    # Le jeton d'accès au dépôt n'est pas un résultat de l'audit.
+    return re.sub(r"//[^/@]*@", "//", _clean(url))
 
 
 def _filled(rows: Iterable[tuple[str, Any]]) -> list[tuple[str, Any]]:
@@ -209,9 +279,7 @@ def report_context(
     task: Any, project: Any, author: str, findings: list[dict[str, Any]], t: ReportLocale
 ) -> dict[str, Any]:
     rank = {level: place for place, level in enumerate(_LEVELS)}
-    ordered = sorted(
-        findings, key=lambda item: rank.get(str(item.get("severity") or "").lower(), len(rank))
-    )
+    ordered = sorted(findings, key=lambda item: rank.get(str(item.get("severity") or "").lower(), len(rank)))
     items = [_finding(number, finding, t) for number, finding in enumerate(ordered, 1)]
     sections = [
         ("classification", t("Classification du document", "Document classification")),
@@ -228,7 +296,7 @@ def report_context(
         ("summary", t("Synthèse des vulnérabilités", "Vulnerability summary")),
         ("details", t("Vulnérabilités recensées", "Vulnerabilities found")),
     ]
-    source = _clean(project.repository_url) if project.source_type != "zip" else ""
+    source = _repository(project.repository_url) if project.source_type != "zip" else ""
     total = task.total_files or 0
     return {
         "t": t,
@@ -264,6 +332,7 @@ def report_context(
                 ),
                 (t("Début", "Start"), _moment(task.started_at, t)),
                 (t("Fin", "End"), _moment(task.completed_at, t)),
+                (t("Durée", "Duration"), _duration(task)),
                 (
                     t("État", "Status"),
                     "" if task.status == "completed" else t("Audit non terminé", "Audit not finished"),
@@ -273,6 +342,28 @@ def report_context(
                     f"DeepAudit {_clean(task.engine_version)}, mode {_clean(task.engine_mode)}",
                 ),
                 (t("Vérification", "Verification"), _verification(findings, t) if items else ""),
+                (t("Numéro de l'audit", "Audit ID"), task.id),
+                (
+                    t("Score de sécurité", "Security score"),
+                    f"{task.security_score:.0f} / 100" if task.security_score is not None else "",
+                ),
+                (t("Faux positifs écartés", "Rejected false positives"), _count(task.findings_rejected_fp)),
+                (
+                    t("Parties analysées", "Slices completed"),
+                    f"{task.slices_completed or 0} {t('sur', 'of')} {task.slices_total}"
+                    if task.slices_total
+                    else "",
+                ),
+                (
+                    t("Alertes des outils triées", "Tool signals triaged"),
+                    f"{task.signals_triaged or 0} {t('sur', 'of')} {task.signals_total}"
+                    if task.signals_total
+                    else "",
+                ),
+                (t("Tours des agents", "Agent iterations"), _count(task.total_iterations)),
+                (t("Appels d'outils", "Tool calls"), _count(task.tool_calls_count)),
+                ("Tokens", _count(task.tokens_used)),
+                (t("Message de l'audit", "Audit message"), _clean(task.error_message)),
             ]
         ),
         "levels": [
@@ -281,6 +372,11 @@ def report_context(
             if level != "info" or any(item["level"] == "info" for item in items)
         ],
         "definitions": DEFINITIONS,
+        "spread": [
+            (level, t(*names), len(same), sum(item["is_verified"] for item in same))
+            for level, names in _LEVELS.items()
+            if (same := [item for item in items if item["level"] == level]) or level != "info"
+        ],
         "findings": items,
     }
 
@@ -304,9 +400,7 @@ def render(context: dict[str, Any], logo_png: str | None = None) -> bytes:
 
     html = Environment(loader=FileSystemLoader(_HERE), autoescape=True).get_template("template.html")
     output = io.BytesIO()
-    HTML(string=html.render(**context), url_fetcher=fetch).write_pdf(
-        output, font_config=FontConfiguration()
-    )
+    HTML(string=html.render(**context), url_fetcher=fetch).write_pdf(output, font_config=FontConfiguration())
     return output.getvalue()
 
 
