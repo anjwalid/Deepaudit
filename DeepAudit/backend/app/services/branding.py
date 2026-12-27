@@ -5,7 +5,7 @@ import io
 from dataclasses import dataclass
 
 from fastapi import HTTPException
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageFile, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.administration import Branding
@@ -32,6 +32,8 @@ def encode_logo(content: bytes) -> str:
     """Décode puis réencode en PNG : rien du fichier d'origine n'est conservé tel quel."""
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Le logo ne doit pas dépasser 2 Mo")
+    # WeasyPrint accepte les images coupées pour tout le serveur dès le premier PDF. Pas ici.
+    ImageFile.LOAD_TRUNCATED_IMAGES = False
     try:
         # Le SVG est exclu : il peut contenir du script.
         with Image.open(io.BytesIO(content), formats=("PNG", "JPEG", "WEBP")) as image:

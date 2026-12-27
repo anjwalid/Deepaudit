@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="{{ t.lang }}"><head><meta charset="UTF-8"><title>{{ title }} : {{ project }}</title><style>
+  /* Selawik : police libre de Microsoft, aux memes largeurs que Segoe UI, pour les serveurs qui n ont pas Segoe UI. */
+  @font-face { font-family: Selawik; font-weight: 400; src: url("asset:Selawik-Regular.ttf"); }
+  @font-face { font-family: Selawik; font-weight: 700; src: url("asset:Selawik-Bold.ttf"); }
+
+  @page cover {
+    size: A4;
+    margin: 0;
+  }
+
+  @page content {
+    size: A4;
+    margin: 22mm 22mm 18mm 24mm;
+
+    @top-center {
+      content: element(page-header);
+      width: 100%;
+    }
+
+    @bottom-center {
+      content: element(page-footer);
+      width: 100%;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: "Segoe UI", Selawik, Arial, sans-serif;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .running-header {
+    position: running(page-header);
+    height: 12mm;
+    font-size: 0;
+  }
+
+  .running-header .head-wrap {
+    position: relative;
+    height: 12mm;
+  }
+
+  .running-header .head-bg {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 103mm;
+    height: 12mm;
+    background: #fff2cc;
+  }
+
+  .running-header .left-title {
+    position: absolute;
+    top: 3mm;
+    left: 0;
+    width: 70mm;
+    height: 5mm;
+    background: #f2f2f2;
+    color: #777777;
+    font-size: 6.7pt;
+    font-weight: 700;
+    text-align: center;
+    line-height: 5mm;
+  }
+
+  .running-header .sys {
+    position: absolute;
+    top: 3.1mm;
+    right: 17mm;
+    width: 65mm;
+    height: 5mm;
+    background: #d9d9d9;
+    border: 1mm solid #ffffff;
+    color: #555555;
+    font-size: 5.8pt;
+    font-weight: 700;
+    text-align: right;
+    line-height: 3.2mm;
+    padding-right: 2mm;
+  }
+
+  .running-header .yellow-top {
+    position: absolute;
+    top: 1.5mm;
+    right: 1mm;
+    width: 42mm;
+    border-top: 1.7mm solid #ffd966;
+  }
+
+  .running-footer {
+    position: running(page-footer);
+    height: 6mm;
+    color: #777777;
+    font-size: 6.3pt;
+  }
+
+  .running-footer .foot-wrap {
+    position: relative;
+    height: 6mm;
+  }
+
+  .running-footer .classif {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    white-space: nowrap;
+  }
+
+  .running-footer .mini {
+    position: absolute;
+    left: 51mm;
+    right: 26mm;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 17mm 17mm 12mm 24mm;
+  }
+
+  .running-footer .mini span {
+    border: 1px solid #e5e5e5;
+    text-align: center;
+    height: 4mm;
+    line-height: 4mm;
+  }
+
+  .running-footer .page-no {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    min-width: 22mm;
+    padding: 0.5mm 4mm;
+    background: #ffd966;
+    color: #444444;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .running-footer .page-no::after {
+    content: "Page " counter(page) "/" counter(pages);
+  }
+
+  .page {
+    background: #ffffff;
+  }
+
+  .cover {
+    page: cover;
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    break-after: page;
+  }
+
+  .cover-bg {
+    position: absolute;
+    inset: 0 auto 0 0;
+    height: 100%;
+    width: auto;
+    display: block;
+    z-index: 0;
+  }
+
+  .cover-logo {
+    position: absolute;
+    right: 11mm;
+    top: 8mm;
+    width: 31mm;
+    z-index: 2;
+  }
+
+  .cover-logo img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .right-bars {
+    position: absolute;
+    right: 3.2mm;
+    top: 6mm;
+    width: 7mm;
+    height: 176mm;
+    z-index: 1;
+  }
+
+  .right-bars .b1 { position: absolute; right: 0; top: 0; width: 2mm; height: 100%; background: #f6a623; }
+  .right-bars .b2 { position: absolute; right: 2.4mm; top: 0; width: 1.2mm; height: 100%; background: #ffd44b; opacity: 0.95; }
+  .right-bars .b3 { position: absolute; right: 4.5mm; top: 2mm; width: 0.9mm; height: 156mm; background: #ffe58a; }
+  .right-bars:before,
+  .right-bars:after {
+    content: "";
+    position: absolute;
+    left: -0.5mm;
+    width: 8mm;
+    height: 1mm;
+    background: #9e9e9e;
+  }
+
+  .right-bars:before { top: 2.5mm; }
+  .right-bars:after { top: 8mm; }
+
+  .cover-title {
+    position: absolute;
+    top: 82mm;
+    left: 66mm;
+    right: 24mm;
+    z-index: 2;
+    text-align: center;
+    font-size: 15pt;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+  }
+
+  .cover-line {
+    position: absolute;
+    top: 102mm;
+    left: 71mm;
+    width: 104mm;
+    z-index: 2;
+    border-top: 1.8mm solid #ffd13d;
+  }
+
+  .cover-version {
+    position: absolute;
+    top: 194mm;
+    right: 34mm;
+    z-index: 2;
+    font-size: 10.5pt;
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  .cover-date {
+    position: absolute;
+    top: 206mm;
+    right: 28mm;
+    z-index: 2;
+    font-size: 10.5pt;
+    font-weight: 700;
+    font-style: italic;
+  }
+
+  .cover-classif {
+    position: absolute;
+    left: 76mm;
+    right: 26mm;
+    bottom: 6mm;
+    z-index: 2;
+    font-size: 7.2pt;
+    color: #595959;
+    text-align: center;
+  }
+
+  .inner {
+    page: content;
+  }
+
+  .page-break {
+    break-before: page;
+  }
+
+  .doc-header,
+  .doc-footer {
+    display: none;
+  }
+
+  h1 {
+    margin: 0 0 8mm 0;
+    padding-bottom: 1.4mm;
+    border-bottom: 1.5mm solid #ffc000;
+    color: #404040;
+    font-size: 14pt;
+    text-transform: uppercase;
+    bookmark-level: 1;
+    line-height: 1.1;
+  }
+
+  h2 {
+    margin: 7mm 0 3mm 0;
+    padding: 1.2mm 2mm;
+    background: #d9d9d9;
+    font-size: 13pt;
+  }
+
+  h3 {
+    margin: 5mm 0 2mm 0;
+    font-size: 11pt;
+  }
+
+  p {
+    margin: 0 0 4mm 0;
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+
+  ul {
+    margin-top: 0;
+    font-size: 10.5pt;
+  }
+
+  table {
+    width: 100%;
+    margin: 2mm 0 5mm 0;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  th,
+  td {
+    border: 1px solid #000000;
+    padding: 1.5mm 2mm;
+    vertical-align: top;
+  }
+
+  th {
+    background: #d9d9d9;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+
+  /* Titres, couverture, en-tete et pied de page : la police d Astoria. */
+  h1, h2, h3, .cover, .running-header, .running-footer { font-family: Arial, Calibri, sans-serif; }
+  .secret { color: #c2261c; font-weight: 700; }
+  /* Tout ce qui precede vient du rapport d Astoria. Ici : seulement ce que la revue de code ajoute. */
+  .running-header .left-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cover-title.long { font-size: 11pt; }
+  .cover-title { overflow-wrap: anywhere; }
+  td, p { overflow-wrap: anywhere; }
+  .toc { margin-top: 2mm; font-size: 9.5pt; }
+  .toc-row { margin: 3mm 0; }
+  .toc-link::after { content: leader(".") target-counter(attr(href), page); }
+  .version-table { width: 160mm; }
+  .facts th { width: 46mm; }
+  h1 + * { margin-top: 0; }
+  h2, h3 { break-after: avoid; }
+  section > h1:not(:first-child) { margin-top: 10mm; }
+  td.level { text-align: center; vertical-align: middle; font-weight: 700; }
+  .critical { background: #a61b12; color: #ffffff; }
+  .high { background: #b4470e; color: #ffffff; }
+  .medium { background: #ffc000; }
+  .low, .info { background: #d9d9d9; }
+  .vuln + .vuln { break-before: page; }
+  .vuln h2 { margin: 0 0 4mm 0; padding: 0; background: none; color: #e36c0a; }
+  .step { break-inside: avoid; margin: 0 0 5mm 0; }
+  .step p { margin: 0 0 1.5mm 0; }
+  .step ul { margin: 0 0 1.5mm 0; padding-left: 5mm; font-weight: 700; }
+  /* La fenetre d un editeur de code. */
+  .window { overflow: hidden; background: #1e1e1e; border-radius: 1.8mm; }
+  .bar { height: 5.5mm; padding: 1.6mm 3mm; background: #323233; font-size: 0; }
+  .bar i { display: inline-block; width: 2.3mm; height: 2.3mm; margin-right: 1.4mm; border-radius: 50%; }
+  .code { padding: 2mm 0; color: #d4d4d4; font: 8pt/1.55 "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  .code div { position: relative; padding: 0 3mm 0 13mm; white-space: pre-wrap; }
+  .code div b { position: absolute; left: 0; width: 9.5mm; color: #7d8590; font-weight: 400; text-align: right; }
+  .code .plus { background: #1f3d2b; }
+  .code .minus { background: #4b2426; }
+</style></head><body>
+<div class="running-header"><div class="head-wrap"><div class="head-bg"></div><div class="yellow-top"></div><div class="left-title">{{ title|upper }} : {{ project|upper }}</div><div class="sys">Système d'Information Groupe</div></div></div>
+<div class="running-footer"><div class="foot-wrap"><div class="classif">{{ company }} {{ classification }}</div><div class="mini"><span>Version</span><span>{{ version }}</span><span>Date</span><span>{{ date }}</span></div><div class="page-no"></div></div></div>
+
+<section class="page cover">
+  <img class="cover-bg" src="asset:cover.png" alt="">
+  <div class="cover-logo"><img src="asset:logo.png" alt=""></div>
+  <div class="right-bars"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+  <div class="cover-title{% if project|length > 45 %} long{% endif %}">{{ title|upper }} :<br>{{ project|upper }}</div>
+  <div class="cover-line"></div>
+  <div class="cover-version">{{ version }}</div><div class="cover-date">{{ date }}</div>
+  <div class="cover-classif">{{ company }} {{ classification }}</div>
+</section>
+
+<section class="page inner page-break">
+  <h1>{{ t('Suivi des versions', 'Version history') }}</h1>
+  <table class="version-table"><thead><tr><th style="width:30mm">Version</th><th style="width:40mm">Date</th><th>{{ t('Auteur', 'Author') }}</th></tr></thead>
+  <tbody><tr><td>{{ version }}</td><td>{{ date }}</td><td>{{ author }}</td></tr></tbody></table>
+</section>
+
+<section class="page inner page-break">
+  <h1>{{ t('Sommaire', 'Contents') }}</h1>
+  <div class="toc">{% for id, name in sections %}
+    <div class="toc-row">{{ loop.index }} <a class="toc-link" href="#{{ id }}">{{ name }}</a></div>{% endfor %}
+  </div>
+</section>
+
+{% set names_of = dict(sections) %}
+{% macro facts(rows) %}<table class="facts">{% for name, value in rows %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</table>{% endmacro %}
+{% macro heading(id) %}<h1 id="{{ id }}">{{ names_of[id] }}</h1>{% endmacro %}
+<section class="page inner page-break">
+  {{ heading('classification') }}
+  <p>{{ t('Ce document est strictement', 'This document is strictly') }} <span class="secret">{{ t('confidentiel', 'confidential') }}</span>.</p>
+  {{ heading('context') }}
+  {% for part in context %}<p>{{ part }}</p>{% endfor %}
+  {{ heading('scope') }}
+  {{ facts(scope) }}
+</section>
+
+<section class="page inner page-break">
+  {{ heading('conditions') }}
+  {{ facts(conditions) }}
+  <p>{{ t('Ce rapport a été généré par une IA. Vérifiez les constats de façon indépendante.', 'This report was generated by AI. Verify the findings independently.') }}</p>
+  {{ heading('method') }}
+  <p>{{ t("La criticité est donnée selon l'impact atteignable et les conditions nécessaires pour exploiter la vulnérabilité.", 'Severity is based on the reachable impact and the conditions needed to exploit the vulnerability.') }}</p>
+  <table{% if not definitions %} style="table-layout:fixed"{% endif %}><thead><tr>{% if definitions %}<th style="width:28mm">{{ t('Criticité', 'Severity') }}</th><th>{{ t('Définition', 'Definition') }}</th>{% else %}<th colspan="{{ levels|length }}">{{ t('Criticité', 'Severity') }}</th>{% endif %}</tr></thead><tbody>
+  {% if definitions %}{% for level, name in levels %}<tr><td class="level {{ level }}">{{ name }}</td><td>{{ definitions[level] }}</td></tr>{% endfor %}
+  {% else %}<tr>{% for level, name in levels %}<td class="level {{ level }}">{{ name }}</td>{% endfor %}</tr>{% endif %}</tbody></table>
+</section>
+
+<section class="page inner page-break">
+  {{ heading('summary') }}
+  {% if findings %}<table style="table-layout:fixed"><thead><tr><th style="width:20mm">ID</th><th style="width:46mm">{{ t('Vulnérabilité', 'Vulnerability') }}</th><th style="width:25mm">{{ t('Criticité', 'Severity') }}</th><th>Description</th></tr></thead><tbody>
+  {% for item in findings %}<tr><td>{{ item.id }}</td><td>{{ item.title }}</td><td class="level {{ item.level }}">{{ item.level_name }}</td><td>{{ item.short }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p>{{ t("Aucune vulnérabilité n'a été trouvée dans ce périmètre.", 'No vulnerability was found in this scope.') }}</p>{% endif %}
+</section>
+{% if findings %}
+<section class="page inner page-break">
+  {{ heading('details') }}
+  {% for item in findings %}
+  <article class="vuln">
+    <h2 id="{{ item.id }}">{{ item.id }} : {{ item.title }}</h2>
+    <h3>Description</h3>{% for part in item.description %}<p>{{ part }}</p>{% endfor %}
+    <h3>{{ t('Cible impactée', 'Affected target') }}</h3><p>{{ item.target }}</p>
+    {% if item.impact %}<h3>Impact</h3>{% for part in item.impact %}<p>{{ part }}</p>{% endfor %}{% endif %}
+    {% if item.steps %}<h3>{{ t('Détails', 'Details') }}</h3>
+    {% for text, shot in item.steps %}<div class="step">{% if text %}<p>{{ text }}</p>{% endif %}{{ shot }}</div>{% endfor %}{% endif %}
+    {% if item.advice or item.fixes %}<h3>{{ t('Recommandation', 'Recommendation') }}</h3>{% for part in item.advice %}<p>{{ part }}</p>{% endfor %}
+    {% for shot in item.fixes %}<div class="step">{{ shot }}</div>{% endfor %}{% endif %}
+  </article>{% endfor %}
+</section>{% endif %}
+</body></html>

@@ -106,7 +106,7 @@ it("revokes stale previews and uses the selected options for copy, downloads and
     expect(await downloaded).toBe(content);
     expect(filename).toBe("audit_report." + (format === "Markdown" ? "md" : format.toLowerCase()));
     if (format === "HTML") {
-      await user.click(screen.getByRole("button", { name: /PDF/ }));
+      await user.click(screen.getByRole("button", { name: "Imprimer" }));
       const frame = document.querySelector("iframe");
       expect(frame?.srcdoc).toBe(content);
       expect(frame?.srcdoc).not.toContain('<div class="header-meta">');
@@ -118,4 +118,27 @@ it("revokes stale previews and uses the selected options for copy, downloads and
   const reads = get.mock.calls.length;
   await user.click(screen.getByRole("button", { name: /^JSON/ }));
   expect(get).toHaveBeenCalledTimes(reads);
+});
+
+it("downloads the PDF written by the server, and says when it fails", async () => {
+  const get = vi.spyOn(apiClient, "get").mockImplementation(async (_url, config) => {
+    const params = config?.params as { format: string };
+    return { data: params.format === "pdf" ? new Blob(["%PDF-"]) : "# report", headers: { "content-disposition": 'attachment; filename="revue.pdf"' } };
+  });
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = vi.fn(() => "blob:pdf");
+    static revokeObjectURL = vi.fn();
+  });
+  let filename = "";
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { filename = this.download; });
+  const user = userEvent.setup();
+  render(<ReportExportDialog open onOpenChange={vi.fn()} findings={[]} task={task()} />);
+  await user.click(screen.getByRole("button", { name: "Rapport PDF" }));
+  await waitFor(() => expect(filename).toBe("revue.pdf"));
+  expect(get).toHaveBeenCalledWith(expect.stringContaining("/report"), expect.objectContaining({ params: expect.objectContaining({ format: "pdf" }), responseType: "blob" }));
+  filename = "";
+  get.mockRejectedValue(new Error("offline"));
+  await user.click(screen.getByRole("button", { name: "Rapport PDF" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Rapport PDF" })).toBeEnabled());
+  expect(filename).toBe("");
 });

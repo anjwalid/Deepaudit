@@ -25,6 +25,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { FileText, FileJson, FileCode, Download, Loader2, Copy, Check, AlertTriangle, RefreshCw, Eye, Settings2, ChevronDown, ChevronUp, Search } from "lucide-react";
 import { apiClient } from "@/shared/api/serverClient";
+import { downloadAgentReport } from "@/shared/api/agentTasks";
 import type { AgentTask, AgentFinding } from "@/shared/api/agentTasks";
 
 // ============ Types ============
@@ -611,6 +612,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
   const cacheKey = JSON.stringify([task?.id, activeFormat, uiLocale(), exportOptions]);
   const preview = loadedPreview.key === cacheKey ? loadedPreview : { content: "", loading: true, error: null };
   const printFrame = useRef<HTMLIFrameElement | null>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   // 计算搜索匹配数
   const searchMatchCount = useMemo(() => {
@@ -1454,6 +1456,19 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     }
   };
 
+  const downloadPdf = async () => {
+    if (!task) return;
+    setPdfLoading(true);
+    try {
+      await downloadAgentReport(task.id, "pdf");
+      toast.success(translate("agent:reportExportedAs", { label: "PDF" }));
+    } catch {
+      toast.error(translate("common:couldNotExportReportTryAgain"));
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
   function printHtmlReport() {
     if (activeFormat !== "html" || !preview.content) return;
     printFrame.current?.remove();
@@ -1646,6 +1661,10 @@ export const ReportExportDialog = memo(function ReportExportDialog({
                 {translate("common:cancel")}
               </Button>
 
+              <Button variant="outline" onClick={() => void downloadPdf()} disabled={pdfLoading}>
+                {pdfLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {translate("agent:pdfReport")}
+              </Button>
               {activeFormat === "html" && (
                 <Button variant="outline" onClick={printHtmlReport} disabled={!preview.content}>
                   {translate("agent:printOrSavePdf")}

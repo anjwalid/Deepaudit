@@ -93,6 +93,8 @@ RUN apt-get update && \
         libglib2.0-0 \
         shared-mime-info \
         fonts-wqy-microhei \
+        fonts-liberation \
+        fonts-dejavu-core \
     && fc-cache -fv \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean

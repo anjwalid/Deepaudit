@@ -174,12 +174,6 @@ class TestProcessIssues:
             "Project Code Audit Report",
             "No Code Issues Found",
         ),
-        (
-            ReportGenerator.generate_agent_report,
-            ({}, [{"title": "Example", "evidence_chain": [{"step": 1}], "suggestion": "Fix"}]),
-            "Agent White-Box Security Audit Report",
-            "Cross-File Evidence Chain",
-        ),
     ],
 )
 def test_english_pdf(generate, args, title, detail):

@@ -772,6 +772,7 @@ async def sync_pipeline_state(
             row.original_severity = _clamp((cand.original_severity or cand.severity).lower(), 20)
             row.title = _clamp(cand.title, 500) or "Untitled finding"
             row.description = _clean_pg_value(cand.summary or cand.title)
+            row.xai_impact = _clean_pg_value(cand.impact) or None
             row.file_path = _clamp(cand.file_path, 500)
             row.line_start = cand.line_start
             row.line_end = cand.line_end
@@ -1006,6 +1007,7 @@ async def _state_from_tables(db, task: AgentTask) -> dict:
             "slice_id": slice_keys.get(f.slice_id),
             "signal_id": signal_keys.get(f.signal_id),
             "summary": f.description or "",
+            "impact": f.xai_impact or "",
             "symbol_name": f.function_name,
             "remediation_guide": f.suggestion,
             "fix_diff": f.fix_code,
@@ -1941,6 +1943,7 @@ def build_json_report(
                 "vulnerability_type": f.vulnerability_type,
                 "cwe_id": f.cwe_id,
                 "description": f.description,
+                "impact": f.xai_impact,
                 "file_path": f.file_path,
                 "line_start": f.line_start,
                 "line_end": f.line_end,

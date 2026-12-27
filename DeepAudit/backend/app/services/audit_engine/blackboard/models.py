@@ -99,6 +99,10 @@ class CandidateFinding(BaseModel):
     line_end: int | None = None
     symbol_name: str | None = None
     summary: str = ""
+    impact: str = Field(
+        "",
+        description="What an attacker gains: who can do what, on which data or system. One to three sentences.",
+    )
     evidence_chain: list[EvidenceStep] = Field(default_factory=list)
     attack_preconditions: str | list[str] = Field(default_factory=list)
     remediation_guide: str | None = None

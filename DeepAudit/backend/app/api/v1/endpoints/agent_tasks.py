@@ -211,6 +211,7 @@ class AgentFindingResponse(BaseModel):
     severity: str
     title: str
     description: str | None = None
+    impact: str | None = None
     file_path: str | None = None
     line_start: int | None = None
     line_end: int | None = None
@@ -553,6 +554,7 @@ def _serialize_finding(finding: AgentFinding) -> AgentFindingResponse:
         severity=finding.severity,
         title=finding.title,
         description=finding.description,
+        impact=finding.xai_impact,
         file_path=finding.file_path,
         line_start=finding.line_start,
         line_end=finding.line_end,
@@ -1553,26 +1555,22 @@ async def generate_audit_report(
         return build_json_report(task, project.name, findings)
 
     if format == "pdf":
-        from app.services.report_generator import ReportGenerator
+        from app.services import code_review_report
 
-        active_dicts = [
-            _serialize_finding(f).model_dump()
-            for f in findings
-            if f.critic_verdict != CriticVerdict.REJECTED_FP
-        ]
-        pdf_bytes = ReportGenerator.generate_agent_report(
-            {
-                "id": task.id,
-                "engine_version": task.engine_version,
-                "engine_mode": task.engine_mode,
-                "security_score": task.security_score,
-                "quality_score": task.quality_score,
-                "analyzed_files": task.analyzed_files,
-            },
-            active_dicts,
-            project=project.name,
+        author = await db.get(User, task.created_by)
+        pdf_bytes = await asyncio.to_thread(
+            code_review_report.generate,
+            task,
+            project,
+            (author.full_name or author.email) if author else "",
+            [
+                _serialize_finding(f).model_dump()
+                for f in findings
+                if f.critic_verdict != CriticVerdict.REJECTED_FP
+                and f.status != FindingStatus.FALSE_POSITIVE
+            ],
             locale=locale,
-            brand=await get_brand(db),
+            logo_png=(await get_brand(db)).logo_png,
         )
         return Response(
             content=pdf_bytes,

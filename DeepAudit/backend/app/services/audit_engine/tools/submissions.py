@@ -126,6 +126,7 @@ _CANDIDATE_FIELDS = {
     "line_end",
     "symbol_name",
     "summary",
+    "impact",
     "evidence_chain",
     "attack_preconditions",
 }

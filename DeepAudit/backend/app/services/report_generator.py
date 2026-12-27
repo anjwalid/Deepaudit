@@ -581,36 +581,3 @@ class ReportGenerator:
             "issues": cls._process_issues(issues),
         }
         return cls._render_pdf(context, brand)
-
-    @classmethod
-    def generate_agent_report(
-        cls,
-        task: dict[str, Any],
-        findings: list[dict[str, Any]],
-        project: str | None = None,
-        *,
-        locale: str = "fr",
-        brand: Brand = Brand(),
-    ) -> bytes:
-        score = task.get("security_score")
-        if score is None:
-            score = task.get("quality_score", 0)
-        engine_label = task.get("engine_version", "v2")
-        mode_label = task.get("engine_mode", "standard")
-        t = ReportLocale(locale)
-        project = project or t("Projet", "Project")
-        context = {
-            "t": t,
-            "title": t("Rapport d'audit de sécurité en boîte blanche par agents", "Agent White-Box Security Audit Report"),
-            "subtitle": f"{t('Projet', 'Project')}: {project} | {t('Moteur', 'Engine')}: {engine_label} ({mode_label})",
-            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "report_id": f"AGENT-{str(task.get('id', ''))[:8]}",
-            "score": score or 0,
-            "stats": [
-                (t("Vulnérabilités valides", "Active Findings"), len(findings)),
-                (t("Vérifiées", "Verified"), sum(1 for f in findings if f.get("is_verified"))),
-                (t("Fichiers analysés", "Files Analyzed"), task.get("analyzed_files", 0)),
-            ],
-            "issues": cls._process_issues(findings),
-        }
-        return cls._render_pdf(context, brand)

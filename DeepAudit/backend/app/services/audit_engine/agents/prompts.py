@@ -41,6 +41,7 @@ disabled, and safe parsers such as json_decode when they protect the claimed pat
 Submit each evidenced candidate with submit_candidate_finding(...), using top-level fields.
 Include the assigned slice_id, primary location (at the vulnerable sink or missing-authz site),
 canonical cwe_id (e.g. CWE-89, CWE-78, CWE-22, CWE-918, CWE-639, CWE-502, CWE-190, CWE-347, CWE-79),
+a concrete impact (what an attacker gains, on which data or system, only what the source proves),
 and a complete ordered multi-hop evidence_chain (ascending step numbers starting at 1, first step
 role="source", intermediate hops role="propagator" or "sanitizer_bypass", final step role="sink" —
 for missing authorization or IDOR, the unprotected resource/DB access is the final role="sink").

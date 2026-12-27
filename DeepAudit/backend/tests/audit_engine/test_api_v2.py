@@ -6,7 +6,7 @@ import asyncio
 import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import httpx
@@ -296,6 +296,7 @@ async def test_sync_pipeline_state_workbench_endpoints_and_reports(api_env):
                         explanation="Unparameterized SQL execution.",
                     ),
                 ],
+                impact="Any visitor can read every user record.",
                 attack_preconditions=["Unauthenticated GET /users"],
                 remediation_guide="Use parameterized SQL placeholders.",
                 fix_diff='- cursor.execute(f"...")\n+ cursor.execute("SELECT * FROM users WHERE dept=?", (dept,))',
@@ -475,34 +476,18 @@ async def test_sync_pipeline_state_workbench_endpoints_and_reports(api_env):
     assert js.json()["report_metadata"]["audit_profile"] == "deep"
     assert len(js.json()["findings"]) == 1
 
-    # PDF export endpoint wiring (real WeasyPrint PDF rendering is verified inside the Linux Docker image)
-    import sys
-    from types import ModuleType
+    # PDF : le vrai rapport de revue de code, avec l'impact enregistré et sans le faux positif.
+    assert js.json()["findings"][0]["impact"] == "Any visitor can read every user record."
+    from app.services import code_review_report
 
-    fake_rg = ModuleType("app.services.report_generator")
-
-    class _FakeReportGenerator:
-        @classmethod
-        def generate_agent_report(cls, task_dict, findings_list, project="Projet", *, locale, brand=None):
-            assert locale == "en"
-            assert task_dict["id"] == task_id
-            assert len(findings_list) == 1
-            assert findings_list[0]["cwe_id"] == "CWE-89"
-            return b"%PDF-1.7\n%mock\n"
-
-    fake_rg.ReportGenerator = _FakeReportGenerator
-    prior_rg = sys.modules.get("app.services.report_generator")
-    sys.modules["app.services.report_generator"] = fake_rg
-    try:
+    with patch.object(code_review_report, "render", wraps=code_review_report.render) as render:
         pdf = await client.get(
             f"/api/v1/agent-tasks/{task_id}/report", params={"format": "pdf", "locale": "en"}
         )
-        assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
-    finally:
-        if prior_rg is not None:
-            sys.modules["app.services.report_generator"] = prior_rg
-        else:
-            sys.modules.pop("app.services.report_generator", None)
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
+    context = render.call_args.args[0]
+    assert context["title"] == "Code review report" and [f["id"] for f in context["findings"]] == ["VULN-01"]
+    assert context["findings"][0]["impact"] == ["Any visitor can read every user record."]
 
 
 @pytest.mark.parametrize(
