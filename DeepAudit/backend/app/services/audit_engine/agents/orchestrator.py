@@ -4,7 +4,7 @@ import asyncio
 import json
 import posixpath
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Awaitable, Callable, Iterable
 from contextlib import AsyncExitStack
 from copy import deepcopy
@@ -64,6 +64,15 @@ from .slicer import MAX_VARIANT_SLICES, RiskWeightedSlicer
 
 _FAILED_ATTEMPTS = {"failed", "max_iterations", "budget_exhausted", "cancelled"}
 _FULL_SLICE_INTERVAL = 16
+# Why an agent stopped, in words the analyst understands.
+_CAUSES = (
+    (re.compile(r"time limit|timed? ?out|délai", re.I), "temps dépassé"),
+    (re.compile(r"max_iterations"), "trop d'étapes sans conclusion"),
+    (re.compile(r"stalled|repeated", re.I), "l'IA répétait la même action"),
+    (re.compile(r"length|content_filter", re.I), "réponse de l'IA coupée"),
+    (re.compile(r"empty final answer|Missing required", re.I), "l'IA n'a pas rendu son résultat"),
+    (re.compile(r"\b(?:429|5\d\d)\b|rate limit|overloaded|connect", re.I), "service d'IA indisponible"),
+)
 _TEST_FILENAME = re.compile(
     r"^(?:tests?|specs?)(?:[._-]|$)|[._-](?:tests?|specs?)$|(?:Tests?|Specs?)$"
 )
@@ -166,7 +175,8 @@ class AuditOrchestrator:
         self.taint_ready = False
         self.p0_signals: set[str] = set()
         self.budget_limited = False
-        self.partial = False
+        # Assignments without a result: key -> reason. A later success removes its entry.
+        self.failures: dict[str, str] = {}
         self.started = False
         self._run_started: float | None = None
         self._prior_duration_ms = 0
@@ -187,6 +197,36 @@ class AuditOrchestrator:
     async def _warn(self, text):
         self.warnings.append(text)
         await self._event("warning", text)
+
+    @staticmethod
+    def _assignment(role: ModelRole, slice_: AuditSlice | None, finding_ids: Iterable[str]) -> str:
+        return f"{role.value}:{slice_.slice_id if slice_ else ','.join(finding_ids)}"
+
+    def _second_chance(self, role: ModelRole) -> set[str]:
+        """IDs that failed twice from the same conversation. A new agent with a clean context often succeeds."""
+        if (
+            self.config.max_auto_retries < 1
+            or self.cancel.is_set()
+            or self.budget_limited
+            or self.gateway.fatal_error is not None
+        ):
+            return set()
+        prefix = f"{role.value}:"
+        return {i for key, why in self.failures.items() if key.startswith(prefix) and is_recoverable_error(why) for i in key.removeprefix(prefix).split(",")}
+
+    def _incomplete_notice(self) -> str | None:
+        """Say what is missing and why, instead of a bare « not finished »."""
+        if self.status != "partial":
+            return None
+        parts = Counter(key.partition(":")[0] for key in self.failures)
+        names = (("hunter", "partie du code non analysée", "parties du code non analysées"),
+                 ("critic", "faille non relue", "failles non relues"), ("verifier", "faille non vérifiée", "failles non vérifiées"),
+                 ("architect", "plan de l'audit non terminé", "plans de l'audit non terminés"))
+        missing = ", ".join(f"{parts[role]} {one if parts[role] == 1 else many}" for role, one, many in names if parts[role])
+        causes = Counter(next((label for pattern, label in _CAUSES if pattern.search(reason)), "erreur de l'IA") for reason in self.failures.values())
+        why = ", ".join(f"{label} ({count})" for label, count in causes.most_common())
+        return (f"Audit incomplet : {missing}. Cause : {why}. Les résultats déjà trouvés sont gardés. "
+                "« Reprendre » relance seulement ce qui manque.")
 
     def _mark_superseded(self, slices: list[dict]) -> None:
         if not any(node.status in _FAILED_ATTEMPTS for node in self.nodes.values()):
@@ -271,6 +311,7 @@ class AuditOrchestrator:
             ],
             warnings=self.warnings,
             error=self.error,
+            notice=self._incomplete_notice(),
         )
 
     async def _sync(self, board: dict | None = None):
@@ -536,7 +577,7 @@ class AuditOrchestrator:
                 resume_checkpoint.get("auto_retry_count")
                 or not resume_checkpoint["state"].get("retryable", True)
             ):
-                self.partial = True
+                self.failures[self._assignment(role, slice_, finding_ids)] = resume_checkpoint["state"].get("error") or prior_status
                 if slice_:
                     slice_.status = "failed"
                     await self.board.add_slice(slice_)
@@ -816,8 +857,10 @@ class AuditOrchestrator:
                 node.result_summary = submitted[-1].get("summary", node.result_summary)
             if node.status == "budget_exhausted":
                 self.budget_limited = True
-            elif node.status not in {"completed", "cancelled"}:
-                self.partial = True
+            elif node.status == "completed":
+                self.failures.pop(self._assignment(role, slice_, finding_ids), None)
+            elif node.status != "cancelled":
+                self.failures[self._assignment(role, slice_, finding_ids)] = node.result_summary or node.status
                 await self._warn(f"{name}: {node.result_summary or node.status}")
         except asyncio.CancelledError:
             node.status, node.result_summary = "cancelled", "Interrupted"
@@ -935,6 +978,8 @@ class AuditOrchestrator:
         self.board = await AuditBlackboard.from_snapshot(snapshot, self.task_dir)
         self.board.artifacts = artifacts
         # The deterministic planner also produces a usable plan when an Architect falls back.
+        if self.slices:
+            self.failures = {key: why for key, why in self.failures.items() if not key.startswith("architect:")}
         self.architect_completed = not self.budget_limited and not self.cancel.is_set()
         await self._save_orchestrator_checkpoint("phase", "architect_complete")
 
@@ -1033,13 +1078,32 @@ class AuditOrchestrator:
         for _, item in variants:
             await self.board.add_slice(item)
         await hunt_group([(p, s) for p, s in variants if s.status == "pending"])
+        again = self._second_chance(ModelRole.HUNTER)
+        retried = [s for s in (*self.slices, *(s for _, s in variants)) if s.slice_id in again and s.status == "failed"]
+        if retried:
+            await self._warn(f"{len(retried)} partie(s) du code sans résultat : un nouvel agent reprend chacune depuis le début")
+            for item in retried:
+                self.slice_checkpoints.pop(item.slice_id, None)
+                item.status = "pending"
+                await self.board.add_slice(item)
+            await hunt_group([("orchestrator", s) for s in retried])
 
     async def _review(self, *, verify: bool):
         if verify and not self.config.enable_verifier:
             return
+        await self._review_findings(verify=verify)
+        role = ModelRole.VERIFIER if verify else ModelRole.CRITIC
+        again = self._second_chance(role)
+        if again:
+            await self._warn(f"{len(again)} faille(s) sans {'vérification' if verify else 'relecture'} : un nouvel agent reprend chacune depuis le début")
+            for fid in again:
+                self.finding_checkpoints.pop((role.value, fid), None)
+            await self._review_findings(verify=verify, only=again)
+
+    async def _review_findings(self, *, verify: bool, only: set[str] | None = None):
         snapshot = await self.board.to_snapshot()
         findings = sorted(
-            (f for f in snapshot["findings"].values() if f["hard_gate_passed"]),
+            (f for f in snapshot["findings"].values() if f["hard_gate_passed"] and (only is None or f["finding_id"] in only)),
             key=lambda f: f["finding_id"],
         )
         size = 1
@@ -1182,7 +1246,7 @@ class AuditOrchestrator:
             "budget_exhausted"
             if self.budget_limited
             else "partial"
-            if self.partial
+            if self.failures
             else "completed"
         )
 

@@ -2,8 +2,9 @@
 
 import asyncio
 import json
+import re
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar, get_args, get_origin
 
 from pydantic import BaseModel, ValidationError
 
@@ -13,6 +14,106 @@ except ImportError:  # pragma: no cover
     repair_json = None
 
 Args = TypeVar("Args", bound=BaseModel)
+
+# Models often send the right content in a slightly different shape. Losing a finished review
+# over a null field or a capital letter leaves the whole audit incomplete.
+_VERDICTS = {
+    "accept": "accepted", "confirm": "accepted", "confirmed": "accepted", "valid": "accepted",
+    "downgrade": "downgraded", "reject": "rejected_fp", "rejected": "rejected_fp",
+    "false_positive": "rejected_fp", "fp": "rejected_fp",
+}
+_EXPECTED = re.compile(r"'([^']*)'")
+
+
+def _parsed(value: str) -> Any:
+    try:
+        return json.loads(value)
+    except (ValueError, RecursionError):
+        return None
+
+
+def _repair_issue(root: dict, issue: dict, model: type[BaseModel]) -> bool:
+    """Reshape one rejected value. Content is never invented: what cannot be read stays an error."""
+    loc, kind = issue["loc"], issue["type"]
+    if not loc:
+        return False
+    parent: Any = root
+    for part in loc[:-1]:
+        try:
+            parent = parent[part]
+        except (KeyError, IndexError, TypeError):
+            return False
+    key = loc[-1]
+    if kind == "missing":
+        if loc == ("artifact_type",):
+            options = get_args(model.model_fields[key].annotation)
+            if get_origin(model.model_fields[key].annotation) is Literal and len(options) == 1:
+                root[key] = options[0]
+                return True
+        elif loc == ("payload",):
+            inner = {k: root.pop(k) for k in list(root) if k != "artifact_type"}
+            if inner:
+                root["payload"] = inner
+                return True
+        elif key == "step" and len(loc) >= 2 and isinstance(loc[-2], int) and isinstance(parent, dict):
+            # The chain is ordered: its position is its number.
+            parent["step"] = loc[-2] + 1
+            return True
+        return False
+    try:
+        value = parent[key]
+    except (KeyError, IndexError, TypeError):
+        return False
+    if kind == "extra_forbidden" or (isinstance(parent, dict) and value in (None, "")):
+        if not isinstance(parent, dict):
+            return False
+        del parent[key]
+        return True
+    new = value
+    if kind in {"model_type", "model_attributes_type", "dict_type", "list_type"}:
+        if isinstance(value, str) and isinstance(_parsed(value), (dict, list)):
+            new = _parsed(value)
+        elif kind == "list_type" and isinstance(value, (str, dict)):
+            new = [value]
+        elif kind == "dict_type" and isinstance(value, str) and value.strip():
+            new = {"note": value}
+    elif kind == "literal_error" and isinstance(value, str):
+        options = _EXPECTED.findall(issue.get("ctx", {}).get("expected", ""))
+        word = re.sub(r"[\s-]+", "_", value.strip().lower())
+        new = word if word in options else _VERDICTS.get(word) if _VERDICTS.get(word) in options else value
+    elif kind == "less_than_equal" and key == "confidence" and isinstance(value, (int, float)) and value <= 100:
+        new = value / 100
+    elif kind == "string_type" and isinstance(value, (int, float)):
+        new = str(value)
+    if new is value or new == value:
+        return False
+    parent[key] = new
+    return True
+
+
+def repair_arguments(raw: Any, model: type[Args]) -> Args | None:
+    """Fix the shape of a rejected call, one round of issues at a time. None when it stays invalid."""
+    if isinstance(raw, str):
+        data = _parsed(raw)
+        if data is None and repair_json is not None:
+            try:
+                data = _parsed(repair_json(raw))
+            except Exception:
+                data = None
+    else:
+        data = json.loads(json.dumps(raw, default=str))
+    if not isinstance(data, dict):
+        return None
+    for _ in range(8):
+        try:
+            return model.model_validate(data)
+        except ValidationError as exc:
+            issues = exc.errors(include_url=False)
+        # A flat submission: its fields belong to the payload, they are not extra ones.
+        flat = [i for i in issues if i["type"] == "missing" and i["loc"] in {("payload",), ("artifact_type",)}]
+        if not any([_repair_issue(data, issue, model) for issue in flat or issues]):
+            return None
+    return None
 
 
 class ToolExecutionResult(BaseModel):
@@ -94,17 +195,7 @@ class BaseAuditTool(ToolSpec[Args], ABC):
             else:
                 args = self.args_model.model_validate(raw_args)
         except ValidationError as exc:
-            repaired_args = None
-            if (
-                isinstance(raw_args, str)
-                and repair_json is not None
-                and any(issue.get("type") == "json_invalid" for issue in exc.errors())
-            ):
-                try:
-                    repaired = repair_json(raw_args)
-                    repaired_args = self.args_model.model_validate_json(repaired)
-                except Exception:
-                    repaired_args = None
+            repaired_args = repair_arguments(raw_args, self.args_model)
             if repaired_args is not None:
                 args = repaired_args
             else:

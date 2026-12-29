@@ -58,6 +58,7 @@ export default {
   "collapse": "Réduire",
   "complete": "Terminé",
   "completed": "Terminé",
+  "incomplete": "Incomplet",
   "confirmDeletion": "Confirmer la suppression",
   "copiedToClipboard": "Copié dans le presse-papiers",
   "copy": "Copier",

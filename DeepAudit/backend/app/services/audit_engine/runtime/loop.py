@@ -395,7 +395,8 @@ class AgentRunner:
         if calls:
             ids = [call.get("id") for call in calls]
             if not all(ids) or len(set(ids)) != len(ids):
-                raise ValueError("Model returned missing or duplicate tool call IDs")
+                # Some local model servers omit or repeat IDs. Name the calls ourselves.
+                calls = [{**call, "id": f"call_{state.iterations}_{number}"} for number, call in enumerate(calls)]
             signature = self._signature(calls)
             state.repeats = state.repeats + 1 if signature == state.last_signature else 1
             state.last_signature = signature

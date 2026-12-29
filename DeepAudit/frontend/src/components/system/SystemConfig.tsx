@@ -24,8 +24,8 @@ import type { LLMSettings, OtherSettings, UserConfigResponse } from "@/shared/ap
 const defaultLlm: LLMSettings = {
   llmProvider: "openai", llmApiKey: "", llmModel: "", llmBaseUrl: "", ollamaBaseUrl: "",
   llmReasoningEffort: "", llmCustomHeaders: "", llmTimeout: 150000, llmTemperature: 0.1,
-  llmTopP: null, llmMaxTokens: 4096, llmFirstTokenTimeout: 30, llmStreamTimeout: 60,
-  subAgentTimeout: 600, toolTimeout: 60, agentTimeout: 1800,
+  llmTopP: null, llmMaxTokens: 4096, llmFirstTokenTimeout: 180, llmStreamTimeout: 120,
+  subAgentTimeout: 1800, toolTimeout: 60, agentTimeout: 1800,
 };
 const defaultOther: OtherSettings = {
   githubToken: "", gitlabToken: "", giteaToken: "", bitbucketToken: "", gitblitToken: "", maxAnalyzeFiles: 0,

@@ -871,11 +871,39 @@ async def test_hunter_retries_once_from_the_failed_turn(failures, error, attempt
         AuditPipelineConfig(project_root=FIXTURE, target_files=[DB], use_sandbox=False, max_auto_retries=3),
         ScriptedLLM(script), on_checkpoint=save,
     )
-    assert turns == [0] + [1] * attempts
-    assert result.status == status
+    # After two failures in the same conversation, a new agent starts the slice again.
+    fresh = failures == 3
+    assert turns == [0] + [1] * attempts + ([0, 1] if fresh else [])
+    assert result.status == ("completed" if fresh else status)
     assert sum("nouvelle tentative automatique" in w for w in result.warnings) == attempts - 1
-    assert len([n for n in result.agent_nodes if n.role == "hunter"]) == 1
+    assert [n.status for n in result.agent_nodes if n.role == "hunter"] == (["superseded", "completed"] if fresh else [status.replace("partial", "failed")])
     assert any(r["checkpoint_type"] == "error" and r["agent_type"] == "hunter" for r in records)
+
+
+@pytest.mark.parametrize("broken", [1, 99])
+async def test_a_failed_review_gets_a_new_agent_then_an_honest_notice(broken):
+    """One agent that never submits must not leave the whole audit unfinished."""
+    reviews = []
+    async def script(system, task, turn, messages):
+        if system == prompts.CRITIC_SYSTEM_PROMPT:
+            if turn == 0:
+                reviews.append(tuple(task["finding_ids"]))
+            if reviews.count(tuple(task["finding_ids"])) <= broken and task["finding_ids"] == ["department"]:
+                return [tool("read_code", file_path=DB, start_line=1, end_line=1)]
+            # What local models really send: nulls, capitals, a payload written as text.
+            verdict = {"finding_id": task["finding_ids"][0], "verdict": "Rejected", "confidence": 95, "reasoning": "Safe.",
+                       "calibrated_severity": None, "counter_evidence": None, "note": "extra"}
+            return [tool("blackboard_ops", action="read_digest", symbol_key=None, relevant_files=None)] if turn == 0 else [
+                tool("submit_artifact", artifact_type="critic_review", payload=json.dumps(verdict))]
+        return await golden_script(system, task, turn, messages)
+    result = await run_standalone_audit(AuditPipelineConfig(project_root=FIXTURE, use_sandbox=False), ScriptedLLM(script))
+    verdicts = {f.finding_id: f.critic_verdict for f in result.findings}
+    assert verdicts["safe-id"] == "rejected_fp" and reviews.count(("department",)) == 2
+    if broken == 1:
+        assert result.status == "completed" and verdicts["department"] == "rejected_fp" and result.notice is None
+    else:
+        assert result.status == "partial" and verdicts["department"] is None and result.security_score is None
+        assert result.notice.startswith("Audit incomplet : 1 faille non relue. Cause : l'IA répétait la même action (1).")
 
 
 async def test_iteration_retry_grants_four_turns_and_requests_submission():
@@ -893,8 +921,9 @@ async def test_iteration_retry_grants_four_turns_and_requests_submission():
         AuditPipelineConfig(project_root=FIXTURE, target_files=[DB], audit_profile="quick", use_sandbox=False),
         ScriptedLLM(script),
     )
-    assert turns == list(range(54))
+    assert turns == list(range(54)) * 2
     assert result.status == "partial" and result.agent_nodes[-1].status == "max_iterations"
+    assert "1 partie du code non analysée" in result.notice and "trop d'étapes sans conclusion (1)" in result.notice
 
 
 @pytest.mark.parametrize("cap", [None, 4])

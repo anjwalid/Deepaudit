@@ -131,6 +131,15 @@ def get_task_bus(task_id: str) -> TaskEventBus | None:
     return _task_buses.get(task_id)
 
 
+def _review_fraction(snapshot) -> float:
+    """Part des failles déjà relues (critic) ou vérifiées (verification)."""
+    if snapshot.phase == "verification":
+        todo = [f.verification_status is not None for f in snapshot.findings if f.critic_verdict in {"accepted", "downgraded"}]
+    else:
+        todo = [f.critic_verdict is not None for f in snapshot.findings if f.hard_gate_passed]
+    return round(sum(todo) / len(todo), 3) if todo else 0.0
+
+
 def task_timeout_seconds(task: AgentTask) -> float | None:
     timeout = task.timeout_seconds
     return timeout if timeout is not None and timeout > 0 else None
@@ -869,7 +878,7 @@ async def sync_pipeline_state(
         task.status = _STATUS_MAP.get(snapshot.status, AgentTaskStatus.RUNNING)
         task.current_phase = snapshot.phase
         task.current_step = f"Phase : {snapshot.phase}"
-        task.repo_stats = _clean_pg_value(snapshot.repo_stats)
+        task.repo_stats = _clean_pg_value({**(snapshot.repo_stats or {}), "review_fraction": _review_fraction(snapshot)})
         task.attack_surface_summary = {
             "languages": (snapshot.repo_stats or {}).get("languages", {}),
             "entrypoints_count": sum(len(s.entry_points) for s in snapshot.slices),
@@ -916,7 +925,7 @@ async def sync_pipeline_state(
                 f"Budget de tokens épuisé ({task.tokens_used:,}{budget_cap} consommés), {task.slices_completed}/{task.slices_total} tranches terminées ; vous pouvez reprendre l'audit depuis le point de contrôle."
             )
         elif snapshot.status == "partial":
-            task.error_message = "L'audit n'est pas entièrement terminé ; vous pouvez le reprendre depuis le point de contrôle."
+            task.error_message = snapshot.notice or "L'audit n'est pas entièrement terminé ; vous pouvez le reprendre depuis le point de contrôle."
         else:
             task.error_message = None
         if (

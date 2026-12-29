@@ -187,6 +187,10 @@ class AgentTask(Base):
     def progress_percentage(self) -> float:
         """计算进度百分比"""
         if self.status == AgentTaskStatus.COMPLETED:
+            if self.error_message:
+                # Arrêté avant la fin : jamais 100 %.
+                done, total = self.slices_completed or 0, self.slices_total or 0
+                return round(min(95.0, 95.0 * done / total), 1) if total else 0.0
             return 100.0
         if self.status in [AgentTaskStatus.FAILED, AgentTaskStatus.CANCELLED]:
             return 0.0
@@ -213,6 +217,9 @@ class AgentTask(Base):
             total = self.slices_total or 0
             completed = max(0, self.slices_completed or 0)
             fraction = min(completed, total) / total if total > 0 else 0.0
+        elif phase in (AgentTaskPhase.CRITIC, AgentTaskPhase.VERIFICATION):
+            # Part des failles déjà relues ou vérifiées, écrite à chaque relecture.
+            fraction = float((self.repo_stats or {}).get("review_fraction", fraction))
         elif phase == AgentTaskPhase.INDEXING and (self.total_files or 0) > 0:
             fraction = (self.indexed_files or 0) / self.total_files
         elif phase == AgentTaskPhase.ANALYSIS and (self.total_files or 0) > 0:

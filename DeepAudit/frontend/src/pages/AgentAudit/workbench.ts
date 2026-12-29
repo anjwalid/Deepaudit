@@ -52,6 +52,7 @@ export const statusLabels: Record<string, string> = {
   get verifying() { return i18n.t("agent:verifying"); },
   get reporting() { return i18n.t("agent:generatingReport"); },
   get completed() { return i18n.t("common:completed"); },
+  get incomplete() { return i18n.t("common:incomplete"); },
   get failed() { return i18n.t("common:failed"); },
   get cancelled() { return i18n.t("common:cancelled"); },
   get paused() { return i18n.t("common:paused"); },

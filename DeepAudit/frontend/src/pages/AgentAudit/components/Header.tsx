@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Loader2, Plus, RotateCcw, Square } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { auditStatus } from "@/shared/api/agentTasks";
 import { isV2Task } from "../workbench";
 import { formatTitle } from "../utils";
 import type { HeaderProps } from "../types";
@@ -22,7 +23,7 @@ export function Header({ task, isRunning, canCancel, isCancelling, onCancel, can
       </Link>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 lg:flex-nowrap">
         <h1 className="min-w-0 truncate text-base font-semibold" title={name}>{name}</h1>
-        <StatusBadge status={task.status} size="sm" />
+        <StatusBadge status={auditStatus(task)} size="sm" />
         <span className="shrink-0 text-xs text-muted-foreground">{v2
           ? `${engineLabel} / ${task.target_files?.length ? translate("agent:targetedDeepScanFiles", { length: task.target_files.length }) : translate("agent:fullRepositoryDeepScan")}`
           : translate("agent:legacyV1RecordReadOnly")}</span>

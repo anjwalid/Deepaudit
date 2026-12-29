@@ -143,6 +143,11 @@ export interface AgentTask {
   error_message: string | null;
 }
 
+/** Un audit arrêté avant la fin garde le statut « completed » en base : l'écran, lui, dit « Incomplet ». */
+export function auditStatus(task: Pick<AgentTask, "status" | "error_message" | "slices_completed" | "slices_total">): string {
+  return task.status === "completed" && (Boolean(task.error_message) || task.slices_completed < task.slices_total) ? "incomplete" : task.status;
+}
+
 export interface AgentFinding {
   id: string;
   candidate_id?: string | null;

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { uiLocale } from "@/i18n";
-import type { AgentTask } from "@/shared/api/agentTasks";
+import { auditStatus, type AgentTask } from "@/shared/api/agentTasks";
 import type { AuditTask, UnifiedTask } from "@/shared/types";
 import { severityClass } from "./severity";
 import { cn } from "@/shared/utils/utils";
@@ -11,6 +11,7 @@ export const runningStatuses = ["running", "initializing", "planning", "indexing
 
 const states: Record<string, [string, string]> = {
   completed: ["cyber-badge-success", "common:complete"],
+  incomplete: ["cyber-badge-warning", "common:incomplete"],
   failed: ["cyber-badge-danger", "common:failed"],
   cancelled: ["cyber-badge-muted", "common:cancelled"],
   paused: ["cyber-badge-warning", "common:paused"],
@@ -70,16 +71,17 @@ export default function AuditTable({ tasks, loading, detailed = false, actions, 
         const { task } = item;
         const type = t(agent ? "common:byAgents" : file?.task_type === "instant" ? "common:instantAnalysis" : "common:fileByFile");
         const name = (agent ? agent.name : file?.project?.name) || type;
+        const state = agent ? auditStatus(agent) : task.status;
         const running = runningStatuses.includes(task.status);
         const score = agent?.security_score ?? task.quality_score;
         return <tr key={`${item.kind}-${task.id}`}>
           <td className="max-w-96 max-sm:max-w-32">
             <Link to={agent ? `/agent-audit/${task.id}` : `/tasks/${task.id}`} className="row-link" title={name}>{name}</Link>
             {mixed && <span className="block text-xs text-muted-foreground">{type}</span>}
-            <TaskState status={task.status} className="sm:hidden" />
+            <TaskState status={state} className="sm:hidden" />
           </td>
           <td className="max-sm:hidden">
-            <TaskState status={task.status} />
+            <TaskState status={state} />
             {running && agent && <span className="ml-2 text-xs tabular-nums text-muted-foreground">{Math.round(agent.progress_percentage || 0)} %</span>}
           </td>
           {agent ? <SeverityCells counts={agent} /> : <td colSpan={4} className="text-center text-muted-foreground">

@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import CreateTaskDialog from "@/components/audit/CreateTaskDialog";
 import TerminalProgressDialog, { getTerminalTaskType } from "@/components/audit/TerminalProgressDialog";
 import ExportReportDialog from "@/components/reports/ExportReportDialog";
-import { getAgentTasks, cancelAgentTask, getAgentFindings, type AgentTask, type AgentFinding } from "@/shared/api/agentTasks";
+import { auditStatus, getAgentTasks, cancelAgentTask, getAgentFindings, type AgentTask, type AgentFinding } from "@/shared/api/agentTasks";
 import ReportExportDialog from "@/pages/AgentAudit/components/LazyReportExportDialog";
 
 // Zombie task detection config
@@ -257,7 +257,7 @@ export default function AuditTasks() {
   const filteredAgentTasks = agentTasks.filter(task => {
     const matchesSearch = (task.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       task.task_type.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+    const matchesStatus = statusFilter === "all" || auditStatus(task) === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -271,7 +271,8 @@ export default function AuditTasks() {
 
   const agentStats = {
     total: agentTasks.length,
-    completed: agentTasks.filter(t => t.status === 'completed').length,
+    completed: agentTasks.filter(t => auditStatus(t) === 'completed').length,
+    incomplete: agentTasks.filter(t => auditStatus(t) === 'incomplete').length,
     running: agentTasks.filter(t => t.status === 'running').length,
     failed: agentTasks.filter(t => t.status === 'failed').length,
   };
@@ -305,6 +306,7 @@ export default function AuditTasks() {
           { label: translate("common:completed"), value: currentStats.completed },
           { label: translate("common:running"), value: currentStats.running },
           { label: translate("common:failed"), value: currentStats.failed },
+          ...(activeTab === "agent" && agentStats.incomplete > 0 ? [{ label: translate("common:incomplete"), value: agentStats.incomplete }] : []),
         ]} />
         <Input type="search" className="w-full sm:w-64" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
           aria-label={translate(activeTab === "agent" ? "audit:searchAgentTasksByName" : "audit:searchByProjectOrTaskType")}
@@ -313,7 +315,7 @@ export default function AuditTasks() {
           <SelectTrigger aria-label={translate("common:status")} className="w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{translate("auth:allStatuses")}</SelectItem>
-            {(["running", "completed", "failed"] as const).map(value => <SelectItem key={value} value={value}>{translate(`common:${value}`)}</SelectItem>)}
+            {(["running", "completed", "incomplete", "failed"] as const).map(value => <SelectItem key={value} value={value}>{translate(`common:${value}`)}</SelectItem>)}
           </SelectContent>
         </Select>
         <Button onClick={() => activeTab === "agent" ? navigate("/") : setShowCreateDialog(true)}>

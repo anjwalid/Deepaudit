@@ -42,6 +42,12 @@ const STATUS_CONFIG: Record<string, {
     bg: "border-transparent",
     text: "text-green-700 dark:text-green-400",
   },
+  incomplete: {
+    icon: <AlertCircle className="w-3.5 h-3.5" />,
+    iconSm: <AlertCircle className="w-3 h-3" />,
+    bg: "border-transparent",
+    text: "text-amber-700 dark:text-amber-400",
+  },
   failed: {
     icon: <XCircle className="w-3.5 h-3.5" />,
     iconSm: <XCircle className="w-3 h-3" />,

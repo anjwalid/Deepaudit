@@ -58,6 +58,7 @@ export default {
   "collapse": "Collapse",
   "complete": "Complete",
   "completed": "Completed",
+  "incomplete": "Incomplete",
   "confirmDeletion": "Confirm deletion",
   "copiedToClipboard": "Copied to clipboard",
   "copy": "Copy",

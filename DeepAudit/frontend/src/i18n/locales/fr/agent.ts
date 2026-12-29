@@ -225,7 +225,7 @@ export default {
   "requestFailed": "Échec de la requête",
   "rerun": "Relancé",
   "resourceLoadError": "Chargement impossible : {{label}}",
-  "resumeFromCheckpoint": "Reprendre au point de contrôle",
+  "resumeFromCheckpoint": "Reprendre",
   "roundUnit": "tours",
   "rounds": "{{value1}} tours",
   "running": "En cours",

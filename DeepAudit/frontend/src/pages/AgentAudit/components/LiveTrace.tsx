@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { exportAgentEvents, type AgentFinding, type AgentTask, type AgentTreeNode } from "@/shared/api/agentTasks";
+import { auditStatus, exportAgentEvents, type AgentFinding, type AgentTask, type AgentTreeNode } from "@/shared/api/agentTasks";
 import { cn, downloadBlob } from "@/shared/utils/utils";
 import type { AgentAuditStateHook, TraceConnection } from "../hooks/useAgentAuditState";
 import type { TracePosition, TraceState } from "../trace";
@@ -164,7 +164,7 @@ function LiveTrace({ trace, state, view, findingsById, task, running, agent, onA
       if (viewport.current) viewport.current.scrollTop = 0;
     }
   }
-  const action = running ? runningNames.join(", ") || task.current_step || task.current_phase : statusLabels[task.status] ?? task.status;
+  const action = running ? runningNames.join(", ") || task.current_step || task.current_phase : statusLabels[auditStatus(task)] ?? task.status;
 
   return <>
     {agent && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-primary/25 bg-primary/10 px-4 py-1.5 text-xs text-primary">

@@ -129,7 +129,7 @@ describe("workbench route", () => {
     await userEvent.click(await screen.findByRole("tab", { name: "Constats et chaînes de preuves" }));
     expect(await screen.findByText("校验缺失")).toBeVisible();
     expect(projects.getProjectById).toHaveBeenCalledWith("project");
-    expect(screen.queryByRole("button", { name: "Reprendre au point de contrôle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Confirmer la vulnérabilité" })).toBeNull();
   });
 
@@ -223,7 +223,7 @@ describe("workbench route", () => {
     expect(api.getAgentBlackboard).not.toHaveBeenCalled();
     expect(api.getAgentSignals).not.toHaveBeenCalled();
     expect(api.streamAgentEvents).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Reprendre au point de contrôle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Review Agent/ }));
     expect(screen.getByRole("tab", { name: "Trace en direct" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("Filtrer par agent")).toHaveValue("one");
@@ -244,7 +244,7 @@ describe("workbench route", () => {
   it.each(["failed", "cancelled", "paused", "completed"])("offers checkpoint resume for an incomplete v2 %s task", async status => {
     vi.mocked(api.getAgentTask).mockResolvedValue(task({ status, slices_completed: status === "completed" ? 0 : 4 }));
     renderTask();
-    expect(await screen.findByRole("button", { name: "Reprendre au point de contrôle" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Reprendre" })).toBeEnabled();
   });
 
   it("offers resume after a failed slice on a partially completed task", async () => {
@@ -254,7 +254,7 @@ describe("workbench route", () => {
       findings_count: 0, duration_ms: 0,
     }]);
     renderTask();
-    expect(await screen.findByRole("button", { name: "Reprendre au point de contrôle" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Reprendre" })).toBeEnabled();
   });
 
   it("returns from history to live at the last durable sequence after a manual resume", async () => {
@@ -272,12 +272,12 @@ describe("workbench route", () => {
     });
     renderTask();
     expect(await screen.findByText("原有记录")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Reprendre au point de contrôle" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reprendre" }));
     expect(await screen.findByText("恢复后的记录")).toBeVisible();
     expect(api.resumeAgentTask).toHaveBeenCalledWith("task");
     expect(api.streamAgentEvents).toHaveBeenCalledWith("task", 9, expect.any(AbortSignal), expect.any(Function));
     expect(screen.getAllByText("原有记录")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Reprendre au point de contrôle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
   });
 
   it("recovers from a process crash after a live-only delta", async () => {

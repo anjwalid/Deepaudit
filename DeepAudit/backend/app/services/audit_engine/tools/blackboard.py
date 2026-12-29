@@ -1,6 +1,6 @@
 """Task memory, signal filtering and paginated artifact reads."""
 
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -66,10 +66,16 @@ class SummaryInput(FunctionSummary):
 
 
 class ReadBlackboardArgs(ToolArgs):
-    action: Literal["read_digest", "get_function_summary"]
+    action: Literal["read_digest", "get_function_summary"] = "read_digest"
     max_chars: int = Field(4000, ge=0)
     relevant_files: list[str] | None = None
     symbol_key: NonEmpty | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_empty(cls, value: Any) -> Any:
+        # Many models fill every declared field: null and "" mean "not used".
+        return {k: v for k, v in value.items() if v not in (None, "")} if isinstance(value, dict) else value
 
     @model_validator(mode="after")
     def check_payload(self) -> Self:
@@ -88,7 +94,8 @@ class ReadBlackboardArgs(ToolArgs):
             "read_digest": ("relevant_files", "max_chars"),
             "update_signal_triage": ("linked_finding_id",),
         }.get(self.action, ())
-        extras = self.model_fields_set.difference(("action", *required, *optional))
+        # A reading option on another action is harmless. A second write would be lost in silence.
+        extras = self.model_fields_set.difference(("action", "relevant_files", "max_chars", "symbol_key", *required, *optional))
         if extras:
             raise ValueError(f"Unexpected fields for {self.action}: {', '.join(sorted(extras))}")
         return self

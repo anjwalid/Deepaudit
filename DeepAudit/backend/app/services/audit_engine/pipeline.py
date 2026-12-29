@@ -124,6 +124,8 @@ class AuditPipelineResult(BaseModel):
     security_score: float | None = None
     warnings: list[str]
     error: str | None = None
+    # What is missing from an unfinished audit, and why.
+    notice: str | None = None
 
 
 StateSync = Callable[[AuditPipelineResult], Awaitable[None]]
