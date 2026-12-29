@@ -1,4 +1,6 @@
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { uiLocale } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { EngineMode } from "@/shared/api/agentTasks";
@@ -24,6 +26,8 @@ interface AgentEngineOptionsProps {
   timeout: string;
   onTimeoutChange: (value: string) => void;
   disabled?: boolean;
+  /** Champs ajoutés dans les options avancées. */
+  children?: ReactNode;
 }
 
 export function AgentEngineOptions({
@@ -36,8 +40,10 @@ export function AgentEngineOptions({
   timeout,
   onTimeoutChange,
   disabled = false,
+  children,
 }: AgentEngineOptionsProps) {
   const { t: translate } = useTranslation();
+  const [advanced, setAdvanced] = useState(false);
 
   const engines: { id: EngineMode; label: string; detail: string }[] = [
     {
@@ -53,7 +59,7 @@ export function AgentEngineOptions({
     {
       id: "deep_codeql",
       label: translate("agent:deepAnalysisCodeql"),
-      detail: "Layer A + GitHub CodeQL CLI",
+      detail: translate("agent:freeCodeqlRepositoryAnalysisIsAvailableForEligibleOpen"),
     },
   ];
 
@@ -83,39 +89,40 @@ export function AgentEngineOptions({
     },
   ];
 
+  const choice = (item: (typeof engines)[number]) => (
+    <label
+      key={item.id}
+      className={cn(
+        "flex cursor-pointer items-start gap-3 border border-border px-3 py-2.5 hover:border-foreground/40 focus-within:ring-2 focus-within:ring-primary",
+        engine === item.id && "border-primary bg-primary/5"
+      )}
+    >
+      <input
+        type="radio"
+        className="mt-1 accent-primary focus:outline-none"
+        name="engine_mode"
+        value={item.id}
+        checked={engine === item.id}
+        onChange={() => onEngineChange(item.id)}
+        disabled={disabled}
+      />
+      <span className="min-w-0">
+        <strong className="block text-sm font-semibold text-foreground">{item.label}</strong>
+        <span className="block text-sm text-muted-foreground">{item.detail}</span>
+      </span>
+    </label>
+  );
+  const budgetText = Number(budget) > 0
+    ? translate("agent:tokenLimitOf", { limit: Number(budget).toLocaleString(uiLocale()) })
+    : translate("agent:noTokenLimit");
+
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2" disabled={disabled}>
-        <legend className="mb-2 text-xs font-semibold text-muted-foreground">
+        <legend className="mb-2 text-sm font-semibold">
           {translate("agent:analysisEngine")}
         </legend>
-        {engines.map((item) => (
-          <label
-            key={item.id}
-            className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:border-primary/40 focus-within:ring-2 focus-within:ring-primary",
-              engine === item.id && "border-primary/60 bg-primary/10"
-            )}
-          >
-            <input
-              type="radio"
-              className="mt-1 accent-primary focus:outline-none"
-              name="engine_mode"
-              value={item.id}
-              checked={engine === item.id}
-              onChange={() => onEngineChange(item.id)}
-              disabled={disabled}
-            />
-            <span className="min-w-0">
-              <strong className="block text-sm font-semibold text-foreground">
-                {item.label}
-              </strong>
-              <span className="block text-xs text-muted-foreground">
-                {item.detail}
-              </span>
-            </span>
-          </label>
-        ))}
+        {engines.filter((item) => item.id !== "deep_codeql" || engine === item.id).map(choice)}
         {engine === "deep_codeql" && (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
             {translate("agent:freeCodeqlRepositoryAnalysisIsAvailableForEligibleOpen")}{" "}
@@ -131,38 +138,51 @@ export function AgentEngineOptions({
         )}
       </fieldset>
 
-      <fieldset disabled={disabled}>
-        <legend className="mb-2 text-xs font-semibold text-muted-foreground">
-          {translate("agent:concurrencyAndBudget")}
-        </legend>
-        <div className="grid grid-cols-3 gap-2.5">
-          {numericFields.map((field) => (
-            <label
-              key={field.key}
-              className="space-y-1 text-xs text-muted-foreground"
-            >
-              <span className="block">{field.label}</span>
-              <Input
-                type="number"
-                required
-                min={field.min}
-                max={field.max}
-                step="1"
-                value={field.value}
-                onChange={(e) => field.set(e.target.value)}
-                disabled={disabled}
-                className="h-9 cyber-input px-2.5 text-sm text-foreground"
-              />
-            </label>
-          ))}
+      {/* Un champ refusé dans une zone fermée bloquerait l'envoi sans explication : elle s'ouvre. */}
+      <details
+        className="border border-border"
+        open={advanced}
+        onToggle={(event) => setAdvanced(event.currentTarget.open)}
+        onInvalidCapture={() => setAdvanced(true)}
+      >
+        <summary className="cursor-pointer px-3 py-2.5 text-sm">
+          <span className="font-semibold">{translate("agent:advancedOptions")}</span>
+          <span className="ml-2 text-muted-foreground">{translate("agent:limitsSummary", { agents: concurrency || "—", budget: budgetText })}</span>
+        </summary>
+        <div className="space-y-5 border-t border-border p-3">
+          <fieldset disabled={disabled}>
+            <legend className="mb-2 text-xs font-semibold text-muted-foreground">
+              {translate("agent:concurrencyAndBudget")}
+            </legend>
+            <div className="grid items-end gap-3 sm:grid-cols-3">
+              {numericFields.map((field) => (
+                <label
+                  key={field.key}
+                  className="space-y-1 text-xs text-muted-foreground"
+                >
+                  <span className="block">{field.label}</span>
+                  <Input
+                    type="number"
+                    required
+                    min={field.min}
+                    max={field.max}
+                    step="1"
+                    value={field.value}
+                    onChange={(e) => field.set(e.target.value)}
+                    disabled={disabled}
+                    className="h-9 cyber-input px-2.5 text-sm text-foreground"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {translate("agent:tokenBudgetReferenceHint")}
+            </p>
+          </fieldset>
+          {engine !== "deep_codeql" && choice(engines[2])}
+          {children}
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          {translate("agent:deepScansCoverTheEntireRepositoryAndRelatedVariants")}
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground/85">
-          {translate("agent:tokenBudgetReferenceHint")}
-        </p>
-      </fieldset>
+      </details>
     </div>
   );
 }

@@ -922,7 +922,7 @@ async def sync_pipeline_state(
         elif snapshot.status == "budget_exhausted":
             budget_cap = f" / {task.token_budget:,}" if task.token_budget else ""
             task.error_message = (
-                f"Budget de tokens épuisé ({task.tokens_used:,}{budget_cap} consommés), {task.slices_completed}/{task.slices_total} tranches terminées ; vous pouvez reprendre l'audit depuis le point de contrôle."
+                f"Budget de tokens épuisé ({task.tokens_used:,}{budget_cap} consommés), {task.slices_completed}/{task.slices_total} parties terminées ; vous pouvez reprendre l'audit depuis le point de contrôle."
             )
         elif snapshot.status == "partial":
             task.error_message = snapshot.notice or "L'audit n'est pas entièrement terminé ; vous pouvez le reprendre depuis le point de contrôle."
@@ -1992,7 +1992,7 @@ def build_markdown_report(
     active = [f for f in findings if f.critic_verdict != CriticVerdict.REJECTED_FP]
     rejected_count = sum(1 for f in findings if f.critic_verdict == CriticVerdict.REJECTED_FP)
     review = t(
-        " (vérifiés : `{verified}`, faux positifs rejetés par le Critic : `{rejected}`)",
+        " (vérifiés : `{verified}`, fausses alertes retirées : `{rejected}`)",
         " (Verified `{verified}`, Rejected by Critic as false positives `{rejected}`)",
     ).format(verified=sum(1 for f in active if f.is_verified), rejected=rejected_count)
     lines = [
@@ -2003,7 +2003,7 @@ def build_markdown_report(
         f"- **{t('Statut de la tâche', 'Task Status')}**: `{task.status}`",
         f"- **{t('Score de sécurité', 'Security Score')}**: `{task.security_score if task.security_score is not None else 'N/A'}`",
         f"- **{t('Vulnérabilités valides', 'Active Findings')}**: `{len(active)}`{review}",
-        f"- **{t('Couverture', 'Coverage')}**: {t('Tranches', 'Slices')} `{task.slices_completed or 0}/{task.slices_total or 0}` | {t('Signaux SAST', 'SAST Signals')} `{task.signals_triaged or 0}/{task.signals_total or 0}`",
+        f"- **{t('Couverture', 'Coverage')}**: {t('Parties du code analysées', 'Slices')} `{task.slices_completed or 0}/{task.slices_total or 0}` | {t('Alertes automatiques étudiées', 'SAST Signals')} `{task.signals_triaged or 0}/{task.signals_total or 0}`",
         "",
         "---",
         "",
@@ -2016,7 +2016,7 @@ def build_markdown_report(
         if (task.slices_completed or 0) == 0 and (task.slices_total or 0) > 0:
             lines.append(
                 t(
-                    "Cet audit n'a terminé aucune tranche (vérifiez le budget de tokens ou les erreurs) ; aucune conclusion valide pour le moment.",
+                    "Cet audit n'a terminé aucune partie du code (vérifiez le budget de tokens ou les erreurs) ; aucune conclusion valide pour le moment.",
                     "No slices were completed. Check the token budget or error messages. No conclusion can be drawn about vulnerabilities.",
                 )
             )
@@ -2042,7 +2042,7 @@ def build_markdown_report(
                 f"- **{t('Type / CWE', 'Type / CWE')}**: `{f.vulnerability_type}`"
                 + (f" (`{f.cwe_id}`)" if f.cwe_id else ""),
                 f"- **{t('Emplacement principal', 'Primary Location')}**: `{loc}`",
-                f"- **{t('Niveau de vérification', 'Verification Tier')}**: `{f.verification_tier or 'unverified'}` | **{t('Verdict du Critic', 'Critic Verdict')}**: `{f.critic_verdict or 'N/A'}`",
+                f"- **{t('Niveau de vérification', 'Verification Tier')}**: `{f.verification_tier or 'unverified'}` | **{t('Avis du relecteur', 'Critic Verdict')}**: `{f.critic_verdict or 'N/A'}`",
                 "",
             ]
         )

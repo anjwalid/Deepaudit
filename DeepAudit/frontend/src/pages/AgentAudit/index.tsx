@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { AlertTriangle, Fingerprint, ListFilter, ShieldCheck, Terminal, Workflow } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { AgentErrorBoundary } from "./components/AgentErrorBoundary";
 import { SplashScreen } from "./components/SplashScreen";
 import { Header } from "./components/Header";
 import { StatsPanel } from "./components/StatsPanel";
+import { AuditSummary } from "./components/AuditSummary";
 import { FindingsPanel } from "./components/FindingsPanel";
 import { AuditSidebar } from "./components/AuditSidebar";
 import { TraceSection } from "./components/LiveTrace";
@@ -29,7 +30,11 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
   const audit = useAgentAuditState(taskId);
   const { user } = useAuth();
   const { canCancel, canScan, canTriage } = useTaskPermissions(audit.task.data, user);
-  const [tab, setTab] = useState("trace");
+  // À l'ouverture : le journal pendant l'audit, les résultats une fois fini. Ensuite, l'onglet ne bouge plus tout seul.
+  const [chosenTab, setTab] = useState<string | null>(null);
+  const openedOn = useRef<string | null>(null);
+  if (!openedOn.current && audit.task.data) openedOn.current = audit.running ? "trace" : "findings";
+  const tab = chosenTab ?? openedOn.current ?? "findings";
   const [sideTab, setSideTab] = useState("tree");
   const [signalId, setSignalId] = useState<string | null>(null);
   const [agent, setAgent] = useState("");
@@ -87,8 +92,8 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
         (task.slices_total > 0 && task.slices_completed === 0)
       );
       const panels = [
-        { key: "trace", label: translate("agent:liveTrace"), icon: Terminal },
         { key: "findings", label: translate("agent:findingsAndEvidenceChains"), icon: ShieldCheck, count: audit.findings.data?.filter(f => !audit.v2 || f.critic_verdict !== "rejected_fp").length ?? task.findings_count },
+        { key: "trace", label: translate("agent:liveTrace"), icon: Terminal },
         ...(audit.v2 ? [{ key: "schema", label: translate("agent:schema"), icon: Workflow },
           { key: "surface", label: translate("agent:attackSurfaceAndSharedBlackboard"), icon: Fingerprint },
           { key: "signals", label: translate("agent:sastSignalPool"), icon: ListFilter, count: audit.signals.data?.length ?? task.signals_total }] : []),
@@ -115,6 +120,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
               </div>
             </TraceSection>
             <TabsContent value="findings" className={content}>
+              <AuditSummary task={task} running={audit.running} />
               <ResourceView resource={audit.findings} label={translate("agent:vulnerabilityFindings")}>{findings => <FindingsPanel key={focusId} findings={findings} legacy={!audit.v2} canTriage={canTriage} focusId={focusId} refresh={audit.findings.refresh} />}</ResourceView>
             </TabsContent>
             {audit.v2 && <>
@@ -129,7 +135,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
               </TabsContent>
             </>}
           </Tabs>
-          <aside aria-label={translate("agent:auditNavigation")} className={cn(tab === "schema" && "lg:hidden", "flex min-h-0 w-full shrink-0 flex-col border-t border-border bg-background lg:w-[320px] lg:border-t-0 xl:w-[360px]")}>
+          <aside aria-label={translate("agent:auditNavigation")} className={cn("flex min-h-0 w-full shrink-0 flex-col border-t border-border bg-background lg:w-[320px] lg:border-t-0 xl:w-[360px]", (tab === "schema" || tab === "findings") && "hidden lg:hidden")}>
             <AuditSidebar audit={audit} agent={agent} onAgent={selectAgent} tab={sideTab} onTab={selectSideTab} />
             <StatsPanel task={task} findings={audit.findings.data} onFindings={() => { setFocusId(null); setTab("findings"); }} />
           </aside>

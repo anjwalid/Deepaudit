@@ -11,9 +11,7 @@ import {
 import { api } from "@/shared/config/database";
 import type { UnifiedTask } from "@/shared/types";
 import { Link } from "react-router-dom";
-import { getRuleSets } from "@/shared/api/rules";
-import { getPromptTemplates } from "@/shared/api/prompts";
-import { getAgentTasks, type AgentTask } from "@/shared/api/agentTasks";
+import { auditStatus, getAgentTasks, type AgentTask } from "@/shared/api/agentTasks";
 
 const issueTypes: Record<string, { name: string }> = {
   security: { name: "dashboard:securityIssues" },
@@ -22,6 +20,9 @@ const issueTypes: Record<string, { name: string }> = {
   style: { name: "common:codeStyle" },
   maintainability: { name: "common:maintainability" },
 };
+
+/** « sensitive_data_exposure » → « Sensitive data exposure », quand le type n'a pas de traduction. */
+const readable = (type: string) => type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ");
 
 const tooltipClassName = "bg-popover text-popover-foreground border border-border rounded-md px-3 py-2 shadow-md text-xs";
 
@@ -69,17 +70,6 @@ export default function Dashboard() {
   const { data: projects } = useAsync(api.getProjects);
   const { data: activity, loading: loadingActivity } = useAsync(loadTaskActivity);
   const { data: distribution, loading: loadingDistribution } = useAsync(api.getTaskStats);
-  const { data: ruleStats, loading: loadingRules } = useAsync(async () => {
-    const { items } = await getRuleSets();
-    return {
-      total: items.reduce((sum, item) => sum + item.rules_count, 0),
-      enabled: items.reduce((sum, item) => sum + item.enabled_rules_count, 0),
-    };
-  });
-  const { data: templateStats, loading: loadingTemplates } = useAsync(async () => {
-    const { items } = await getPromptTemplates();
-    return { total: items.length, active: items.filter(item => item.is_active).length };
-  });
   const recentTasks = activity?.recentTasks ?? [];
   const dateCounts = new Map<string, number>();
   const qualityTrendData = (activity?.qualityTrendData ?? []).map(point => {
@@ -92,10 +82,10 @@ export default function Dashboard() {
   const totalIssues = issueCounts.reduce((sum, [, value]) => sum + value, 0);
   const issueTypeData = issueCounts.map(([type, value]) => ({
     type,
-    name: translate(issueTypes[type]?.name ?? type, { defaultValue: type }),
+    name: issueTypes[type] ? translate(issueTypes[type].name) : translate(`dashboard:vuln_${type}`, { defaultValue: readable(type) }),
     value,
     percentage: Math.round(value * 100 / totalIssues),
-  }));
+  })).sort((a, b) => b.value - a.value).slice(0, 8);
   const pendingStat = loadingStats ? "—" : 0;
 
   const running = recentTasks.filter(({ task }) => runningStatuses.includes(task.status)).length;
@@ -107,9 +97,6 @@ export default function Dashboard() {
     { label: translate("common:auditTasks"), value: stats?.total_tasks ?? pendingStat, note: `${translate("dashboard:completed")} ${stats?.completed_tasks ?? pendingStat}` },
     { label: translate("dashboard:runningTasks"), value: loadingActivity ? "—" : running },
     { label: translate("dashboard:openIssues"), value: stats ? stats.total_issues - stats.resolved_issues : pendingStat },
-    { label: translate("common:averageQualityScore"), value: stats?.avg_quality_score?.toFixed(1) ?? (loadingStats ? "—" : "0.0") },
-    { label: translate("common:auditRules"), value: loadingRules ? "—" : `${ruleStats?.enabled ?? 0}/${ruleStats?.total ?? 0}` },
-    { label: translate("common:promptTemplate"), value: loadingTemplates ? "—" : `${templateStats?.active ?? 0}/${templateStats?.total ?? 0}` },
   ];
   const largest = Math.max(...issueTypeData.map(entry => entry.value), 1);
 
@@ -130,14 +117,15 @@ export default function Dashboard() {
             <th scope="col" className="!text-right max-sm:hidden">{translate("dashboard:lastAudit")}</th>
           </tr></thead>
           <tbody>{risks.map(task => {
-            const score = Math.round(task.security_score ?? 0);
+            const score = task.security_score == null ? null : Math.round(task.security_score);
             const name = projectNames.get(task.project_id) ?? task.name ?? translate("common:unknownProject");
             return <tr key={task.id}>
               <td className="max-w-72 max-sm:max-w-36"><Link to={`/projects/${task.project_id}`} className="row-link" title={name}>{name}</Link></td>
               <SeverityCells counts={task} />
               <td className="max-md:hidden"><div className="flex items-center gap-3">
-                <span aria-hidden="true" className="h-1.5 flex-1 bg-muted"><span className="block h-full bg-foreground/60" style={{ width: `${score}%` }} /></span>
-                <span className="w-7 text-right font-semibold tabular-nums">{score}</span>
+                {score == null ? <span className="text-sm text-muted-foreground">{translate(auditStatus(task) === "incomplete" ? "common:incomplete" : "dashboard:noScore")}</span> : <>
+                  <span aria-hidden="true" className="h-1.5 flex-1 bg-muted"><span className="block h-full bg-foreground/60" style={{ width: `${score}%` }} /></span>
+                  <span className="w-7 text-right font-semibold tabular-nums">{score}</span></>}
               </div></td>
               <td className="whitespace-nowrap text-right max-sm:hidden"><Link to={`/agent-audit/${task.id}`} className="tabular-nums underline-offset-2 hover:underline">{new Date(task.completed_at ?? task.created_at).toLocaleDateString(uiLocale())}</Link></td>
             </tr>;
@@ -166,7 +154,7 @@ export default function Dashboard() {
             {issueTypeData.length > 0 ? <ul aria-label={translate("dashboard:issuesByType")} className="space-y-2.5 px-4 py-3 text-sm">
               {issueTypeData.map(({ type, name, value, percentage }) => <li key={type}>
                 <div className="flex justify-between gap-3"><span className="min-w-0 break-words">{name}</span><span className="shrink-0 tabular-nums">{value.toLocaleString(uiLocale())} ({percentage}%)</span></div>
-                <span aria-hidden="true" className="mt-1 block h-1.5 bg-muted"><span className={`block h-full ${type === "security" ? "bg-[#c8401f]" : "bg-foreground/45"}`} style={{ width: `${100 * value / largest}%` }} /></span>
+                <span aria-hidden="true" className="mt-1 block h-1.5 bg-muted"><span className={"block h-full bg-foreground/60"} style={{ width: `${100 * value / largest}%` }} /></span>
               </li>)}
             </ul> : <EmptyRow title={translate(loadingDistribution ? "common:uiLoading" : "dashboard:noIssueDistributionDataYet")} />}
           </Panel>

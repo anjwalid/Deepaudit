@@ -75,7 +75,8 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         if (!active) return;
         setBranches(result.branches.length ? result.branches : [fallback]);
         setBranch(result.default_branch || result.branches[0] || fallback);
-        if (result.error) toast.error(result.error);
+        // Le détail technique ne dit pas quoi faire ; ce message, si.
+        if (result.error) toast.error(translate("agent:couldNotLoadBranchesUsingTheProjectDefault"));
       }).catch(() => {
         if (!active) return;
         setBranches([fallback]); setBranch(fallback); toast.error(translate("agent:couldNotLoadBranchesUsingTheProjectDefault"));
@@ -141,11 +142,11 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         </div>
 
         {repo && (
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-blue-50 p-3 text-sm dark:bg-blue-950/20">
-            <GitBranch className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-            <span className="font-mono text-sm text-muted-foreground">{translate("common:branch")}</span>
+          <div className="flex items-center gap-3 text-sm">
+            <GitBranch className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="text-muted-foreground">{translate("common:branch")}</span>
             {loadingBranches ? (
-              <Loader2 className="h-4 w-4 motion-safe:animate-spin text-blue-600 dark:text-blue-400" />
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin text-muted-foreground" />
             ) : (
               <BranchSelector className="flex-1" value={branch} branches={branches} onChange={value => { setBranch(value); setFiles(""); }} />
             )}
@@ -189,13 +190,8 @@ function Configuration({ projects: available, loading, close, createStaticTask }
           timeout={timeout}
           onTimeoutChange={setTimeoutSeconds}
           disabled={saving}
-        />
-
-        <details className="rounded-lg border border-border bg-muted/30 p-3">
-          <summary className="cursor-pointer rounded text-xs font-semibold text-muted-foreground hover:text-foreground">
-            {translate("agent:taskDetailsAndAuditScope")}
-          </summary>
-          <div className="mt-3 space-y-3">
+        >
+          <div className="space-y-3">
             <AgentMetadataFields
               name={name}
               onNameChange={setName}
@@ -219,7 +215,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
               {translate("agent:selectProjectFiles")}
             </Button>
           </div>
-        </details>
+        </AgentEngineOptions>
       </div>
 
       <DialogFooter className="cyber-dialog-footer items-center bg-muted px-5 py-3">
@@ -259,7 +255,7 @@ export default function CreateAgentTaskDialog({ open, onOpenChange, createStatic
               <DialogTitle className="text-base font-semibold tracking-normal text-foreground">
                 {translate("agent:newWhiteBoxAudit")}
               </DialogTitle>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {translate("agent:crossFileReviewAndEvidenceChains")}
               </p>
             </div>

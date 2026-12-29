@@ -25,7 +25,7 @@ export function Header({ task, isRunning, canCancel, isCancelling, onCancel, can
         <h1 className="min-w-0 truncate text-base font-semibold" title={name}>{name}</h1>
         <StatusBadge status={auditStatus(task)} size="sm" />
         <span className="shrink-0 text-xs text-muted-foreground">{v2
-          ? `${engineLabel} / ${task.target_files?.length ? translate("agent:targetedDeepScanFiles", { length: task.target_files.length }) : translate("agent:fullRepositoryDeepScan")}`
+          ? `${engineLabel}, ${task.target_files?.length ? translate("agent:targetedDeepScanFiles", { length: task.target_files.length }) : translate("agent:fullRepositoryDeepScan")}`
           : translate("agent:legacyV1RecordReadOnly")}</span>
       </div>
     </div>

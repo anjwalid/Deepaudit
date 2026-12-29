@@ -49,7 +49,7 @@ describe("audit presentation", () => {
       expect(findingGroup(finding({ verification_tier: tier, critic_verdict: null }), false)).toBe("review");
       expect(findingGroup(finding({ verification_tier: tier, critic_verdict: "rejected_fp" }), false)).toBe("rejected");
     }
-    expect(tierLabel("tier_b_script")).toContain("Niveau B");
+    expect(tierLabel("tier_b_script")).toBe("Vérifiée par un script");
     expect(tierLabel("unverified")).toBe("En attente de vérification");
     expect(verdictLabel("rejected_fp")).toBe("Faux positif rejeté");
     expect(verdictLabel(null)).toBe("En attente de revue");
@@ -71,7 +71,8 @@ describe("audit presentation", () => {
     expect(locationLabel("a.ts", 2, 2)).toBe("a.ts:2");
     render(<EvidenceChainViewer steps={steps} />);
     const entries = screen.getAllByRole("listitem");
-    expect(entries[0]).toHaveTextContent("Source");
+    expect(entries[0]).toHaveTextContent("Entrée de la donnée");
+    expect(entries[1]).toHaveTextContent("Point dangereux");
     expect(entries[1]).toHaveTextContent("b.ts:12-13");
     const summary = screen.getByText("Voir le code");
     await userEvent.click(summary);
@@ -100,6 +101,8 @@ const renderTask = () => render(<MemoryRouter initialEntries={["/agent-audit/tas
   <Routes><Route path="/agent-audit/:taskId" element={<AgentAuditPage />} /></Routes>
 </MemoryRouter>);
 
+const openJournal = async () => userEvent.click(await screen.findByRole("tab", { name: "Journal" }));
+
 function recorded(sequence: number, message: string, fields: Partial<api.AgentEvent> = {}): api.AgentEvent {
   return { id: String(sequence), task_id: "task", event_type: "info", phase: null, sequence, message,
     tool_name: null, tool_duration_ms: null, finding_id: null, timestamp: "2026-01-01T00:00:00Z", ...fields };
@@ -126,8 +129,8 @@ describe("workbench route", () => {
     vi.mocked(projects.getProjectById).mockResolvedValue(access === "viewer" ? { ...project, current_user_role: "viewer" } : null);
     vi.mocked(api.getAgentTask).mockResolvedValue(task({ status: "failed" }));
     renderTask();
-    await userEvent.click(await screen.findByRole("tab", { name: "Constats et chaînes de preuves" }));
-    expect(await screen.findByText("校验缺失")).toBeVisible();
+    await userEvent.click(await screen.findByRole("tab", { name: "Résultats" }));
+    expect(await screen.findByRole("heading", { name: "校验缺失" })).toBeVisible();
     expect(projects.getProjectById).toHaveBeenCalledWith("project");
     expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Confirmer la vulnérabilité" })).toBeNull();
@@ -154,7 +157,7 @@ describe("workbench route", () => {
     render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Suspense fallback={null}><AppRoutes /></Suspense>
     </MemoryRouter>);
-    if (path.endsWith("/task")) expect(await screen.findByRole("tab", { name: "Trace en direct" })).toBeVisible();
+    if (path.endsWith("/task")) expect(await screen.findByRole("tab", { name: "Journal" })).toBeVisible();
     else expect(await screen.findByRole("button", { name: "Nouvel audit" })).toBeVisible();
   });
 
@@ -172,16 +175,16 @@ describe("workbench route", () => {
       verified_by: null, verification_status: null, verification_tier: null,
     }] });
     renderTask();
-    await userEvent.click(await screen.findByRole("tab", { name: "Schéma" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Équipe d'agents" }));
     const hunters = within(await screen.findByRole("region", { name: "Chasseurs" }));
     const found = await hunters.findByRole("button", { name: "Suivre la faille : Montant modifiable" });
     expect(hunters.getByText("1 zone sans faille").closest("details")).not.toHaveAttribute("open");
-    expect(within(screen.getByRole("region", { name: "Critic" })).getByRole("button", { name: /Montant modifiable, Examen en cours/ })).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Relecteur" })).getByRole("button", { name: /Montant modifiable, Examen en cours/ })).toBeVisible();
     await userEvent.click(found);
     expect(found).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Voir la chaîne de preuves" }));
-    expect(screen.getByRole("tab", { name: "Constats et chaînes de preuves" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("校验缺失")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Résultats" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "校验缺失" })).toBeVisible();
   });
 
   it("shows the rerun label on a superseded tree node", async () => {
@@ -194,8 +197,8 @@ describe("workbench route", () => {
   });
 
   it.each([
-    [null, "Moteur standard / Analyse approfondie de tout le dépôt"],
-    [["src/a.ts", "src/b.ts"], "Moteur standard / Analyse approfondie ciblée (2 fichiers)"],
+    [null, "Audit normal, tout le dépôt"],
+    [["src/a.ts", "src/b.ts"], "Audit normal, 2 fichiers choisis"],
   ] as const)("shows the v2 review scope for %j", async (files, label) => {
     vi.mocked(api.getAgentTask).mockResolvedValue(task({ audit_profile: "quick", target_files: files && [...files] }));
     renderTask();
@@ -210,22 +213,24 @@ describe("workbench route", () => {
     }, recorded(2, "其他 Agent 的记录", { agent_id: "two" })]);
     renderTask();
     expect(await screen.findByText("Ancien enregistrement v1 (lecture seule)")).toBeVisible();
-    expect(screen.getByRole("tab", { name: "Trace en direct" })).toHaveAttribute("aria-selected", "true");
+    // Un audit fini s'ouvre sur ses résultats.
+    expect(screen.getByRole("tab", { name: "Résultats" })).toHaveAttribute("aria-selected", "true");
+    await openJournal();
     expect(await screen.findByText("Relecture de l'historique")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Arrêter la tâche" })).toBeNull();
-    await userEvent.click(screen.getByRole("tab", { name: "Constats et chaînes de preuves" }));
-    expect(await screen.findByText("校验缺失")).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Résultats" }));
+    expect(await screen.findByRole("heading", { name: "校验缺失" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Confirmer la vulnérabilité" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Tranches d'audit" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Surface d'attaque et tableau partagé" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Réserve de signaux SAST" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Parties du code" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Notes des agents" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Alertes automatiques" })).toBeNull();
     expect(api.getAgentSlices).not.toHaveBeenCalled();
     expect(api.getAgentBlackboard).not.toHaveBeenCalled();
     expect(api.getAgentSignals).not.toHaveBeenCalled();
     expect(api.streamAgentEvents).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Reprendre" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Review Agent/ }));
-    expect(screen.getByRole("tab", { name: "Trace en direct" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Journal" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("Filtrer par agent")).toHaveValue("one");
     expect(screen.getByText("历史执行事件")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Détails de l'agent" })).toBeVisible();
@@ -271,6 +276,7 @@ describe("workbench route", () => {
       await new Promise(resolve => signal?.addEventListener("abort", resolve, { once: true }));
     });
     renderTask();
+    await openJournal();
     expect(await screen.findByText("原有记录")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Reprendre" }));
     expect(await screen.findByText("恢复后的记录")).toBeVisible();
@@ -311,14 +317,13 @@ describe("workbench route", () => {
     const rejected = finding({ id: "fp", title: "已检查的信号", critic_verdict: "rejected_fp", critic_confidence: 0, critic_reasoning: "已有校验", counter_evidence: [{ check: "validator" }] });
     vi.mocked(api.getAgentFindings).mockResolvedValue([confirmed, rejected]);
     renderTask();
-    expect(await screen.findByRole("tab", { name: "Trace en direct" })).toHaveAttribute("aria-selected", "true");
-    await userEvent.click(screen.getByRole("tab", { name: "Constats et chaînes de preuves" }));
-    expect(await screen.findByText("校验缺失")).toBeVisible();
+    expect(await screen.findByRole("tab", { name: "Résultats" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("heading", { name: "校验缺失" })).toBeVisible();
     expect(api.getAgentFindings).toHaveBeenCalledWith("task", { include_rejected: true, skip: 0, limit: 200 });
-    expect(screen.getByRole("meter", { name: "Couverture des tranches" })).toHaveAttribute("aria-valuenow", "75");
+    expect(screen.getByRole("meter", { name: "Parties du code analysées" })).toHaveAttribute("aria-valuenow", "75");
     expect(screen.getByText("Taux d'utilisation du cache de prompts 25%")).toBeVisible();
     expect(screen.getByLabelText("Phase d'audit").children).toHaveLength(6);
-    await userEvent.click(screen.getByRole("button", { name: /Faux positifs rejetés par le Critic.*1/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Fausses alertes.*1/ }));
     expect(screen.getByText("已有校验")).toBeVisible();
     expect(screen.getByText("0%")).toBeVisible();
     expect(screen.getByText("validator")).toBeVisible();
@@ -328,7 +333,7 @@ describe("workbench route", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Marquer comme faux positif" })).toBeDisabled());
     expect(api.updateAgentFinding).toHaveBeenCalledWith("task", "fp", { status: "false_positive" });
     fireEvent.change(screen.getByRole("combobox", { name: "Gravité" }), { target: { value: "low" } });
-    expect(screen.getByText("Aucun constat ne correspond à ces filtres")).toBeVisible();
+    expect(screen.getByText("Aucune faille ne correspond à ces filtres")).toBeVisible();
   });
 
   it("combines finding type, keyword and manual status across the automated groups", async () => {
@@ -342,7 +347,7 @@ describe("workbench route", () => {
       finding({ id: "owner", title: "Owner check", vulnerability_type: "Access", status: "confirmed", file_path: "src/owner.ts" }),
     ]);
     renderTask();
-    await user.click(await screen.findByRole("tab", { name: "Constats et chaînes de preuves" }));
+    await user.click(await screen.findByRole("tab", { name: "Résultats" }));
     const type = screen.getByRole("combobox", { name: "Type de vulnérabilité" });
     const status = screen.getByRole("combobox", { name: "Statut de tri" });
     const severity = screen.getByRole("combobox", { name: "Gravité" });
@@ -350,15 +355,15 @@ describe("workbench route", () => {
     expect(within(type).getAllByRole("option").map(option => option.textContent)).toEqual(["Tous les types", "Access", "Validation"]);
 
     await user.selectOptions(type, "Validation");
-    expect(screen.getByText("Legacy input")).toBeVisible();
+    expect(screen.getAllByText("Legacy input")[0]).toBeVisible();
     expect(screen.queryByText("Role check")).toBeNull();
     await user.selectOptions(status, "needs_review");
-    expect(screen.getByText("Amount limit")).toBeVisible();
+    expect(screen.getAllByText("Amount limit")[0]).toBeVisible();
     expect(screen.queryByText("Legacy input")).toBeNull();
-    expect(screen.getByRole("button", { name: /Constats à confiance élevée.*1/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Confirmées.*1/ })).toHaveAttribute("aria-pressed", "true");
     await user.selectOptions(severity, "high");
     await user.type(search, "cWe-99");
-    expect(screen.getByText("Aucun constat ne correspond à ces filtres")).toBeVisible();
+    expect(screen.getByText("Aucune faille ne correspond à ces filtres")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Effacer les filtres" }));
     expect(search).toHaveValue("");
@@ -368,17 +373,17 @@ describe("workbench route", () => {
     for (const term of ["AMOUNT", "LEDGER", "  cWe-20  ", "precision"]) {
       fireEvent.change(search, { target: { value: term } });
       expect(screen.getAllByRole("article")).toHaveLength(1);
-      expect(screen.getByText("Amount limit")).toBeVisible();
+      expect(screen.getAllByText("Amount limit")[0]).toBeVisible();
     }
     fireEvent.change(search, { target: { value: "vALIDation" } });
     expect(screen.getAllByRole("article")).toHaveLength(2);
     await user.clear(search);
     await user.selectOptions(status, "new");
     expect(screen.getAllByRole("article")).toHaveLength(2);
-    expect(screen.getByText("Legacy input")).toBeVisible();
-    expect(screen.getByText("Role check")).toBeVisible();
+    expect(screen.getAllByText("Legacy input")[0]).toBeVisible();
+    expect(screen.getAllByText("Role check")[0]).toBeVisible();
     await user.selectOptions(status, "confirmed");
-    expect(screen.getByText("Owner check")).toBeVisible();
+    expect(screen.getAllByText("Owner check")[0]).toBeVisible();
   });
 
   it("marks a finding as suspicious and displays the refreshed needs_review status", async () => {
@@ -387,17 +392,17 @@ describe("workbench route", () => {
     const updated = { ...entry, status: "needs_review" };
     vi.mocked(api.getAgentFindings).mockResolvedValue([entry]);
     renderTask();
-    await user.click(await screen.findByRole("tab", { name: "Constats et chaînes de preuves" }));
+    await user.click(await screen.findByRole("tab", { name: "Résultats" }));
     const status = screen.getByRole("combobox", { name: "Statut de tri" });
     await user.selectOptions(status, "new");
     vi.mocked(api.updateAgentFinding).mockResolvedValue(updated);
     vi.mocked(api.getAgentFindings).mockResolvedValue([updated]);
     await user.click(screen.getByRole("button", { name: "Suspect / À vérifier" }));
     expect(api.updateAgentFinding).toHaveBeenCalledWith(entry.task_id, entry.id, { status: "needs_review" });
-    expect(await screen.findByText("Aucun constat ne correspond à ces filtres")).toBeVisible();
+    expect(await screen.findByText("Aucune faille ne correspond à ces filtres")).toBeVisible();
     await user.selectOptions(status, "needs_review");
     expect(screen.getByRole("button", { name: "Suspect / À vérifier" })).toBeDisabled();
-    expect(screen.getByText("Tri manuel")).toHaveTextContent("Suspect / À vérifier");
+    expect(screen.getByText("Votre décision :")).toHaveTextContent("Suspect / À vérifier");
   });
 
   it("links agents to slices and custom rules to recorded signal hits and findings", async () => {
@@ -416,31 +421,31 @@ describe("workbench route", () => {
       cluster_key: "input", triage_status: "confirmed", linked_finding_id: "finding",
     }]);
     renderTask();
-    await userEvent.click(await screen.findByRole("tab", { name: "Tranches d'audit" }));
-    expect(screen.getByText("Reste 1 tranches reportées faute de quota").closest("details")).toHaveAttribute("open");
+    await userEvent.click(await screen.findByRole("tab", { name: "Parties du code" }));
+    expect(screen.getByText("Reste 1 parties reportées faute de budget").closest("details")).toHaveAttribute("open");
     await userEvent.click(screen.getByRole("tab", { name: "Arbre d'exécution des agents" }));
     await userEvent.click(await screen.findByRole("button", { name: "校验模块" }));
     expect(screen.getByText("src/input.ts")).toBeVisible();
     expect(screen.getByText("Ignoré faute de budget")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Agent one" }));
     expect(screen.getByRole("heading", { name: "Détails de l'agent" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /Tranches attribuées.*校验模块/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Partie du code confiée.*校验模块/ }));
     expect(screen.getByLabelText("Filtrer par agent")).toHaveValue("");
     expect(screen.getByText("src/input.ts")).toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Surface d'attaque et tableau partagé" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Notes des agents" }));
     expect(screen.getByText("1 signaux liés")).toBeVisible();
     await userEvent.click(screen.getByText("1 signaux liés"));
     await userEvent.click(screen.getByRole("button", { name: /src\/input.ts:1-2.*输入范围/ }));
-    expect(screen.getByRole("tab", { name: "Réserve de signaux SAST" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "Voir le constat lié" })).toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Surface d'attaque et tableau partagé" }));
-    await userEvent.click(screen.getByRole("tab", { name: "Réserve de signaux SAST" }));
+    expect(screen.getByRole("tab", { name: "Alertes automatiques" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Voir la faille liée" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Notes des agents" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Alertes automatiques" }));
     fireEvent.change(screen.getByLabelText("Source du signal"), { target: { value: "bandit" } });
     expect(screen.getByText("Aucun signal ne correspond à ces filtres")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Source du signal"), { target: { value: "custom_rule" } });
     await userEvent.click(screen.getByText("输入范围"));
-    await userEvent.click(screen.getByRole("button", { name: "Voir le constat lié" }));
-    expect(screen.getByText("校验缺失")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Voir la faille liée" }));
+    expect(screen.getByRole("heading", { name: "校验缺失" })).toBeVisible();
   });
 
   it("renders atomic calls in arrival order and opens the evidence matching a runtime candidate ID", async () => {
@@ -456,25 +461,26 @@ describe("workbench route", () => {
       recorded(7, "submit_artifact", { event_type: "finding_new", finding_id: "finding" }),
     ]);
     renderTask();
+    await openJournal();
     expect(await screen.findByText("复核结果")).toBeVisible();
     const entries = within(screen.getByLabelText("Trace d'exécution")).getAllByRole("listitem");
-    const tags = ["TOOL", "THINK", "TOOL", "CRITIC", "VULN"];
+    const tags = ["Outil", "Réflexion", "Outil", "Relecture", "Faille"];
     expect(entries).toHaveLength(tags.length);
     tags.forEach((tag, i) => expect(within(entries[i]).getByText(tag)).toBeVisible());
     expect(within(entries[1]).getByText("已记录")).toBeVisible();
-    expect(within(entries[0]).getByText("Done")).toBeVisible();
+    expect(within(entries[0]).getByText("Fait")).toBeVisible();
     expect(within(entries[0]).getByText("0 ms")).toBeVisible();
     await userEvent.click(within(entries[0]).getByRole("button", { name: "Développer read" }));
     expect(within(entries[0]).getByText("file content")).toBeVisible();
-    expect(within(entries[0]).getByText("Input")).toBeVisible();
-    expect(within(entries[2]).getByText("Running")).toBeVisible();
+    expect(within(entries[0]).getByText("Demande")).toBeVisible();
+    expect(within(entries[2]).getByText("En cours")).toBeVisible();
     expect(within(entries[4]).getByText("校验缺失")).toBeVisible();
     expect(within(entries[4]).getByText("high")).toBeVisible();
     await userEvent.click(within(entries[3]).getByRole("button", { name: "Développer 复核结果" }));
     expect(within(entries[3]).getByText("边界已验证")).toBeVisible();
     await userEvent.click(within(entries[3]).getByRole("button", { name: "Voir la chaîne de preuves" }));
-    expect(screen.getByRole("tab", { name: "Constats et chaînes de preuves" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: /Faux positifs rejetés par le Critic/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("tab", { name: "Résultats" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: /Fausses alertes/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("先前已检查")).toBeVisible();
   });
 
@@ -484,8 +490,8 @@ describe("workbench route", () => {
     vi.mocked(api.getAgentSlices).mockResolvedValue([base, { ...base, id: "done", status: "completed", title: "已完成的模块" },
       { ...base, id: "live", status: "running", title: "执行中的模块", priority: "P1" }]);
     renderTask();
-    await userEvent.click(await screen.findByRole("tab", { name: "Tranches d'audit" }));
-    const skipped = screen.getByText("Reste 1 tranches reportées faute de quota").closest("details");
+    await userEvent.click(await screen.findByRole("tab", { name: "Parties du code" }));
+    const skipped = screen.getByText("Reste 1 parties reportées faute de budget").closest("details");
     expect(skipped).not.toHaveAttribute("open");
     expect(screen.getByText("执行中的模块").compareDocumentPosition(screen.getByText("已完成的模块")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Arbre d'exécution des agents" }));
@@ -501,6 +507,7 @@ describe("workbench route", () => {
     vi.mocked(api.listAgentEvents).mockRejectedValueOnce(new Error("offline"))
       .mockImplementationOnce(() => new Promise(resolve => { deliver = resolve; }));
     renderTask();
+    await openJournal();
     const load = await screen.findByRole("button", { name: "Charger les journaux serveur antérieurs" });
     await userEvent.click(load);
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les journaux serveur antérieurs");
@@ -570,10 +577,10 @@ describe("workbench route", () => {
     expect(await screen.findByText("已检查边界")).toBeVisible();
     expect(screen.queryByLabelText("Diffusion en cours")).toBeNull();
     expect(screen.queryByText("正在检查")).toBeNull();
-    expect(screen.getAllByText("OUTPUT")).toHaveLength(1);
+    expect(screen.getAllByText("Réponse")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Défilement auto" })).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(screen.getByRole("button", { name: "Voir les vulnérabilités et les chaînes de preuves par gravité" }));
-    expect(screen.getByText("校验缺失")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "校验缺失" })).toBeVisible();
   });
 
   it("stops reconnecting after the live stream expires", async () => {
@@ -600,14 +607,14 @@ describe("workbench route", () => {
     try {
       renderTask();
       await screen.findByText("Connecté");
-      await userEvent.click(screen.getByRole("tab", { name: "Constats et chaînes de preuves" }));
-      expect(await screen.findByText("校验缺失")).toBeVisible();
+      await userEvent.click(screen.getByRole("tab", { name: "Résultats" }));
+      expect(await screen.findByRole("heading", { name: "校验缺失" })).toBeVisible();
       expect(panel).toHaveBeenCalled();
       const renders = panel.mock.calls.length;
       send();
       await screen.findByText(`1 ${i18n.t("agent:records")}`);
       expect(panel).toHaveBeenCalledTimes(renders);
-      await userEvent.click(screen.getByRole("tab", { name: "Trace en direct" }));
+      await userEvent.click(screen.getByRole("tab", { name: "Journal" }));
       expect(screen.getByText("one two")).toBeVisible();
     } finally {
       panel.mockRestore();
@@ -652,7 +659,7 @@ describe("workbench route", () => {
       yield { sequence: 4, type: "task_end", status: "completed" };
     });
     renderTask();
-    expect(await screen.findByRole("tab", { name: "Trace en direct" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: "Journal" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("补回中间记录")).toBeVisible();
     expect(screen.getAllByText("实时记录")).toHaveLength(1);
     expect(api.getAgentEvents).toHaveBeenCalledWith("task", { after_sequence: 1, limit: 500 });

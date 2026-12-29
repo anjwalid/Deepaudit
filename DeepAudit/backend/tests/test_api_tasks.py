@@ -37,6 +37,7 @@ from app.api.v1.endpoints.tasks import (
 from app.db.base import Base
 from app.db.session import get_db
 from app.models.administration import Branding
+from app.models.agent_task import AgentFinding, AgentTask
 from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project, ProjectMember
 from app.models.user import User
@@ -180,6 +181,8 @@ async def test_issue_counts_group_only_readable_tasks():
                     ProjectMember.__table__,
                     AuditTask.__table__,
                     AuditIssue.__table__,
+                    AgentTask.__table__,
+                    AgentFinding.__table__,
                     Branding.__table__,
                 ],
             )

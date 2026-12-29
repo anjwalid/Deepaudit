@@ -18,10 +18,20 @@ const eventTags: Record<string, keyof typeof LOG_TYPE_CONFIG> = {
   architecture_plan: "BOARD", note_recorded: "BOARD", warning: "WARN", error: "ERROR", agent_error: "ERROR", task_error: "ERROR",
 };
 
+const tagLabels: Record<string, string> = {
+  TOOL: "agent:tagTool", THINK: "agent:tagThink", OUTPUT: "agent:tagOutput", PHASE: "agent:tagPhase", AGENT: "agent:tagAgent", VULN: "agent:tagVuln",
+  CRITIC: "agent:tagCritic", VERIFY: "agent:tagVerify", SLICE: "agent:tagSlice", BOARD: "agent:tagBoard", WARN: "agent:tagWarn", ERROR: "agent:tagError", INFO: "agent:tagInfo",
+};
+const toolLabels: Record<string, string> = {
+  read_code: "agent:toolReadCode", code_search: "agent:toolCodeSearch", ast_search: "agent:toolCodeSearch", symbol_nav: "agent:toolCodeSearch", repo_map: "agent:toolMap", taint_query: "agent:toolTaint", run_custom_rule: "agent:toolRule", blackboard_ops: "agent:toolBoard",
+  submit_artifact: "agent:toolSubmit", submit_candidate_finding: "agent:toolFinding", complete_slice: "agent:toolSlice", query_signals: "agent:toolSignals",
+  sandbox_exec: "agent:toolSandbox", sandbox_http: "agent:toolSandbox", read_artifact: "agent:toolArtifact",
+};
+
 const toolStates = {
-  running: { label: "Running", icon: Loader2, color: "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
-  completed: { label: "Done", icon: CheckCircle2, color: "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
-  failed: { label: "Failed", icon: XCircle, color: "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
+  running: { label: "agent:toolRunning", icon: Loader2, color: "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  completed: { label: "agent:toolDone", icon: CheckCircle2, color: "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
+  failed: { label: "agent:toolFailed", icon: XCircle, color: "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
 };
 
 const timeOptions = { hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
@@ -67,7 +77,7 @@ export const LogEntry = memo(function LogEntry({ row, call, agentId, agentName, 
   const tag = call ? "TOOL" : thought ? (thought.channel === "thinking" ? "OUTPUT" : "THINK") : eventTags[eventType] ?? "INFO";
   const { icon: Icon, card } = LOG_TYPE_CONFIG[tag];
   const label = traceLabels[eventType] ?? traceLabels[row.eventType] ?? formatTitle(eventType);
-  const title = call ? formatTitle(call.name) || translate("common:toolCalls") : thought ? (tag === "THINK" ? translate("agent:reasoningTrace") : translate("agent:agentOutput"))
+  const title = call ? (toolLabels[call.name] ? translate(toolLabels[call.name]) : formatTitle(call.name)) || translate("common:toolCalls") : thought ? (tag === "THINK" ? translate("agent:reasoningTrace") : translate("agent:agentOutput"))
     : formatTitle(event?.text === "submit_artifact" ? "" : event?.text ?? "") || (tag === "VULN" && formatTitle(finding?.title ?? "")) || label;
   const timestamp = call?.started ?? row.timestamp;
   const time = timestamp ? Date.parse(timestamp) : NaN;
@@ -82,13 +92,13 @@ export const LogEntry = memo(function LogEntry({ row, call, agentId, agentName, 
     <div className="overflow-x-auto custom-scrollbar">
       <div className="audit-log-header relative flex items-center gap-2 px-3 py-1.5 text-xs">
         <Icon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="audit-log-tag shrink-0 rounded border px-1.5 py-0.5 font-semibold">{tag}</span>
+        <span className="audit-log-tag shrink-0 rounded border px-1.5 py-0.5 font-semibold">{tagLabels[tag] ? translate(tagLabels[tag]) : tag}</span>
         <time dateTime={timestamp} className="shrink-0 tabular-nums text-muted-foreground">{Number.isFinite(time) ? timeFormats[uiLocale()].format(time) : "—"}</time>
-        <span className="audit-log-title min-w-0 flex-1 truncate text-xs font-medium text-foreground" title={title}>
+        <span className="audit-log-title min-w-0 flex-1 truncate text-xs font-medium text-foreground" title={call ? `${title} (${call.name})` : title}>
           {title}{call?.input && <span className="ml-2 font-normal text-muted-foreground">{formatTitle(call.input.slice(0, 120).replace(/\s+/g, " ")).slice(0, 120)}</span>}
         </span>
-        {toolState && <span title={toolState.label} className={cn("inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 ", toolState.color)}>
-          <toolState.icon className={cn("size-3", call?.status === "running" && "motion-safe:animate-spin")} /><span className="audit-tool-state">{toolState.label}</span>
+        {toolState && <span title={translate(toolState.label)} className={cn("inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 ", toolState.color)}>
+          <toolState.icon className={cn("size-3", call?.status === "running" && "motion-safe:animate-spin")} /><span className="audit-tool-state">{translate(toolState.label)}</span>
         </span>}
         {status && <span title={status} className="audit-log-status audit-log-tag max-w-32 shrink-0 truncate rounded border px-1.5 py-0.5">
           <StatusIcon className="audit-status-icon hidden size-3" /><span className="audit-status-text">{formatTitle(status)}</span>
@@ -116,10 +126,10 @@ export const LogEntry = memo(function LogEntry({ row, call, agentId, agentName, 
       </p>
     </div>}
     {open && expandable && <div id={detailId} className="mx-3 mb-3 overflow-hidden rounded-md border border-border bg-card text-foreground motion-safe:animate-in motion-safe:fade-in-0">
-      <div className="break-words border-b border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground">{call ? "Input / Output" : title}</div>
+      <div className="break-words border-b border-border bg-muted/50 px-3 py-1 text-xs text-muted-foreground">{call ? call.name : title}</div>
       {call ? <dl className="space-y-2 p-3 text-xs">
-        <dt className="text-muted-foreground">Input</dt><dd><LogContent text={call.input} /></dd>
-        <dt className="text-muted-foreground">Output</dt><dd><LogContent text={call.output} /></dd>
+        <dt className="text-muted-foreground">{translate("agent:toolInput")}</dt><dd><LogContent text={call.input} /></dd>
+        <dt className="text-muted-foreground">{translate("agent:toolOutput")}</dt><dd><LogContent text={call.output} /></dd>
       </dl> : event?.reasoning ? <div className="space-y-2 p-3">
         <p className="whitespace-pre-wrap break-words text-sm">{event.reasoning}</p>
         <details><summary className="w-fit cursor-pointer rounded text-xs text-muted-foreground">{translate("agent:eventData")}</summary>

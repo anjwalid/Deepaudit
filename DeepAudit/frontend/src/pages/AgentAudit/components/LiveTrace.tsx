@@ -132,8 +132,8 @@ export function TraceSection({ active, tree, children, ...props }: TraceProps & 
   return <>
     <div className="audit-toolbar flex shrink-0 items-center justify-between gap-x-2 border-b border-border bg-card px-4">
       {children}
-      <TraceToolbar taskId={props.task.id} connection={props.trace.connection} view={view} total={typeof snapshot === "number" ? snapshot : snapshot.positions.length}
-        active={active} agent={props.agent} onAgent={props.onAgent} autoScroll={autoScroll} onAutoScroll={() => setAutoScroll(value => !value)} />
+      <div className={active ? "contents" : "hidden"}><TraceToolbar taskId={props.task.id} connection={props.trace.connection} view={view} total={typeof snapshot === "number" ? snapshot : snapshot.positions.length}
+        active={active} agent={props.agent} onAgent={props.onAgent} autoScroll={autoScroll} onAutoScroll={() => setAutoScroll(value => !value)} /></div>
     </div>
     <TabsContent value="trace" className="min-h-0 min-w-0 data-[state=active]:flex data-[state=active]:flex-col">
       {state && <LiveTrace key={props.agent} {...props} state={state} view={view} autoScroll={autoScroll} onPause={() => setAutoScroll(false)} />}

@@ -10,7 +10,7 @@ import { Empty, EvidenceCode, FilterSelect, RecordFields, Severity, Tag } from "
 import { findingGroup, groupLabels, locationLabel, orderedEvidence, severityLabels, statusLabels, tierLabel, verdictLabel, type FindingGroup } from "../workbench";
 
 const roles: Record<string, string> = {
-  source: "Source", propagator: "Propagator", sanitizer_bypass: "Sanitizer Bypass", sink: "Sink",
+  source: "agent:roleSource", propagator: "agent:rolePropagator", sanitizer_bypass: "agent:roleBypass", sink: "agent:roleSink",
 };
 
 const triageActions = [
@@ -24,12 +24,12 @@ const emptyFilters = { search: "", severity: "", vulnerabilityType: "", status: 
 
 export function EvidenceChainViewer({ steps }: { steps: EvidenceStep[] }) {
   const { t: translate } = useTranslation();
-  return <section aria-label={translate("agent:crossFileEvidenceChain")} className="space-y-3">
+  return <section aria-label={translate("agent:crossFileEvidenceChain")} className="space-y-3 border-t border-border pt-4">
     <h3 className="flex items-center gap-2 text-sm font-semibold"><GitPullRequest size={16} />{translate("agent:crossFileEvidenceChain")}</h3>
     <ol className="evidence-path">
       {orderedEvidence(steps).map((step, index) => <li key={`${step.step}-${index}`} data-role={step.role}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <strong className="text-sm">{roles[step.role] ?? step.role}</strong>
+          <strong className="text-sm">{roles[step.role] ? translate(roles[step.role]) : step.role}</strong>
           <span className="break-all font-mono text-xs">{locationLabel(step.file_path, step.line_start, step.line_end)}</span>
           {step.symbol && <code className="break-all text-xs text-muted-foreground">{step.symbol}</code>}
         </div>
@@ -95,9 +95,6 @@ function VerificationCard({ finding, legacy, canTriage, refresh }: { finding: Ag
     {finding.poc_output && <details><summary className="cursor-pointer rounded text-sm">{translate("agent:sandboxOutput")}</summary>
       <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{finding.poc_output}</pre>
     </details>}
-    {(finding.fix_description || finding.suggestion) && <div><h4 className="text-xs font-semibold text-muted-foreground">{translate("common:remediation")}</h4>
-      <p className="mt-1 whitespace-pre-wrap text-sm">{finding.fix_description || finding.suggestion}</p></div>}
-    {finding.fix_code && <details><summary className="cursor-pointer rounded text-sm">{translate("agent:fixDiff")}</summary><EvidenceCode code={finding.fix_code} diff /></details>}
     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
       <span className="mr-auto text-xs text-muted-foreground">{translate("agent:manualTriage")} <strong className="font-medium text-foreground">{statusLabels[finding.status] ?? finding.status}</strong></span>
       {!legacy && canTriage && triageActions.map(({ status, label }) =>
@@ -107,6 +104,26 @@ function VerificationCard({ finding, legacy, canTriage, refresh }: { finding: Ag
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{translate("common:updateFailed")} {error}</p>}
   </section>;
+}
+
+/** Ce que lit d'abord la personne qui corrige : le problème, le risque, la correction. */
+function FindingBrief({ finding }: { finding: AgentFinding }) {
+  const { t: translate } = useTranslation();
+  const fix = finding.fix_description || finding.suggestion;
+  const text = "mt-1 max-w-[78ch] whitespace-pre-wrap text-sm leading-relaxed";
+  return <div className="space-y-4">
+    <div>
+      <h2 className="text-lg font-semibold leading-snug">{formatTitle(finding.title) || translate("agent:vulnerabilityFindings")}</h2>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><Severity value={finding.severity} />
+        <span className="break-all font-mono text-xs">{locationLabel(finding.file_path, finding.line_start, finding.line_end)}</span>{finding.cwe_id && <span>{finding.cwe_id}</span>}</p>
+    </div>
+    {finding.description && <section><h3 className="text-sm font-semibold">{translate("agent:problem")}</h3><p className={text}>{finding.description}</p></section>}
+    {finding.impact && <section><h3 className="text-sm font-semibold">{translate("agent:attackerImpact")}</h3><p className={text}>{finding.impact}</p></section>}
+    {(fix || finding.fix_code) && <section><h3 className="text-sm font-semibold">{translate("agent:howToFix")}</h3>
+      {fix && <p className={text}>{fix}</p>}
+      {finding.fix_code && <div className="mt-2"><EvidenceCode code={finding.fix_code} diff /></div>}
+    </section>}
+  </div>;
 }
 
 export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }: {
@@ -198,7 +215,7 @@ export function FindingsPanel({ findings, legacy, canTriage, focusId, refresh }:
             </span>
           </button>
           {open && <div id={`finding-${item.id}`} className="findings-detail min-w-0 space-y-5 p-4">
-            {item.description && <p className="max-w-[78ch] whitespace-pre-wrap text-sm leading-relaxed">{item.description}</p>}
+            <FindingBrief finding={item} />
             {item.evidence_chain?.length ? <EvidenceChainViewer steps={item.evidence_chain} />
               : item.code_snippet && <EvidenceCode code={item.code_snippet} start={item.line_start ?? 1} />}
             {!legacy && <CriticReviewCard finding={item} />}

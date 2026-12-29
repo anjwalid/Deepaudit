@@ -89,7 +89,7 @@ it("combines type, triage and keyword filters and recounts every severity tab", 
   expect(screen.getByRole("heading", { name: "Bounds check" })).toBeVisible();
   expect(screen.getByText("Filtres actifs (3)")).toBeVisible();
   await user.click(screen.getByRole("tab", { name: "Élevés (0)" }));
-  expect(screen.getByText("Aucun constat ne correspond à ces filtres")).toBeVisible();
+  expect(screen.getByText("Aucune faille ne correspond à ces filtres")).toBeVisible();
   expect(screen.getByText("Filtres actifs (4)")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Effacer les filtres" }));
@@ -113,7 +113,7 @@ it("searches titles, paths, descriptions and code case-insensitively", async () 
   expect(screen.getByRole("heading", { name: "Archived diagnostic" })).toBeVisible();
   fireEvent.change(search, { target: { value: "absent" } });
   expect(screen.getByRole("tab", { name: "Tous (0)" })).toBeVisible();
-  expect(screen.getByText("Aucun constat ne correspond à ces filtres")).toBeVisible();
+  expect(screen.getByText("Aucune faille ne correspond à ces filtres")).toBeVisible();
 });
 
 it("persists confirmed and suspicious and reapplies the active status filter after refresh", async () => {

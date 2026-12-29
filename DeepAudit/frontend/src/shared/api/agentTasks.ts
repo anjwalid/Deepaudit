@@ -168,6 +168,8 @@ export interface AgentFinding {
   poc_code: string | null;
 
   suggestion: string | null;
+  /** Ce que la faille permet à un attaquant. */
+  impact?: string | null;
   fix_code: string | null;
   ai_explanation: string | null;
   ai_confidence: number | null;

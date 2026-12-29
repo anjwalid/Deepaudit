@@ -33,14 +33,11 @@ function renderDashboard(responses: Record<string, unknown>) {
   return get;
 }
 
-it("renders the overview and aggregated distribution independently of rule statistics", async () => {
+it("renders the overview and aggregated distribution without loading rules or prompts", async () => {
   let finishDistribution!: (value: { issues_by_type: Record<string, number> }) => void;
-  let finishRules!: (value: { items: { rules_count: number; enabled_rules_count: number }[] }) => void;
   const responses: Record<string, unknown> = {
     "/projects/stats": { total_projects: 41, total_issues: 4, resolved_issues: 1 },
     "/tasks/stats": new Promise(resolve => { finishDistribution = resolve; }),
-    "/rules": new Promise(resolve => { finishRules = resolve; }),
-    "/prompts": { items: [] },
     "/projects/": [],
     "/tasks/": ["one", "two"].map(id => ({ id, status: "pending", created_at: "2026-01-01", quality_score: 0 })),
     "/agent-tasks/": [],
@@ -48,15 +45,13 @@ it("renders the overview and aggregated distribution independently of rule stati
   const get = renderDashboard(responses);
   expect(await screen.findByText("41")).toBeVisible();
   finishDistribution({ issues_by_type: { bug: 3, custom: 1 } });
-  const legend = await screen.findByRole("list", { name: "Problèmes par type" });
+  const legend = await screen.findByRole("list", { name: "Failles par type" });
   const rows = within(legend).getAllByRole("listitem");
   expect(rows).toHaveLength(2);
   expect(within(rows[0]).getByText("Bugs potentiels")).toBeVisible();
   expect(within(rows[0]).getByText("3 (75%)")).toBeVisible();
-  expect(within(rows[1]).getByText("custom")).toBeVisible();
+  expect(within(rows[1]).getByText("Custom")).toBeVisible();
   expect(within(rows[1]).getByText("1 (25%)")).toBeVisible();
-  finishRules({ items: [{ rules_count: 5, enabled_rules_count: 2 }] });
-  expect(await screen.findByText("2/5")).toBeVisible();
   expect(get.mock.calls.map(([url]) => url).sort()).toEqual(Object.keys(responses).sort());
 });
 

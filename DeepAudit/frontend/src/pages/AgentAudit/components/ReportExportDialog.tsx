@@ -1661,25 +1661,15 @@ export const ReportExportDialog = memo(function ReportExportDialog({
                 {translate("common:cancel")}
               </Button>
 
-              <Button variant="outline" onClick={() => void downloadPdf()} disabled={pdfLoading}>
-                {pdfLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {translate("agent:pdfReport")}
-              </Button>
               {activeFormat === "html" && (
                 <Button variant="outline" onClick={printHtmlReport} disabled={!preview.content}>
                   {translate("agent:printOrSavePdf")}
                 </Button>
               )}
               <Button
+                variant="outline"
                 onClick={handleDownload}
                 disabled={downloading || preview.loading || !preview.content}
-                className={`
-                  h-10 px-6 text-sm font-medium transition-all duration-300
-                  ${downloadSuccess
-                    ? "bg-emerald-600 hover:bg-emerald-600"
-                    : "bg-primary hover:bg-primary/90"
-                  }
-                `}
               >
                 {downloading ? (
                   <>
@@ -1697,6 +1687,10 @@ export const ReportExportDialog = memo(function ReportExportDialog({
                     {translate("agent:download")} {FORMAT_CONFIG[activeFormat].label}
                   </>
                 )}
+              </Button>
+              <Button onClick={() => void downloadPdf()} disabled={pdfLoading}>
+                {pdfLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {translate("agent:pdfReport")}
               </Button>
             </div>
           </div>

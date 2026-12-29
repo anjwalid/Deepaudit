@@ -32,7 +32,7 @@ describe("v2 task configuration", () => {
     await user.click(option);
     expect(await screen.findByText("ready.zip")).toBeVisible();
     expect(document.querySelector('input[type="file"]')).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Créer et lancer l'audit" }));
+    await user.click(screen.getByRole("button", { name: "Lancer l'audit" }));
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ project_id: "zip" }));
   });
 
@@ -47,17 +47,21 @@ describe("v2 task configuration", () => {
       <CreateAgentTaskDialog open onOpenChange={vi.fn()} createStaticTask={save} />
     </MemoryRouter>);
     const user = userEvent.setup();
-    expect(await screen.findByRole("radio", { name: /Moteur standard/ })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: /Normal/ })).toBeChecked();
     expect(screen.queryByText("Niveau d'audit")).toBeNull();
-    expect(screen.getByText("Les analyses approfondies couvrent tout le dépôt et les variantes associées. Mettez le budget de tokens ou le délai à 0 pour une utilisation illimitée.")).toBeVisible();
-    const concurrency = screen.getByLabelText("Parallélisme maximal");
+    // Deux choix visibles ; le reste est rangé.
+    expect(screen.getByRole("radio", { name: /^Approfondi\s*En plus/ })).toBeVisible();
+    expect(screen.getByText("Options avancées").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("6 agents en même temps, sans limite de tokens")).toBeVisible();
+    await user.click(screen.getByText("Options avancées"));
+    const concurrency = screen.getByLabelText("Agents en même temps");
     expect(concurrency).toHaveValue(6);
     expect(concurrency).toHaveAttribute("min", "1");
     expect(concurrency).toHaveAttribute("max", "16");
-    const budget = screen.getByLabelText("Budget de tokens");
+    const budget = screen.getByLabelText("Limite de tokens (0 = sans limite)");
     expect(budget).toHaveValue(0);
     expect(budget).toHaveAttribute("min", "0");
-    const timeout = screen.getByLabelText("Délai maximal (secondes)");
+    const timeout = screen.getByLabelText("Durée maximale en secondes (0 = sans limite)");
     expect(timeout).toHaveValue(0);
     expect(timeout).toHaveAttribute("min", "0");
     expect(timeout).toBeValid();
@@ -68,10 +72,9 @@ describe("v2 task configuration", () => {
     await user.click(screen.getByRole("radio", { name: /CodeQL/ }));
     expect(screen.getByRole("link", { name: /Conditions de licence/ })).toBeVisible();
     expect(budget).toBeValid();
-    await user.click(screen.getByText("Détails de la tâche et périmètre d'audit"));
-    fireEvent.change(screen.getByLabelText("Fichiers cibles (un chemin par ligne)"), { target: { value: "src/a,b.ts\nsrc/b.ts\nsrc/b.ts" } });
-    fireEvent.change(screen.getByLabelText("Types de vulnérabilités ciblés (un par ligne)"), { target: { value: "weak_crypto" } });
-    await user.click(screen.getByRole("button", { name: "Créer et lancer l'audit" }));
+    fireEvent.change(screen.getByLabelText("Analyser seulement ces fichiers (un chemin par ligne)"), { target: { value: "src/a,b.ts\nsrc/b.ts\nsrc/b.ts" } });
+    fireEvent.change(screen.getByLabelText("Chercher seulement ces types de failles (un par ligne)"), { target: { value: "weak_crypto" } });
+    await user.click(screen.getByRole("button", { name: "Lancer l'audit" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0][0]).toEqual({
       project_id: "project", name: "Audit par agents de Example", description: undefined, branch_name: "release",

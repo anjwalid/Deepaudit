@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -18,6 +19,7 @@ from app.core.permissions import (
     require_task_mutation_permission,
 )
 from app.db.session import get_db
+from app.models.agent_task import AgentFinding, AgentTask
 from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project
 from app.models.user import User
@@ -136,7 +138,21 @@ async def get_task_stats(
         .group_by(AuditIssue.issue_type)
     )
     # Result exposes keys(), so pass its row iterator to dict().
-    return TaskStats(issues_by_type=dict(iter(counts)))
+    by_type = Counter(dict(iter(counts)))
+    findings = await db.execute(
+        select(AgentFinding.vulnerability_type, func.count())
+        .join(AgentTask, AgentFinding.task_id == AgentTask.id)
+        .join(Project, AgentTask.project_id == Project.id)
+        .where(
+            accessible_projects_filter(current_user),
+            # Same rule as the audit page: what the reviewer or a person rejected is not a problem.
+            AgentFinding.critic_verdict.is_distinct_from("rejected_fp"),
+            AgentFinding.status.not_in(["false_positive", "rejected_fp"]),
+        )
+        .group_by(AgentFinding.vulnerability_type)
+    )
+    by_type.update(dict(iter(findings)))
+    return TaskStats(issues_by_type=dict(by_type))
 
 
 @router.get("/{id}", response_model=AuditTaskSchema)
