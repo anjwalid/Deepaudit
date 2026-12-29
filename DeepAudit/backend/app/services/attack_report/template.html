@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="{{ t.lang }}"><head><meta charset="UTF-8"><title>{{ title }} : {{ project }}</title><style>
+  @font-face { font-family: Selawik; font-weight: 400; src: url("asset:Selawik-Regular.ttf"); }
+  @font-face { font-family: Selawik; font-weight: 700; src: url("asset:Selawik-Bold.ttf"); }
+
+  @page {
+    size: A4; margin: 18mm 16mm 16mm 16mm;
+    @bottom-left { content: "{{ classification }} — {{ project }}"; color: #999; font: 7pt Selawik, sans-serif; }
+    @bottom-right { content: counter(page) " / " counter(pages); color: #999; font: 7pt Selawik, sans-serif; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; color: #1a1a1a; font-family: "Segoe UI", Selawik, Arial, sans-serif; font-size: 10pt; line-height: 1.5; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 20pt; margin: 0 0 1mm; }
+  h2 { font-size: 11pt; margin: 0 0 1.5mm; }
+  .sub { color: #666; font-size: 10.5pt; }
+  .head { border-bottom: 2.4mm solid #a61b12; padding-bottom: 3mm; margin-bottom: 5mm; }
+  .head .meta { margin-top: 2mm; color: #555; font-size: 8.5pt; }
+  .warn { background: #fff4e5; border-left: 1.2mm solid #b4470e; padding: 2.5mm 3.5mm; font-size: 8.8pt; margin-bottom: 5mm; }
+
+  .tags b { display: inline-block; padding: 0.6mm 2.4mm; border-radius: 1mm; font-size: 8pt; font-weight: 700; margin-right: 1.5mm; }
+  .critical { background: #a61b12; color: #fff; } .high { background: #b4470e; color: #fff; }
+  .medium { background: #ffc000; color: #000; } .low, .info { background: #d9d9d9; color: #000; }
+
+  .intro { background: #f6f6f6; border-radius: 1.5mm; padding: 3mm 4mm; margin-bottom: 5mm; font-size: 9pt; }
+  .intro h2 { font-size: 9.5pt; }
+  .intro ul { margin: 1mm 0 0; padding-left: 5mm; }
+  .intro li { margin-bottom: 0.6mm; word-break: break-word; }
+
+  .finding { border: 0.3mm solid #ddd; border-radius: 1.5mm; padding: 4mm 4.5mm; margin-bottom: 4.5mm; break-inside: avoid; }
+  .finding > h2 { font-size: 12pt; display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+  .finding .id { color: #999; font-size: 8.5pt; font-weight: 400; }
+  .finding .where { color: #555; font-size: 8.5pt; margin-bottom: 2.5mm; }
+  .finding .where code { font-family: "DejaVu Sans Mono", monospace; }
+
+  .block { margin-top: 3mm; }
+  .block > .label { font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3pt; color: #a61b12; margin-bottom: 1mm; }
+  .block p { margin: 0 0 1mm; }
+  ol.steps { margin: 0; padding-left: 5mm; } ol.steps li { margin-bottom: 1mm; }
+  .probe { background: #eef4ff; border: 0.3mm solid #cad8f0; border-radius: 1.5mm; padding: 2.5mm 3.5mm; font-size: 9pt; }
+  .probe .send { font-weight: 700; } .probe .watch { color: #444; margin-top: 0.8mm; }
+  .fix { background: #eef7ee; border-left: 1.2mm solid #2c7a2c; padding: 2mm 3.5mm; font-size: 9pt; }
+  .done { display: inline-block; background: #2c7a2c; color: #fff; font-size: 7pt; font-weight: 700; padding: 0.4mm 1.8mm; border-radius: 1mm; vertical-align: middle; }
+
+  ul.file { margin: 1.5mm 0 0.6mm; padding: 0; list-style: none; }
+  ul.file li { font-size: 7.6pt; color: #555; font-family: "DejaVu Sans Mono", monospace; }
+  .window { overflow: hidden; background: #1e1e1e; border-radius: 1.5mm; }
+  .bar { height: 5mm; padding: 1.5mm 3mm; background: #323233; font-size: 0; }
+  .bar i { display: inline-block; width: 2.1mm; height: 2.1mm; margin-right: 1.3mm; border-radius: 50%; }
+  .code { padding: 1.8mm 0; color: #d4d4d4; font: 7.6pt/1.5 "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  .code div { position: relative; padding: 0 3mm 0 12mm; white-space: pre-wrap; word-break: break-word; }
+  .code div b { position: absolute; left: 0; width: 9mm; color: #7d8590; font-weight: 400; text-align: right; }
+  .empty { color: #777; font-style: italic; }
+</style></head>
+<body>
+  <div class="head">
+    <h1>{{ title }}</h1>
+    <div class="sub">{{ subtitle }} — {{ project }}</div>
+    <div class="meta">
+      {{ t("Source", "Source") }} : {{ source }}{% if branch %} ({{ t("branche", "branch") }} {{ branch }}){% endif %}
+      {% if languages %} · {{ languages }}{% endif %}{% if date %} · {{ date }}{% endif %} · {{ classification }}
+    </div>
+  </div>
+
+  <div class="warn">⚠ {{ warning }}</div>
+
+  <div class="intro">
+    <h2 class="tags">{{ count }} {{ t("faille(s) exploitable(s)", "exploitable finding(s)") }}
+    </h2>
+    <div class="tags">{% for name, n in spread %}<b class="{{ {'Critique':'critical','Haute':'high','Moyenne':'medium','Faible':'low','Information':'info','Critical':'critical','High':'high','Medium':'medium','Low':'low','Info':'info'}[name] }}">{{ name }} {{ n }}</b>{% endfor %}</div>
+    {% if context %}<p style="margin-top:2.5mm">{% for line in context %}{{ line }} {% endfor %}</p>{% endif %}
+    {% if entrypoints %}
+    <h2 style="margin-top:3mm">{{ t("Points d'entrée touchés, à tester en priorité", "Affected entry points, to test first") }}</h2>
+    <ul>{% for place in entrypoints %}<li>{{ place }}</li>{% endfor %}{% if more_entrypoints %}<li>+ {{ more_entrypoints }} {{ t("autres", "more") }}</li>{% endif %}</ul>
+    {% endif %}
+  </div>
+
+  {% for item in findings %}
+  <section class="finding">
+    <h2><span>{{ item.title }}</span><span class="id">{{ item.id }}</span></h2>
+    <div class="tags" style="margin-bottom:1.5mm"><b class="{{ item.level }}">{{ item.level_name }}</b>{% if item.executed %}<span class="done">{{ t("attaque exécutée", "attack executed") }}</span>{% endif %}</div>
+    <div class="where"><code>{{ item.where }}</code>{% for m in item.meta %} · {{ m }}{% endfor %}</div>
+
+    {% if item.entry %}
+    <div class="block">
+      <div class="label">{{ t("Point d'entrée à tester", "Entry point to test") }}</div>
+      <p>{{ item.entry.where }}{% if item.entry.what %} — {{ item.entry.what }}{% endif %}</p>
+      {% if item.entry.code %}{{ item.entry.code }}{% endif %}
+    </div>
+    {% endif %}
+
+    {% if item.scenario %}
+    <div class="block">
+      <div class="label">{{ t("Comment l'exploiter", "How to exploit it") }}</div>
+      <ol class="steps">{% for step in item.scenario %}<li>{{ step }}</li>{% endfor %}</ol>
+    </div>
+    {% endif %}
+
+    {% if item.probe %}
+    <div class="block">
+      <div class="label">{{ t("Charge d'essai", "Test payload") }}</div>
+      <div class="probe"><div class="send">{{ item.probe.send }}</div><div class="watch">→ {{ t("À observer", "Watch for") }} : {{ item.probe.watch }}</div></div>
+    </div>
+    {% endif %}
+    {% if item.poc_code %}<div class="block">{{ item.poc_code }}</div>{% endif %}
+    {% if item.poc_output %}<div class="block">{{ item.poc_output }}</div>{% endif %}
+
+    {% if item.impact %}
+    <div class="block">
+      <div class="label">{{ t("Ce que l'attaquant obtient", "What the attacker gains") }}</div>
+      {% for line in item.impact %}<p>{{ line }}</p>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if item.fix %}<div class="block"><div class="fix"><b>{{ t("Corriger", "Fix") }} :</b> {{ item.fix }}</div></div>{% endif %}
+  </section>
+  {% endfor %}
+
+  {% if not findings %}<p class="empty">{{ t("Aucune faille exploitable retenue.", "No exploitable finding retained.") }}</p>{% endif %}
+</body></html>

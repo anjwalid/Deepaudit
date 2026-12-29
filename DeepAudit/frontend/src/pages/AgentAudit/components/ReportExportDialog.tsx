@@ -1456,11 +1456,11 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     }
   };
 
-  const downloadPdf = async () => {
+  const downloadPdf = async (style: "review" | "attack") => {
     if (!task) return;
     setPdfLoading(true);
     try {
-      await downloadAgentReport(task.id, "pdf");
+      await downloadAgentReport(task.id, "pdf", style);
       toast.success(translate("agent:reportExportedAs", { label: "PDF" }));
     } catch {
       toast.error(translate("common:couldNotExportReportTryAgain"));
@@ -1688,7 +1688,11 @@ export const ReportExportDialog = memo(function ReportExportDialog({
                   </>
                 )}
               </Button>
-              <Button onClick={() => void downloadPdf()} disabled={pdfLoading}>
+              <Button variant="outline" onClick={() => void downloadPdf("attack")} disabled={pdfLoading}>
+                {pdfLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {translate("agent:attackReport")}
+              </Button>
+              <Button onClick={() => void downloadPdf("review")} disabled={pdfLoading}>
                 {pdfLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 {translate("agent:pdfReport")}
               </Button>

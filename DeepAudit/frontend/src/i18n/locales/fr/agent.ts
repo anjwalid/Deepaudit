@@ -1,4 +1,5 @@
 export default {
+  "attackReport": "Rapport d'attaque (PDF)",
   "toolMap": "Regarde la structure du projet",
   "toolTaint": "Suit une donnée dans le code",
   "toolRule": "Lance une règle de recherche",

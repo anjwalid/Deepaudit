@@ -391,7 +391,7 @@ describe("agentTasks API", () => {
 
 			expect(mockLink.setAttribute).toHaveBeenCalledWith(
 				"download",
-				"audit-report-task-123.json",
+				"audit-task-123.json",
 			);
 
 			vi.restoreAllMocks();

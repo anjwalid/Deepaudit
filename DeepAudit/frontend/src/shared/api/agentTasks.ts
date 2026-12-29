@@ -615,14 +615,14 @@ export async function getCheckpointDetail(
 /**
  * 下载 Agent 任务报告
  */
-export async function downloadAgentReport(taskId: string, format: "markdown" | "json" | "pdf" = "markdown"): Promise<void> {
+export async function downloadAgentReport(taskId: string, format: "markdown" | "json" | "pdf" = "markdown", style?: "review" | "attack"): Promise<void> {
   const response = await apiClient.get(`/agent-tasks/${taskId}/report`, {
-    params: { format, locale: uiLocale() },
+    params: { format, style, locale: uiLocale() },
     responseType: 'blob',
   });
 
   // Calculate filename
-  let filename = `audit-report-${taskId.slice(0, 8)}.${format === "markdown" ? "md" : format}`;
+  let filename = `${style === "attack" ? "attaque" : "audit"}-${taskId.slice(0, 8)}.${format === "markdown" ? "md" : format}`;
 
   // Try to get filename from header
   const contentDisposition = response.headers['content-disposition'];

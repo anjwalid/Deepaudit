@@ -1527,6 +1527,7 @@ async def get_agent_checkpoint(
 async def generate_audit_report(
     task_id: str,
     format: Literal["markdown", "json", "pdf"] = Query("markdown"),
+    style: Literal["review", "attack"] = Query("review"),
     locale: str = "fr",
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_user),
@@ -1555,28 +1556,27 @@ async def generate_audit_report(
         return build_json_report(task, project.name, findings)
 
     if format == "pdf":
-        from app.services import code_review_report
+        from app.services import attack_report, code_review_report
 
-        author = await db.get(User, task.created_by)
-        pdf_bytes = await asyncio.to_thread(
-            code_review_report.generate,
-            task,
-            project,
-            (author.full_name or author.email) if author else "",
-            [
-                _serialize_finding(f).model_dump() | {"symbol_name": f.function_name}
-                for f in findings
-                if f.critic_verdict != CriticVerdict.REJECTED_FP
-                and f.status != FindingStatus.FALSE_POSITIVE
-            ],
-            locale=locale,
-            logo_png=(await get_brand(db)).logo_png,
-        )
+        kept = [
+            _serialize_finding(f).model_dump() | {"symbol_name": f.function_name}
+            for f in findings
+            if f.critic_verdict != CriticVerdict.REJECTED_FP and f.status != FindingStatus.FALSE_POSITIVE
+        ]
+        logo = (await get_brand(db)).logo_png
+        if style == "attack":
+            pdf_bytes = await asyncio.to_thread(attack_report.generate, task, project, kept, locale=locale, logo_png=logo)
+        else:
+            author = await db.get(User, task.created_by)
+            pdf_bytes = await asyncio.to_thread(
+                code_review_report.generate, task, project,
+                (author.full_name or author.email) if author else "", kept, locale=locale, logo_png=logo,
+            )
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="audit-report-{task.id[:8]}.pdf"'
+                "Content-Disposition": f'attachment; filename="{"attaque" if style == "attack" else "audit"}-{task.id[:8]}.pdf"'
             },
         )
 
