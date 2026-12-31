@@ -1,5 +1,9 @@
 # syntax=docker/dockerfile:1
+# Certificats du réseau de l'entreprise, s'il y en a. La vérification TLS reste active.
 FROM node:20.20.2-bookworm-slim AS javascript
+COPY certs/ /certs/
+RUN cat /certs/*.crt > /etc/entreprise.pem 2>/dev/null || true
+ENV NODE_EXTRA_CA_CERTS=/etc/entreprise.pem
 
 # Stage just the runtime and its two global tools. npm stays in the builder.
 RUN npm install --global --prefix /opt/node --no-audit --no-fund \
@@ -8,6 +12,8 @@ RUN npm install --global --prefix /opt/node --no-audit --no-fund \
     && rm -rf /root/.npm
 
 FROM python:3.12-slim-bookworm AS runtime
+COPY certs/ /usr/local/share/ca-certificates/entreprise/
+RUN update-ca-certificates
 
 ENV VIRTUAL_ENV=/opt/audit-venv \
     PATH="/opt/audit-venv/bin:${PATH}" \
@@ -24,6 +30,7 @@ RUN apt-get update \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd
 
 FROM runtime AS python-tools
+ENV PIP_CERT=/etc/ssl/certs/ca-certificates.crt
 
 # Route basedpyright's private nodejs_wheel lookup to the shared Node 20 binary.
 RUN python -m venv "$VIRTUAL_ENV" \
@@ -36,6 +43,8 @@ RUN python -m venv "$VIRTUAL_ENV" \
     && ln -s /usr/local/bin/node "$node_wheel/bin/node"
 
 FROM alpine:3.23 AS compact-venv
+COPY certs/ /certs/
+RUN cat /certs/*.crt >> /etc/ssl/certs/ca-certificates.crt 2>/dev/null || true; rm -rf /certs
 RUN apk add --no-cache upx
 COPY --from=python-tools /opt/audit-venv/ /opt/audit-venv/
 

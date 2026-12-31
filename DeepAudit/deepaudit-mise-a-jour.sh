@@ -65,6 +65,36 @@ else
   ecrire SECRET_KEY "$CLE"; [ -z "$CLES" ] || ecrire ENCRYPTION_KEYS "$CLES"
 fi
 
+echo "Certificats du reseau"
+CONTEXTES=(backend frontend docker/sandbox)
+SITES=(dl-cdn.alpinelinux.org pypi.org files.pythonhosted.org registry.npmmirror.com registry.npmjs.org github.com)
+# Les sites dont le certificat est refuse. Un site injoignable ou lent n est pas un probleme de certificat.
+refuses() { local s c; for s in "${SITES[@]}"; do c=0; curl -sS -o /dev/null --max-time 15 "$@" "https://$s" 2>/dev/null || c=$?; [ "$c" != 60 ] || printf '%s ' "$s"; done; }
+# Un fichier par certificat : c est ce que demande update-ca-certificates.
+ranger() {
+  local f d; rm -rf "$1"; mkdir "$1"
+  for f in "${@:2}"; do
+    [ -f "$f" ] || continue
+    if grep -a 'BEGIN CERTIFICATE' "$f" >/dev/null; then cat "$f"; else openssl x509 -inform DER -in "$f" 2>/dev/null || true; fi; echo
+  done | tr -d '\r' | awk -v d="$1" '/BEGIN CERTIFICATE/{n++; on=1} on{print > (d "/entreprise-" n ".crt")} /END CERTIFICATE/{on=0}'
+}
+TRAVAIL=$(mktemp -d)
+ranger "$TRAVAIL/choisi" certificat-entreprise.crt /etc/pki/ca-trust/source/anchors/* /usr/share/pki/ca-trust-source/anchors/* /usr/local/share/ca-certificates/*.crt
+# Ce que la machine accepte deja, plus ce qu on vient de trouver.
+MACHINE=; for f in /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-certificates.crt; do [ -z "$MACHINE" ] && [ -f "$f" ] && MACHINE=$f; done
+cat ${MACHINE:+"$MACHINE"} "$TRAVAIL"/choisi/*.crt > "$TRAVAIL/tous.pem" 2>/dev/null || true
+REFUS=$(refuses --cacert "$TRAVAIL/tous.pem")
+if [ -n "$REFUS" ]; then
+  echo "Certificat refuse pour : $REFUS"
+  echo "Qui signe le premier :"; timeout 15 openssl s_client -connect "${REFUS%% *}:443" -servername "${REFUS%% *}" </dev/null 2>/dev/null | openssl x509 -noout -issuer || true
+  fin "il manque le certificat racine de l entreprise. Demande-le a l equipe reseau (fichier .crt ou .cer), mets-le ici sous le nom certificat-entreprise.crt, puis relance."
+fi
+# La machine connait le certificat, mais pas dans un dossier habituel : on donne tout ce qu elle accepte.
+ls "$TRAVAIL"/choisi/*.crt >/dev/null 2>&1 || ranger "$TRAVAIL/choisi" ${MACHINE:+"$MACHINE"}
+for c in "${CONTEXTES[@]}"; do rm -f "$c"/certs/*.crt; cp "$TRAVAIL"/choisi/*.crt "$c/certs/" 2>/dev/null || true; chmod -R a+rX "$c/certs"; done
+echo "Certificats donnes a la construction : $(find "$TRAVAIL/choisi" -name '*.crt' | wc -l)"
+rm -rf "$TRAVAIL"
+
 echo "== 4/6 Construction (long). L ancienne version tourne toujours."
 compose build || fin "la construction a echoue. Montre-moi les dernieres lignes."
 [ "$(getenforce 2>/dev/null || true)" != Enforcing ] || chcon -t container_file_t frontend/nginx.conf || true

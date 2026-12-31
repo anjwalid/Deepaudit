@@ -18,6 +18,12 @@ ENV ALL_PROXY=""
 ENV no_proxy="*"
 ENV NO_PROXY="*"
 
+# Certificats du réseau de l'entreprise, s'il y en a. La vérification TLS reste active.
+COPY certs/ /usr/local/share/ca-certificates/entreprise/
+RUN update-ca-certificates
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+
 # 清除 apt 代理配置并配置重试，使用阿里云镜像
 RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
     sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true && \
@@ -66,6 +72,12 @@ ENV all_proxy=""
 ENV ALL_PROXY=""
 ENV no_proxy="*"
 ENV NO_PROXY="*"
+
+# Certificats du réseau de l'entreprise, s'il y en a. La vérification TLS reste active.
+COPY certs/ /usr/local/share/ca-certificates/entreprise/
+RUN update-ca-certificates
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
 # 配置使用阿里云 Debian 镜像源
 RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \

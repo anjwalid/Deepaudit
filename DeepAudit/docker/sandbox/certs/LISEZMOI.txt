@@ -1,0 +1,2 @@
+Certificats (.crt) du reseau de l'entreprise, ajoutes par deepaudit-mise-a-jour.sh.
+Vide : seuls les certificats publics habituels sont acceptes.
