@@ -142,3 +142,13 @@ async def test_the_server_can_turn_it_off_for_everyone(relay, monkeypatch):
     assert api._env_metadata(saved)["tlsCheckOffByServer"] is True
     # Les fournisseurs publics restent verifies.
     assert LLMService({"llmConfig": {"llmProvider": "openai", "llmApiKey": "k", "llmModel": "m"}}).config.verify_tls
+
+
+@pytest.mark.asyncio
+async def test_an_internal_address_that_is_not_allowed_is_named_as_such(monkeypatch):
+    """Un nom qui mene a une IP interne : le blocage vient de DeepAudit, pas du service IA."""
+    monkeypatch.setattr(settings, "MODEL_ALLOWED_ENDPOINTS", "")
+    monkeypatch.setattr("socket.getaddrinfo", lambda *_, **__: [(2, 1, 6, "", ("10.1.2.3", 443))])
+    reply = await probe("https://ia.banque.example/v1", None)
+    assert "MODEL_ALLOWED_ENDPOINTS" in reply.message and reply.debug["error_category"] == "connection"
+    assert "status_code" not in reply.debug

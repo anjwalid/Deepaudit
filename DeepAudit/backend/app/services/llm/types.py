@@ -342,7 +342,7 @@ def validate_model_name(model: str) -> str:
     return model
 
 
-_ENDPOINT_ERROR = "L'adresse du service de modèle n'est pas autorisée par l'exploitant. Vérifiez-la ou contactez l'administrateur"
+ENDPOINT_ERROR = "L'adresse du service de modèle n'est pas autorisée par l'exploitant. Vérifiez-la ou contactez l'administrateur"
 
 
 def explicit_endpoints() -> set[str]:
@@ -373,7 +373,7 @@ def trusted_model_endpoint(value: str | None) -> str | None:
     if not value:
         return value
     if any(ord(c) <= 32 or ord(c) == 127 for c in value) or any(c in value for c in "\\?#"):
-        raise ValueError(_ENDPOINT_ERROR)
+        raise ValueError(ENDPOINT_ERROR)
     url = urlsplit(value)
     if (
         url.scheme not in {"http", "https"}
@@ -382,21 +382,21 @@ def trusted_model_endpoint(value: str | None) -> str | None:
         or url.password is not None
         or url.port == 0
     ):
-        raise ValueError(_ENDPOINT_ERROR)
+        raise ValueError(ENDPOINT_ERROR)
     candidate = value.rstrip("/")
     if is_allowlisted_endpoint(candidate):
         return candidate
     if not custom_endpoints_enabled() or (
         url.scheme != "https" and "*" not in explicit_endpoints()
     ):
-        raise ValueError(_ENDPOINT_ERROR)
+        raise ValueError(ENDPOINT_ERROR)
 
     host = url.hostname.lower().rstrip(".")
     official_hosts = {urlsplit(base).hostname for base in DEFAULT_BASE_URLS.values() if base}
     if host in official_hosts or host.endswith(
         (".localhost", ".local", ".internal", ".lan", ".home.arpa")
     ):
-        raise ValueError(_ENDPOINT_ERROR)
+        raise ValueError(ENDPOINT_ERROR)
     try:
         ipaddress.ip_address(host)
     except ValueError:
@@ -404,15 +404,15 @@ def trusted_model_endpoint(value: str | None) -> str | None:
             re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
             for label in host.split(".")
         ):
-            raise ValueError(_ENDPOINT_ERROR) from None
+            raise ValueError(ENDPOINT_ERROR) from None
     else:
-        public_ip(host, _ENDPOINT_ERROR)
+        public_ip(host, ENDPOINT_ERROR)
     return candidate
 
 
 def resolve_public_endpoint(host: str, port: int) -> list[str]:
     records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    addresses = [public_ip(record[4][0], _ENDPOINT_ERROR) for record in records]
+    addresses = [public_ip(record[4][0], ENDPOINT_ERROR) for record in records]
     if not addresses:
         raise socket.gaierror("No addresses returned for model endpoint")
     return addresses

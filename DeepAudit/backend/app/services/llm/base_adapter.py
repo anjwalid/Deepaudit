@@ -10,6 +10,7 @@ from typing import Dict, Any, Optional
 import httpx
 
 from .types import (
+    ENDPOINT_ERROR,
     FatalLLMError, LLMConfig, LLMRequest, LLMResponse, LLMProvider, LLMError,
     is_allowlisted_endpoint, llm_error_status, resolve_public_endpoint, sanitized_llm_detail,
 )
@@ -27,6 +28,11 @@ def connection_problem(error: Optional[BaseException]) -> Optional[str]:
             seen.add(id(item))
             chain.append(item)
             todo += [item.__cause__, item.__context__, getattr(item, "original_error", None)]
+    if any(isinstance(item, ValueError) and str(item) == ENDPOINT_ERROR for item in chain):
+        return (
+            "DeepAudit bloque cette adresse, car elle est interne et n'est pas autorisée. "
+            "Ajoutez l'URL de base exacte à MODEL_ALLOWED_ENDPOINTS dans backend/.env, puis relancez le backend"
+        )
     if not any(isinstance(item, httpx.TransportError) for item in chain):
         return None
     if any(isinstance(item, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(item) for item in chain):
