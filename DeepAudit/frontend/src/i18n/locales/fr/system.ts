@@ -245,6 +245,7 @@ export default {
   "userSettings": "Paramètres utilisateur",
   "userSettingsQuery": "Requête sur les paramètres utilisateur",
   "verifyTls": "Vérifier le certificat TLS du service IA",
+  "verifyTlsServerOff": "Vérification coupée par le serveur (LLM_VERIFY_TLS=false) : quelqu'un sur le réseau peut lire la clé API et le code envoyé.",
   "verifyTlsWarning": "Vérification coupée : quelqu'un sur le réseau peut lire la clé API et le code envoyé. À utiliser seulement pour un test, puis à remettre.",
   "verifyYourConfiguration": "Vérifiez votre configuration",
   "warnings": "Avertissements"

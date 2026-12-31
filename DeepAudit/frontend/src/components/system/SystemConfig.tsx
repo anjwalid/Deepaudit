@@ -68,7 +68,7 @@ export function SystemConfig() {
   const hasChanges = dirtyLlm || dirtyOther;
   const [providers, setProviders] = useState(fallbackProviders);
   const drafts = useRef(new Map<string, typeof providerFields>());
-  const [metadata, setMetadata] = useState<Pick<UserConfigResponse, "hasEnvApiKey" | "envProvider" | "allowCustomEndpoints">>({});
+  const [metadata, setMetadata] = useState<Pick<UserConfigResponse, "hasEnvApiKey" | "envProvider" | "allowCustomEndpoints" | "tlsCheckOffByServer">>({});
   const [envEndpoint, setEnvEndpoint] = useState("");
   const [loading, setLoading] = useState(true);
   const [configLoadError, setConfigLoadError] = useState(false);
@@ -94,7 +94,7 @@ export function SystemConfig() {
     setSaved({ llm, other });
     setLlm(llm);
     setOther(other);
-    setMetadata({ hasEnvApiKey: data?.hasEnvApiKey, envProvider: data?.envProvider, allowCustomEndpoints: data?.allowCustomEndpoints });
+    setMetadata({ hasEnvApiKey: data?.hasEnvApiKey, envProvider: data?.envProvider, allowCustomEndpoints: data?.allowCustomEndpoints, tlsCheckOffByServer: data?.tlsCheckOffByServer });
     setLlmTestResult(null);
   }
 
@@ -510,12 +510,12 @@ export function SystemConfig() {
             {llm.llmProvider === "openai_compatible" && (isAdmin || !llm.llmVerifyTls) && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Checkbox id="llm-verify-tls" checked={llm.llmVerifyTls} aria-describedby={llm.llmVerifyTls ? undefined : "llm-verify-tls-warning"}
+                  <Checkbox id="llm-verify-tls" checked={llm.llmVerifyTls} disabled={metadata.tlsCheckOffByServer} aria-describedby={llm.llmVerifyTls ? undefined : "llm-verify-tls-warning"}
                     onCheckedChange={value => updateConfig("llmVerifyTls", value === true)} />
                   <Label htmlFor="llm-verify-tls" className="text-sm font-semibold">{translate("system:verifyTls")}</Label>
                 </div>
                 {!llm.llmVerifyTls && <p role="alert" id="llm-verify-tls-warning" className="flex items-start gap-2 text-sm text-destructive">
-                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />{translate("system:verifyTlsWarning")}
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />{translate(metadata.tlsCheckOffByServer ? "system:verifyTlsServerOff" : "system:verifyTlsWarning")}
                 </p>}
               </div>
             )}

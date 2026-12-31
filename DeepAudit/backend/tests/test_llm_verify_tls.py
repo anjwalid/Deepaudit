@@ -130,3 +130,15 @@ async def test_each_failure_says_what_is_wrong(relay, monkeypatch):
             assert words in reply.message and reply.debug["error_category"] == category
     finally:
         server.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_the_server_can_turn_it_off_for_everyone(relay, monkeypatch):
+    monkeypatch.setattr(settings, "LLM_VERIFY_TLS", False)
+    # Meme un membre, et meme si « true » etait deja enregistre.
+    assert (await probe(relay, None, MEMBER)).success and (await probe(relay, True, MEMBER)).success
+    saved = {"llmProvider": "openai_compatible", "llmVerifyTls": True}
+    assert api._merge_llm_defaults(api.get_default_config()["llmConfig"], saved)["llmVerifyTls"] is False
+    assert api._env_metadata(saved)["tlsCheckOffByServer"] is True
+    # Les fournisseurs publics restent verifies.
+    assert LLMService({"llmConfig": {"llmProvider": "openai", "llmApiKey": "k", "llmModel": "m"}}).config.verify_tls

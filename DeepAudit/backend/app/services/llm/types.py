@@ -78,7 +78,9 @@ class LLMConfig:
     def __post_init__(self):
         self.base_url = trusted_model_endpoint(self.base_url)
         self.custom_headers = parse_custom_headers(self.custom_headers)
-        self.verify_tls = self.verify_tls is not False or self.provider != LLMProvider.OPENAI_COMPATIBLE
+        self.verify_tls = self.provider != LLMProvider.OPENAI_COMPATIBLE or (
+            settings.LLM_VERIFY_TLS and self.verify_tls is not False
+        )
         if self.model:
             validate_model_name(self.model)
 

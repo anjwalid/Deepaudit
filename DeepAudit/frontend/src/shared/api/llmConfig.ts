@@ -61,4 +61,5 @@ export interface UserConfigResponse {
   hasEnvApiKey?: boolean;
   envProvider?: string;
   allowCustomEndpoints?: boolean;
+  tlsCheckOffByServer?: boolean;
 }

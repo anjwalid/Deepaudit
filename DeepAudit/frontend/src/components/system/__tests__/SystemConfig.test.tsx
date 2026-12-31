@@ -210,6 +210,16 @@ it("checks the certificate by default and warns when an admin turns it off", asy
   expect(api.updateUserConfig).toHaveBeenCalledWith({ llmConfig: expect.objectContaining({ llmVerifyTls: false }) });
 });
 
+it("shows that the server turned the certificate check off, and does not let it be changed", async () => {
+  vi.mocked(api.getUserConfig).mockResolvedValue({ ...initial, tlsCheckOffByServer: true,
+    llmConfig: { llmProvider: "openai_compatible", llmBaseUrl: "https://relay.example/v1", llmApiKey: "k", llmVerifyTls: false } });
+  render(<SystemConfig />);
+  const box = await screen.findByRole("checkbox", { name: /TLS certificate/ });
+  expect(box).not.toBeChecked();
+  expect(box).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("turned off by the server");
+});
+
 it("uses the Ollama URL for testing and persists it alongside other edits", async () => {
   const user = await openSettings();
   await choose("Select LLM provider", /Ollama/);

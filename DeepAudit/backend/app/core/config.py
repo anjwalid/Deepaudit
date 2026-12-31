@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     LLM_REASONING_EFFORT: str | None = None
     ALLOW_CUSTOM_MODEL_ENDPOINTS: bool = True
     MODEL_ALLOWED_ENDPOINTS: str = ""
+    # false : ne vérifie plus le certificat TLS des services « compatibles OpenAI », pour tous les utilisateurs.
+    LLM_VERIFY_TLS: bool = True
     LLM_BASE_URL: str | None = None  # 自定义API端点（如中转站）
     LLM_TIMEOUT: int = 150  # 超时时间（秒）
     LLM_TEMPERATURE: float = 0.1

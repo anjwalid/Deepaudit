@@ -245,6 +245,7 @@ export default {
   "userSettings": "User settings",
   "userSettingsQuery": "User settings query",
   "verifyTls": "Verify the AI service's TLS certificate",
+  "verifyTlsServerOff": "Verification is turned off by the server (LLM_VERIFY_TLS=false): anyone on the network can read the API key and the code sent.",
   "verifyTlsWarning": "Verification is off: anyone on the network can read the API key and the code sent. Use it for a test only, then turn it back on.",
   "verifyYourConfiguration": "Verify your configuration",
   "warnings": "Warnings"

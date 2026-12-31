@@ -134,6 +134,7 @@ class UserConfigResponse(BaseModel):
     hasEnvApiKey: bool = False
     envProvider: str = ""
     allowCustomEndpoints: bool = True
+    tlsCheckOffByServer: bool = False
 
     class Config:
         from_attributes = True
@@ -152,7 +153,7 @@ def get_default_config() -> dict:
             "llmTopP": settings.LLM_TOP_P,
             "llmMaxTokens": settings.LLM_MAX_TOKENS,
             "llmReasoningEffort": settings.LLM_REASONING_EFFORT or "",
-            "llmVerifyTls": True,
+            "llmVerifyTls": settings.LLM_VERIFY_TLS,
             # Agent超时配置（秒）
             "llmFirstTokenTimeout": getattr(settings, "LLM_FIRST_TOKEN_TIMEOUT", 30),
             "llmStreamTimeout": getattr(settings, "LLM_STREAM_TIMEOUT", 60),
@@ -183,7 +184,7 @@ def _check_claude_code_access(provider: str | None, user: User) -> None:
 
 
 def _check_tls_access(verify: bool | None, user: User) -> None:
-    if verify is False and not is_system_admin(user):
+    if verify is False and settings.LLM_VERIFY_TLS and not is_system_admin(user):
         raise HTTPException(
             status_code=403, detail="Seul un administrateur peut couper la vérification du certificat"
         )
@@ -202,11 +203,14 @@ def _env_metadata(llm_config: dict) -> dict:
         "hasEnvApiKey": has_env_key,
         "envProvider": settings.LLM_PROVIDER,
         "allowCustomEndpoints": custom_endpoints_enabled(),
+        "tlsCheckOffByServer": not settings.LLM_VERIFY_TLS,
     }
 
 
 def _merge_llm_defaults(defaults: dict, saved: dict) -> dict:
     merged = {**defaults, **saved}
+    if not settings.LLM_VERIFY_TLS:
+        merged["llmVerifyTls"] = False
     if saved.get("llmTopP") in (None, ""):
         merged["llmTopP"] = defaults["llmTopP"]
     provider = merged.get("llmProvider") or settings.LLM_PROVIDER
@@ -295,6 +299,9 @@ async def update_my_config(
 
     # 准备要保存的配置数据（加密敏感字段）
     llm_data = config_in.llmConfig.model_dump(exclude_none=True) if config_in.llmConfig else {}
+    if not settings.LLM_VERIFY_TLS:
+        # Le choix du serveur ne devient pas celui de l'utilisateur.
+        llm_data.pop("llmVerifyTls", None)
     other_data = (
         config_in.otherConfig.model_dump(exclude_none=True) if config_in.otherConfig else {}
     )
