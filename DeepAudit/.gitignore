@@ -191,3 +191,6 @@ examples/
 chroma/
 
 backend/data/vector_db/
+# Sauvegardes faites par deepaudit-mise-a-jour.sh
+sauvegarde-*/
+*.env.tmp
