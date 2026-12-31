@@ -282,7 +282,6 @@ def report_context(
     ordered = sorted(findings, key=lambda item: rank.get(str(item.get("severity") or "").lower(), len(rank)))
     items = [_finding(number, finding, t) for number, finding in enumerate(ordered, 1)]
     sections = [
-        ("classification", t("Classification du document", "Document classification")),
         ("context", t("Contexte", "Context")),
         ("scope", t("Périmètre d'audit", "Audit scope")),
         ("conditions", t("Conditions d'audit", "Audit conditions")),
@@ -303,7 +302,6 @@ def report_context(
         "title": t("Rapport de revue de code", "Code review report"),
         "project": " ".join(_clean(project.name).split()),
         "company": "Attijariwafa bank",
-        "classification": t("CONFIDENTIEL", "CONFIDENTIAL"),
         "version": _VERSION,
         "date": datetime.now().strftime("%d/%m/%Y"),
         "author": _clean(author) or "—",

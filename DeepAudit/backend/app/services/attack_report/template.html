@@ -6,7 +6,7 @@
   @page {
     size: A4; margin: 20mm 16mm 16mm 16mm;
     @top-right { content: element(logo); vertical-align: middle; }
-    @bottom-left { content: "{{ classification }} — {{ project }}"; color: #999; font: 7pt Selawik, sans-serif; }
+    @bottom-left { content: "{{ project }}"; color: #999; font: 7pt Selawik, sans-serif; }
     @bottom-right { content: counter(page) " / " counter(pages); color: #999; font: 7pt Selawik, sans-serif; }
   }
   * { box-sizing: border-box; }
@@ -62,7 +62,7 @@
     <div class="sub">{{ subtitle }} — {{ project }}</div>
     <div class="meta">
       {{ t("Source", "Source") }} : {{ source }}{% if branch %} ({{ t("branche", "branch") }} {{ branch }}){% endif %}
-      {% if languages %} · {{ languages }}{% endif %}{% if date %} · {{ date }}{% endif %} · {{ classification }}
+      {% if languages %} · {{ languages }}{% endif %}{% if date %} · {{ date }}{% endif %}
     </div>
   </div>
 

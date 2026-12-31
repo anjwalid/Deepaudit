@@ -56,12 +56,13 @@ def _html(context):
 def test_sections_follow_the_template():
     html = _html(_context([_finding()]))["string"]
     wanted = [
-        "RAPPORT DE REVUE DE CODE :", "Suivi des versions", "Sommaire", ">Classification du document</h1>",
-        '<span class="secret">confidentiel</span>', ">Contexte</h1>", "d&#39;audit</h1>", ">Synthèse des vulnérabilités</h1>",
+        "RAPPORT DE REVUE DE CODE :", "Suivi des versions", "Sommaire",
+        ">Contexte</h1>", "d&#39;audit</h1>", ">Synthèse des vulnérabilités</h1>",
         ">Vulnérabilités recensées</h1>", "VULN-01 : Injection SQL", "Cible impactée", "Impact", "Détails", "Recommandation",
     ]
     places = [html.index(text) for text in wanted]
     assert places == sorted(places) and "GENERAL INTERNE" not in html
+    assert "confiden" not in html.lower() and "confiden" not in _html(_context([_finding()], "en"))["string"].lower()
 
 
 def test_order_steps_and_levels():

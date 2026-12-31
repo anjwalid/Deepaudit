@@ -74,6 +74,13 @@ def test_it_renders_to_pdf():
     assert attack_report.render(_context([_finding(), _finding(severity="high", vulnerability_type="xss", cwe_id="CWE-79", title="XSS")])).startswith(b"%PDF-")
 
 
+def test_no_classification_word():
+    from jinja2 import Environment, FileSystemLoader
+
+    page = Environment(loader=FileSystemLoader(attack_report._HERE), autoescape=True).get_template("template.html")
+    assert all("confiden" not in page.render(**_context([_finding()], locale)).lower() for locale in ("fr", "en"))
+
+
 def test_english_locale():
     item = _context([_finding()], locale="en")["findings"][0]
     assert "How to exploit" not in str(item) and "Prerequisite" in item["scenario"][0]

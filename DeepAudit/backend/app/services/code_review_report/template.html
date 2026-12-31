@@ -355,7 +355,6 @@
 
   /* Titres, couverture, en-tete et pied de page : la police d Astoria. */
   h1, h2, h3, .cover, .running-header, .running-footer { font-family: Arial, Calibri, sans-serif; }
-  .secret { color: #c2261c; font-weight: 700; }
   /* Tout ce qui precede vient du rapport d Astoria. Ici : seulement ce que la revue de code ajoute. */
   .running-header .left-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cover-title.long { font-size: 11pt; }
@@ -394,7 +393,7 @@
   .code .minus { background: #4b2426; }
 </style></head><body>
 <div class="running-header"><div class="head-wrap"><div class="head-bg"></div><div class="yellow-top"></div><img class="head-logo" src="asset:logo.png" alt=""><div class="left-title">{{ title|upper }} : {{ project|upper }}</div><div class="sys">Système d'Information Groupe</div></div></div>
-<div class="running-footer"><div class="foot-wrap"><div class="classif">{{ company }} {{ classification }}</div><div class="mini"><span>Version</span><span>{{ version }}</span><span>Date</span><span>{{ date }}</span></div><div class="page-no"></div></div></div>
+<div class="running-footer"><div class="foot-wrap"><div class="classif">{{ company }}</div><div class="mini"><span>Version</span><span>{{ version }}</span><span>Date</span><span>{{ date }}</span></div><div class="page-no"></div></div></div>
 
 <section class="page cover">
   <img class="cover-bg" src="asset:cover.png" alt="">
@@ -403,7 +402,7 @@
   <div class="cover-title{% if project|length > 45 %} long{% endif %}">{{ title|upper }} :<br>{{ project|upper }}</div>
   <div class="cover-line"></div>
   <div class="cover-version">{{ version }}</div><div class="cover-date">{{ date }}</div>
-  <div class="cover-classif">{{ company }} {{ classification }}</div>
+  <div class="cover-classif">{{ company }}</div>
 </section>
 
 <section class="page inner page-break">
@@ -423,8 +422,6 @@
 {% macro facts(rows) %}<table class="facts">{% for name, value in rows %}<tr><th>{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}</table>{% endmacro %}
 {% macro heading(id) %}<h1 id="{{ id }}">{{ names_of[id] }}</h1>{% endmacro %}
 <section class="page inner page-break">
-  {{ heading('classification') }}
-  <p>{{ t('Ce document est strictement', 'This document is strictly') }} <span class="secret">{{ t('confidentiel', 'confidential') }}</span>.</p>
   {{ heading('context') }}
   {% for part in context %}<p>{{ part }}</p>{% endfor %}
   {{ heading('scope') }}

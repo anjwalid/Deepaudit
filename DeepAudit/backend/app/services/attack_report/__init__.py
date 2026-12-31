@@ -137,7 +137,6 @@ def report_context(task: Any, project: Any, findings: list[dict[str, Any]], t: R
         "title": t("Rapport d'attaque", "Attack report"),
         "subtitle": t("Failles exploitables et points à tester", "Exploitable findings and points to test"),
         "project": " ".join(_clean(project.name).split()),
-        "classification": t("CONFIDENTIEL", "CONFIDENTIAL"),
         "date": _moment(task.completed_at, t) or _moment(task.started_at, t),
         "context": _paragraphs(project.description),
         "languages": _names(project.programming_languages),
