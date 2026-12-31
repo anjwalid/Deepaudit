@@ -40,19 +40,9 @@ RUN python -m venv "$VIRTUAL_ENV" \
     && node_wheel="$(python -c 'from nodejs_wheel.executable import ROOT_DIR; print(ROOT_DIR)')" \
     && rm -rf "$node_wheel/bin" "$node_wheel/include" "$node_wheel/lib" "$node_wheel/share" \
     && mkdir "$node_wheel/bin" \
-    && ln -s /usr/local/bin/node "$node_wheel/bin/node"
-
-FROM alpine:3.23 AS compact-venv
-COPY certs/ /certs/
-RUN cat /certs/*.crt >> /etc/ssl/certs/ca-certificates.crt 2>/dev/null || true; rm -rf /certs
-RUN apk add --no-cache upx
-COPY --from=python-tools /opt/audit-venv/ /opt/audit-venv/
-
-# Pack the original binaries to preserve Semgrep's ELF layout and bundled libraries.
-RUN site=/opt/audit-venv/lib/python3.12/site-packages \
-    && rm "$site"/basedpyright/dist/*.js.map \
-    && ln -sf ast-grep /opt/audit-venv/bin/sg \
-    && upx -6 "$site/semgrep/bin/semgrep-core" /opt/audit-venv/bin/ast-grep
+    && ln -s /usr/local/bin/node "$node_wheel/bin/node" \
+    && rm "$VIRTUAL_ENV"/lib/python3.12/site-packages/basedpyright/dist/*.js.map \
+    && ln -sf ast-grep "$VIRTUAL_ENV/bin/sg"
 
 FROM runtime AS scanners
 ARG TARGETARCH
@@ -105,7 +95,7 @@ SH
 
 FROM runtime
 COPY --from=javascript /opt/node/ /usr/local/
-COPY --from=compact-venv /opt/audit-venv/ /opt/audit-venv/
+COPY --from=python-tools /opt/audit-venv/ /opt/audit-venv/
 COPY --from=scanners /out/bin/ /usr/local/bin/
 COPY --from=rules /opt/rules/semgrep/ /opt/rules/semgrep/
 COPY --from=rules /usr/local/share/doc/semgrep-rules/ /usr/local/share/doc/semgrep-rules/

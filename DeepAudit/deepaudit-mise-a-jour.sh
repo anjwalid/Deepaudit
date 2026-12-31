@@ -67,7 +67,7 @@ fi
 
 echo "Certificats du reseau"
 CONTEXTES=(backend frontend docker/sandbox)
-SITES=(dl-cdn.alpinelinux.org pypi.org files.pythonhosted.org registry.npmmirror.com registry.npmjs.org github.com)
+SITES=(pypi.org files.pythonhosted.org registry.npmjs.org github.com)
 # Les sites dont le certificat est refuse. Un site injoignable ou lent n est pas un probleme de certificat.
 refuses() { local s c; for s in "${SITES[@]}"; do c=0; curl -sS -o /dev/null --max-time 15 "$@" "https://$s" 2>/dev/null || c=$?; [ "$c" != 60 ] || printf '%s ' "$s"; done; }
 # Un fichier par certificat : c est ce que demande update-ca-certificates.
@@ -93,7 +93,30 @@ fi
 ls "$TRAVAIL"/choisi/*.crt >/dev/null 2>&1 || ranger "$TRAVAIL/choisi" ${MACHINE:+"$MACHINE"}
 for c in "${CONTEXTES[@]}"; do rm -f "$c"/certs/*.crt; cp "$TRAVAIL"/choisi/*.crt "$c/certs/" 2>/dev/null || true; chmod -R a+rX "$c/certs"; done
 echo "Certificats donnes a la construction : $(find "$TRAVAIL/choisi" -name '*.crt' | wc -l)"
+
+echo "Sites necessaires a la construction"
+URLS=(
+  http://mirrors.aliyun.com/debian/dists/trixie/InRelease
+  http://deb.debian.org/debian/dists/bookworm/InRelease
+  https://pypi.org/simple/pip/
+  "$(grep -m1 -oE 'https://files.pythonhosted.org/[^"]+' backend/uv.lock)"
+  https://registry.npmjs.org/pnpm/-/pnpm-9.15.9.tgz
+  https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
+  "https://github.com/semgrep/semgrep-rules.git/info/refs?service=git-upload-pack"
+)
+INTERDITS=
+for u in "${URLS[@]}"; do
+  # Sans proxy, comme pendant la construction. On ne lit que le debut du fichier.
+  lu=$(curl -sL -r 0-0 -o /dev/null --max-time 25 --noproxy '*' --cacert "$TRAVAIL/tous.pem" -w '%{http_code} %{url_effective}' "$u" 2>/dev/null) || true
+  site=$(printf '%s' "${lu#* }" | cut -d/ -f3); code=${lu%% *}
+  case "$code" in
+    2*) echo "  ok        $site";;
+    403|407|451) echo "  INTERDIT  $site ($code)"; INTERDITS="$INTERDITS $site";;
+    *) echo "  ?         $site ($code)";;
+  esac
+done
 rm -rf "$TRAVAIL"
+[ -z "$INTERDITS" ] || fin "le reseau interdit :$INTERDITS. Demande a l equipe reseau d autoriser ces sites pour ce serveur, puis relance."
 
 echo "== 4/6 Construction (long). L ancienne version tourne toujours."
 compose build || fin "la construction a echoue. Montre-moi les dernieres lignes."
