@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Met DeepAudit a jour sans toucher a l ancienne base : la nouvelle version travaille sur une copie.
 #   A lancer dans le dossier de la NOUVELLE version (celui qui contient docker-compose.yml) :
-#   sudo bash deepaudit-mise-a-jour.sh
+#   sudo bash deepaudit-mise-a-jour.sh                        (cherche seul le proxy de la machine)
+#   sudo bash deepaudit-mise-a-jour.sh http://ADRESSE:PORT    (si le proxy n est pas trouve)
 set -euo pipefail
 NOUVEAU=deepaudit_nouveau
 fin() { echo; echo "ARRET : $1"; echo "L ancienne version n a pas ete touchee."; exit 1; }
@@ -67,9 +68,10 @@ fi
 
 echo "Certificats du reseau"
 CONTEXTES=(backend frontend docker/sandbox)
-SITES=(pypi.org files.pythonhosted.org registry.npmjs.org github.com)
-# Les sites dont le certificat est refuse. Un site injoignable ou lent n est pas un probleme de certificat.
-refuses() { local s c; for s in "${SITES[@]}"; do c=0; curl -sS -o /dev/null --max-time 15 "$@" "https://$s" 2>/dev/null || c=$?; [ "$c" != 60 ] || printf '%s ' "$s"; done; }
+propre() { sed -E 's#//[^/@ ]*@#//***@#g'; }
+# Lance une commande par le proxy choisi, ou en direct s il est vide. L adresse n apparait pas dans la liste des programmes.
+PROXY=
+par_proxy() { (if [ -n "$PROXY" ]; then export http_proxy="$PROXY" https_proxy="$PROXY" HTTPS_PROXY="$PROXY"; else unset http_proxy https_proxy HTTPS_PROXY all_proxy ALL_PROXY; fi; unset no_proxy NO_PROXY; "$@"); }
 # Un fichier par certificat : c est ce que demande update-ca-certificates.
 ranger() {
   local f d; rm -rf "$1"; mkdir "$1"
@@ -83,20 +85,8 @@ ranger "$TRAVAIL/choisi" certificat-entreprise.crt /etc/pki/ca-trust/source/anch
 # Ce que la machine accepte deja, plus ce qu on vient de trouver.
 MACHINE=; for f in /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/ssl/certs/ca-certificates.crt; do [ -z "$MACHINE" ] && [ -f "$f" ] && MACHINE=$f; done
 cat ${MACHINE:+"$MACHINE"} "$TRAVAIL"/choisi/*.crt > "$TRAVAIL/tous.pem" 2>/dev/null || true
-REFUS=$(refuses --cacert "$TRAVAIL/tous.pem")
-if [ -n "$REFUS" ]; then
-  echo "Certificat refuse pour : $REFUS"
-  echo "Qui signe le premier :"; timeout 15 openssl s_client -connect "${REFUS%% *}:443" -servername "${REFUS%% *}" </dev/null 2>/dev/null | openssl x509 -noout -issuer || true
-  fin "il manque le certificat racine de l entreprise. Demande-le a l equipe reseau (fichier .crt ou .cer), mets-le ici sous le nom certificat-entreprise.crt, puis relance."
-fi
-# La machine connait le certificat, mais pas dans un dossier habituel : on donne tout ce qu elle accepte.
-ls "$TRAVAIL"/choisi/*.crt >/dev/null 2>&1 || ranger "$TRAVAIL/choisi" ${MACHINE:+"$MACHINE"}
-for c in "${CONTEXTES[@]}"; do rm -f "$c"/certs/*.crt; cp "$TRAVAIL"/choisi/*.crt "$c/certs/" 2>/dev/null || true; chmod -R a+rX "$c/certs"; done
-echo "Certificats donnes a la construction : $(find "$TRAVAIL/choisi" -name '*.crt' | wc -l)"
 
-echo "Sites necessaires a la construction"
 URLS=(
-  http://mirrors.aliyun.com/debian/dists/trixie/InRelease
   http://deb.debian.org/debian/dists/bookworm/InRelease
   https://pypi.org/simple/pip/
   "$(grep -m1 -oE 'https://files.pythonhosted.org/[^"]+' backend/uv.lock)"
@@ -104,22 +94,50 @@ URLS=(
   https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
   "https://github.com/semgrep/semgrep-rules.git/info/refs?service=git-upload-pack"
 )
-INTERDITS=
-for u in "${URLS[@]}"; do
-  # Sans proxy, comme pendant la construction. On ne lit que le debut du fichier.
-  lu=$(curl -sL -r 0-0 -o /dev/null --max-time 25 --noproxy '*' --cacert "$TRAVAIL/tous.pem" -w '%{http_code} %{url_effective}' "$u" 2>/dev/null) || true
-  site=$(printf '%s' "${lu#* }" | cut -d/ -f3); code=${lu%% *}
-  case "$code" in
-    2*) echo "  ok        $site";;
-    403|407|451) echo "  INTERDIT  $site ($code)"; INTERDITS="$INTERDITS $site";;
-    *) echo "  ?         $site ($code)";;
-  esac
+# Une ligne par site : etat, site, code. On ne lit que le debut des fichiers.
+sonder() {
+  local u lu c code site
+  for u in "${URLS[@]}"; do
+    c=0; lu=$(par_proxy curl -sL -r 0-0 -o /dev/null --max-time 20 --cacert "$TRAVAIL/tous.pem" -w '%{http_code} %{url_effective}' "$u" 2>/dev/null) || c=$?
+    code=${lu%% *}; site=$(printf '%s' "${lu#* }" | cut -d/ -f3)
+    if [ "$c" = 60 ]; then echo "CERTIFICAT $site $code"; continue; fi
+    # Un proxy qui refuse un site HTTPS coupe la connexion : curl repond 56 (ou 97), sans code.
+    if [ -n "$PROXY" ] && { [ "$c" = 56 ] || [ "$c" = 97 ]; }; then echo "INTERDIT $site $code"; continue; fi
+    case "$code" in 2*) echo "ok $site $code";; 403|407|451) echo "INTERDIT $site $code";; *) echo "? $site $code";; esac
+  done
+}
+PROXYS=("" "${1:-}" "${https_proxy:-}" "${http_proxy:-}" "$(docker info --format '{{.HTTPSProxy}}' 2>/dev/null || true)" "$(docker info --format '{{.HTTPProxy}}' 2>/dev/null || true)")
+while read -r ligne; do PROXYS+=("$ligne"); done < <(grep -hiE '^ *(export +)?(https?_proxy|proxy) *=' /etc/environment /etc/profile.d/*.sh /etc/dnf/dnf.conf /etc/yum.conf 2>/dev/null | sed -E 's/^[^=]*= *//; s/["'"'"']//g')
+MIEUX=; CHOIX=; NOTE=999; DEJA="|"
+for p in "${PROXYS[@]}"; do
+  case "$p" in ""|http*) ;; *) p="http://$p";; esac
+  # Docker masque le mot de passe d un proxy par xxxxx : cette adresse ne marcherait pas.
+  case "$p" in *xxxxx*) continue;; esac
+  case "$DEJA" in *"|$p|"*) continue;; esac; DEJA="$DEJA$p|"
+  PROXY=$p; vu=$(sonder)
+  echo "Sites necessaires, ${p:-en direct}" | propre; echo "$vu" | sed 's/^/  /'
+  n=$(echo "$vu" | awk '$1=="INTERDIT"{n+=10} $1=="CERTIFICAT"{n+=10} $1=="?"{n+=1} END{print n+0}')
+  if [ "$n" -lt "$NOTE" ]; then NOTE=$n; MIEUX=$vu; CHOIX=$p; fi
+  [ "$n" != 0 ] || break
 done
+PROXY=$CHOIX
+REFUS=$(echo "$MIEUX" | awk '$1=="CERTIFICAT"{print $2; exit}')
+if [ -n "$REFUS" ]; then
+  echo "Certificat refuse pour : $REFUS"
+  fin "il manque le certificat racine de l entreprise. Demande-le a l equipe reseau (fichier .crt ou .cer), mets-le ici sous le nom certificat-entreprise.crt, puis relance."
+fi
+INTERDITS=$(echo "$MIEUX" | awk '$1=="INTERDIT"{printf " %s", $2}')
+[ -z "$INTERDITS" ] || fin "le reseau interdit :$INTERDITS. Si l entreprise a un proxy : sudo bash $0 http://ADRESSE:PORT. Sinon, demande a l equipe reseau d autoriser ces sites pour ce serveur."
+echo "Chemin choisi : ${PROXY:-direct}" | propre
+# La machine connait le certificat, mais pas dans un dossier habituel : on donne tout ce qu elle accepte.
+ls "$TRAVAIL"/choisi/*.crt >/dev/null 2>&1 || ranger "$TRAVAIL/choisi" ${MACHINE:+"$MACHINE"}
+for c in "${CONTEXTES[@]}"; do rm -f "$c"/certs/*.crt; cp "$TRAVAIL"/choisi/*.crt "$c/certs/" 2>/dev/null || true; chmod -R a+rX "$c/certs"; done
+echo "Certificats donnes a la construction : $(find "$TRAVAIL/choisi" -name '*.crt' | wc -l)"
 rm -rf "$TRAVAIL"
-[ -z "$INTERDITS" ] || fin "le reseau interdit :$INTERDITS. Demande a l equipe reseau d autoriser ces sites pour ce serveur, puis relance."
 
 echo "== 4/6 Construction (long). L ancienne version tourne toujours."
-compose build || fin "la construction a echoue. Montre-moi les dernieres lignes."
+ARGS=(); [ -z "$PROXY" ] || for n in HTTP_PROXY HTTPS_PROXY http_proxy https_proxy; do ARGS+=(--build-arg "$n=$PROXY"); done
+compose build ${ARGS[@]+"${ARGS[@]}"} || fin "la construction a echoue. Montre-moi les dernieres lignes."
 [ "$(getenforce 2>/dev/null || true)" != Enforcing ] || chcon -t container_file_t frontend/nginx.conf || true
 
 # La nouvelle version desactive les comptes qui ont encore le mot de passe de demonstration, et leurs projets avec.

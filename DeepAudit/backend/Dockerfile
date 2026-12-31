@@ -8,30 +8,14 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# 彻底清除代理设置
-ENV http_proxy=""
-ENV https_proxy=""
-ENV HTTP_PROXY=""
-ENV HTTPS_PROXY=""
-ENV all_proxy=""
-ENV ALL_PROXY=""
-ENV no_proxy="*"
-ENV NO_PROXY="*"
-
 # Certificats du réseau de l'entreprise, s'il y en a. La vérification TLS reste active.
 COPY certs/ /usr/local/share/ca-certificates/entreprise/
 RUN update-ca-certificates
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
-# 清除 apt 代理配置并配置重试，使用阿里云镜像
-RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-    sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true && \
-    rm -f /etc/apt/apt.conf.d/proxy.conf 2>/dev/null || true && \
-    echo 'Acquire::http::Proxy "false";' > /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::https::Proxy "false";' >> /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::Retries "5";' >> /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::http::Timeout "60";' >> /etc/apt/apt.conf.d/99-no-proxy
+# Le proxy éventuel vient des arguments de construction (deepaudit-mise-a-jour.sh).
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/99-reseau
 
 # 安装构建依赖（gcc 只在构建阶段需要）
 RUN apt-get update && \
@@ -63,32 +47,14 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# 彻底清除代理设置
-ENV http_proxy=""
-ENV https_proxy=""
-ENV HTTP_PROXY=""
-ENV HTTPS_PROXY=""
-ENV all_proxy=""
-ENV ALL_PROXY=""
-ENV no_proxy="*"
-ENV NO_PROXY="*"
-
 # Certificats du réseau de l'entreprise, s'il y en a. La vérification TLS reste active.
 COPY certs/ /usr/local/share/ca-certificates/entreprise/
 RUN update-ca-certificates
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
-# 配置使用阿里云 Debian 镜像源
-RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-    sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true
-
-# 清除 apt 代理配置
-RUN rm -f /etc/apt/apt.conf.d/proxy.conf 2>/dev/null || true && \
-    echo 'Acquire::http::Proxy "false";' > /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::https::Proxy "false";' >> /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::Retries "5";' >> /etc/apt/apt.conf.d/99-no-proxy && \
-    echo 'Acquire::http::Timeout "60";' >> /etc/apt/apt.conf.d/99-no-proxy
+# Le proxy éventuel vient des arguments de construction (deepaudit-mise-a-jour.sh).
+RUN printf 'Acquire::Retries "5";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/99-reseau
 
 # 只安装运行时依赖（不需要 gcc）
 RUN apt-get update && \
@@ -110,6 +76,16 @@ RUN apt-get update && \
     && fc-cache -fv \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
+
+# Le proxy ne sert qu'à la construction : l'application se connecte en direct.
+ENV http_proxy=""
+ENV https_proxy=""
+ENV HTTP_PROXY=""
+ENV HTTPS_PROXY=""
+ENV all_proxy=""
+ENV ALL_PROXY=""
+ENV no_proxy="*"
+ENV NO_PROXY="*"
 
 # 从构建阶段复制虚拟环境（运行时无需 uv）
 COPY --from=builder /app/.venv /app/.venv
