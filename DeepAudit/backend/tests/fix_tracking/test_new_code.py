@@ -15,7 +15,7 @@ from .piege import V1, V2, write
 from .test_review_flow import TITLES, checked, create, verdicts
 
 VIREMENT = ("routes/virement.py", 11, "virement", '    montant = float(request.form["montant"])')
-SUPPORT = ("routes/support.py", 10, "fermer", '    depot.supprimer_compte(depot.connexion(), request.form["compte"])')
+SUPPORT = ("routes/support.py", 11, "titulaire", '    db.execute("UPDATE comptes SET client = ? WHERE id = ?", (request.form["client"], request.form["compte"]))')
 
 
 def flaw(name, title, kind, place):
@@ -27,7 +27,7 @@ def flaw(name, title, kind, place):
 
 
 NEW = [flaw("montant", "Montant négatif accepté", "business_logic", VIREMENT),
-       flaw("fermer", "N'importe qui ferme un compte", "auth_bypass", SUPPORT)]
+       flaw("fermer", "N'importe qui change le titulaire d'un compte", "auth_bypass", SUPPORT)]
 
 
 def auditor(extra=(), seen=None):
@@ -85,7 +85,7 @@ async def test_new_flaws_are_found_and_old_ones_not_repeated(shop):
     shop.ai.use(good_agent, auditor([known], seen))
     review = await checked(shop, mode="both")
     assert review["status"] == "completed", review["error_message"]
-    assert {f["title"] for f in review["new_findings"]} == {"Montant négatif accepté", "N'importe qui ferme un compte"}
+    assert {f["title"] for f in review["new_findings"]} == {"Montant négatif accepté", "N'importe qui change le titulaire d'un compte"}
     assert review["counts"]["new"] == 2 and verdicts(review)["path"] == "still_present"
     async with shop.sessions() as db:
         task = await db.get(AgentTask, review["audit_task_id"])
@@ -97,7 +97,7 @@ async def test_new_flaws_are_found_and_old_ones_not_repeated(shop):
     slices = [task for task in seen if "slice" in task]
     audited = {path for task in slices for path in task["slice"]["target_files"]}
     plan = next(task for task in seen if "languages" in task)["follow_up"]
-    assert [r["label"] for r in plan["new_endpoints"]] == ["/support/fermer", "/virement"]
+    assert [r["label"] for r in plan["new_endpoints"]] == ["/support/titulaire", "/virement"]
     # produits.py n'a pas changé mais appelle chercher(), qui a changé. Les autres routes restent dehors.
     assert plan["unchanged_neighbours"] == ["routes/produits.py"]
     assert audited == {"routes/virement.py", "routes/support.py", "securite.py", "depot.py", "app.py", "config.py",

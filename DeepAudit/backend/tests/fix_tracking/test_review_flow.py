@@ -51,7 +51,7 @@ async def test_old_audit_is_compared_without_giving_the_zip_again(shop):
     await shop.upload(V2, "boutique-2.0/")
     review = await create(shop)
     assert review["changes"]["known"] and review["changes"]["outline"]
-    assert [r["label"] for r in review["changes"]["routes_added"]] == ["/support/fermer", "/virement"]
+    assert [r["label"] for r in review["changes"]["routes_added"]] == ["/support/titulaire", "/virement"]
     assert review["source_label"] == "boutique.zip" and not shop.ai.service.tasks  # aucune IA avant le lancement
 
 

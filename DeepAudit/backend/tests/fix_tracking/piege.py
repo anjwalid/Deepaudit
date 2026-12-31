@@ -7,10 +7,22 @@ import io
 import zipfile
 
 APP = '''from flask import Flask
-from routes import comptes, outils, produits, export, images, admin
+from routes import admin, avis, comptes, export, images, outils, produits
 
 app = Flask(__name__)
-for module in (comptes, outils, produits, export, images, admin):
+for module in (admin, avis, comptes, export, images, outils, produits):
+    app.register_blueprint(module.bp)
+'''
+
+APP_V2 = '''from flask import Flask
+
+import securite
+from routes import admin, avis, comptes, export, produits, support, virement
+from services import images
+
+app = Flask(__name__)
+app.before_request(securite.verifier_acces)
+for module in (admin, avis, comptes, export, images, produits, support, virement):
     app.register_blueprint(module.bp)
 '''
 
@@ -130,8 +142,7 @@ def publier():
 
 V2 = {
     **V1,
-    "app.py": APP.replace("from routes import", "import securite\nfrom routes import")
-    .replace("images, admin", "admin, virement, support").replace("app = Flask(__name__)\n", "app = Flask(__name__)\napp.before_request(securite.verifier_acces)\n"),
+    "app.py": APP_V2,
     "requirements.txt": "flask==3.0.3\nrequests==2.25.0\nredis==5.0.0\n",
     # Corrigée : la clé vient de l'environnement.
     "config.py": 'import os\n\nDEBUG = False\nCLE_PAIEMENT = os.environ["CLE_PAIEMENT"]\nDOSSIER = "/srv/exports"\n',
@@ -181,10 +192,12 @@ import depot
 bp = Blueprint("support", __name__)
 
 
-@bp.route("/support/fermer", methods=["POST"])
-def fermer():
-    depot.supprimer_compte(depot.connexion(), request.form["compte"])
-    return "ferme"
+@bp.route("/support/titulaire", methods=["POST"])
+def titulaire():
+    db = depot.connexion()
+    db.execute("UPDATE comptes SET client = ? WHERE id = ?", (request.form["client"], request.form["compte"]))
+    db.commit()
+    return "ok"
 ''',
     # Même code, présentation différente.
     "outils_texte.py": "def majuscules(texte):\r\n    return texte.upper()  \r\n\r\n\r\n\r\ndef minuscules(texte):\r\n    return texte.lower()\r\n",

@@ -22,7 +22,7 @@ def test_the_trap_project_is_sorted_exactly(versions):
     assert changes["moved"] == [["routes/images.py", "services/images.py"]]
     assert changes["modified"] == ["app.py", "config.py", "depot.py", "requirements.txt", "routes/export.py", "static/avis.js"]
     assert changes["cosmetic"] == 1  # outils_texte.py
-    assert [r["label"] for r in changes["routes_added"]] == ["/support/fermer", "/virement"]
+    assert [r["label"] for r in changes["routes_added"]] == ["/support/titulaire", "/virement"]
     assert [r["label"] for r in changes["routes_removed"]] == ["/ping"]
     assert changes["functions"]["depot.py"] == {"added": [], "changed": ["chercher"], "removed": []}
     assert {(d["name"], d["before"], d["after"]) for d in changes["dependencies"]} == {
@@ -106,7 +106,7 @@ def test_unknown_base_keeps_only_what_is_sure(versions):
     assert compare(None, build_manifest(versions[1])) == {"known": False, "files_total": len(V2)}
     quick = build_manifest(versions[0], outline=False)
     changes = compare(quick, build_manifest(versions[1]))
-    assert not changes["outline"] and [r["label"] for r in changes["routes_added"]] == ["/support/fermer", "/virement"]
+    assert not changes["outline"] and [r["label"] for r in changes["routes_added"]] == ["/support/titulaire", "/virement"]
 
 
 async def test_manifest_round_trip_and_project_deletion(rbac_sessions, versions):

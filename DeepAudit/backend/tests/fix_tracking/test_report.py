@@ -36,7 +36,7 @@ async def test_full_report(shop, tmp_path):
     assert "4 failles sur 8 corrigées. Il reste 2 failles critiques." in text
     for flaw in FLAWS.values():
         assert flaw["title"] in text
-    for expected in ("Montant négatif accepté", "GET /export/ancien", "/support/fermer", "IA : Toujours là", "owner : À vérifier",
+    for expected in ("Montant négatif accepté", "GET /export/ancien", "/support/titulaire", "IA : Toujours là", "owner : À vérifier",
                      "Voir avec l'équipe réseau", "il faut aussi le changer", "flask", "==3.0.3", "Lecture du code"):
         assert expected in text, expected
     assert "confiden" not in text.lower() and "Rapport incomplet" not in text
