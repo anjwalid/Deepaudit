@@ -59,22 +59,11 @@
     background: #fff2cc;
   }
 
-  /* Le logo tient dans sa zone, qu'il soit large ou haut. */
-  .running-header .head-logo {
-    position: absolute;
-    top: 0.5mm;
-    left: 0;
-    width: 25mm;
-    height: 10mm;
-    object-fit: contain;
-    object-position: left center;
-  }
-
   .running-header .left-title {
     position: absolute;
     top: 3mm;
-    left: 27mm;
-    width: 53mm;
+    left: 0;
+    width: 70mm;
     height: 5mm;
     background: #f2f2f2;
     color: #777777;
@@ -392,7 +381,7 @@
   .code .plus { background: #1f3d2b; }
   .code .minus { background: #4b2426; }
 </style></head><body>
-<div class="running-header"><div class="head-wrap"><div class="head-bg"></div><div class="yellow-top"></div><img class="head-logo" src="asset:logo.png" alt=""><div class="left-title">{{ title|upper }} : {{ project|upper }}</div><div class="sys">Système d'Information Groupe</div></div></div>
+<div class="running-header"><div class="head-wrap"><div class="head-bg"></div><div class="yellow-top"></div><div class="left-title">{{ title|upper }} : {{ project|upper }}</div><div class="sys">Système d'Information Groupe</div></div></div>
 <div class="running-footer"><div class="foot-wrap"><div class="classif">{{ company }}</div><div class="mini"><span>Version</span><span>{{ version }}</span><span>Date</span><span>{{ date }}</span></div><div class="page-no"></div></div></div>
 
 <section class="page cover">
