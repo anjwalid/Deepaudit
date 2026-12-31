@@ -1443,6 +1443,19 @@ async def _authorized_worker_project(
     return project, is_admin
 
 
+async def _keep_manifest(session_factory, task_id, project_id, fingerprint, root, index) -> None:
+    """Garder les empreintes de cette version pour le suivi des corrections. Jamais bloquant pour l'audit."""
+    from app.services.fix_tracking.manifest import build_manifest, save_manifest
+
+    try:
+        manifest = await index.read_in_thread(lambda reader: build_manifest(root, index=reader))
+        async with session_factory() as db:
+            await save_manifest(db, task_id, project_id, manifest, fingerprint)
+            await db.commit()
+    except Exception as exc:
+        logger.warning("Empreintes non enregistrées pour la tâche %s : %s", task_id, exc)
+
+
 async def run_v2_task_worker(
     task_id: str,
     session_factory: Callable,
@@ -1508,6 +1521,8 @@ async def run_v2_task_worker(
                 else "sandbox",
                 "branch_name": task.branch_name,
                 "created_by": task.created_by,
+                "follow_up": (task.audit_scope or {}).get("follow_up"),
+                "focus_files": (task.audit_scope or {}).get("focus_files"),
             }
 
         user_bundle = await _load_user_config_bundle(session_factory, task_meta["created_by"])
@@ -1609,6 +1624,8 @@ async def run_v2_task_worker(
                     resume_state=resume_state,
                     exclude_patterns=task_meta["exclude_patterns"],
                     target_files=task_meta["target_files"],
+                    focus_files=task_meta["focus_files"],
+                    follow_up=task_meta["follow_up"],
                     target_vulnerabilities=task_meta["target_vulnerabilities"],
                     raise_on_error=True,
                     automatic_resume=automatic_resume,
@@ -1620,6 +1637,7 @@ async def run_v2_task_worker(
                     cancel_event=cancel_event,
                     on_state_sync=on_sync,
                     on_checkpoint=on_checkpoint,
+                    on_index=partial(_keep_manifest, session_factory, task_id, project.id, fingerprint),
                 )
                 break
             except Exception as exc:

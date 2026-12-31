@@ -14,6 +14,4 @@ from .agent_task import (
     VulnerabilitySeverity, VulnerabilityType, FindingStatus,
     EngineMode, AuditProfile, VerificationTier, CriticVerdict,
 )
-
-
-
+from .fix_review import CodeManifest, FixReview, FixReviewItem, FixReviewStatus, FixVerdict

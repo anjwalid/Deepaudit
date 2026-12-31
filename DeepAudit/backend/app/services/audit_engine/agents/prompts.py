@@ -63,6 +63,18 @@ HUNTER_SYSTEM_PROMPTS = {
     + "\nCheck the recorded static rule matches in the newly assigned files.",
 }
 
+# A follow-up audit reviews what a new version changed. The whole repository stays readable.
+FOLLOW_UP_PLAN = """This is a follow-up audit of a new version. Propose slices only for the changed
+code listed here and its unchanged_neighbours: group each new feature (endpoint, service, storage) in one
+slice. Give P0 to new_endpoints. Read any other file you need as context, without slicing it."""
+
+FOLLOW_UP_HUNT = """This is a follow-up audit of a new version: find what this change makes exploitable.
+For each new endpoint check required authentication, object ownership, input validation and business rules
+(negative or huge amounts, replayed or skipped steps, another customer's identifiers). For each changed or
+removed function check whether a guard, filter or permission disappeared, by looking at every caller.
+unchanged_neighbours did not change but interact with the change: report them only when the new version makes
+them reachable or unsafe. A weakness that already existed unchanged is not a finding of this audit."""
+
 CRITIC_SYSTEM_PROMPT = """Review the assigned candidates in a fresh, independent context.
 Assume each is a false positive until direct inspection proves it. In turn 1 batch read_code
 for all evidence_chain hops with blackboard_ops(action="read_digest"). Trace symbols and callers/callees

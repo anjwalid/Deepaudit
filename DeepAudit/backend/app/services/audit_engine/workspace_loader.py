@@ -90,6 +90,7 @@ async def load_project_workspace(
     git_clone_fn: Callable[..., subprocess.CompletedProcess] = run_git_clone,
     with_fingerprint: bool = False,
     workspace_id: str | None = None,
+    commit: str | None = None,
 ) -> str | tuple[str, str]:
     """Materialize a project's ZIP archive or Git repository into an isolated task directory."""
 
@@ -159,14 +160,20 @@ async def load_project_workspace(
             else:
                 repo_url = parsed._replace(netloc=urlparse(origin).netloc).geturl()
 
+        if commit and not (
+            repo_info and repo_type in ("github", "gitlab") and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit)
+        ):
+            raise RuntimeError("Ce dépôt ne permet pas de relire une ancienne version")
         branches_to_try: list[str] = []
-        if branch_name:
+        if commit:
+            branches_to_try.append(commit)
+        elif branch_name:
             if not validate_branch_name(branch_name):
                 raise RuntimeError(f"Nom de branche non valide : {branch_name}")
             branches_to_try.append(branch_name)
         elif project.default_branch and validate_branch_name(project.default_branch):
             branches_to_try.append(project.default_branch)
-        if not branch_name:
+        if not branch_name and not commit:
             for fallback in ("main", "master"):
                 if fallback not in branches_to_try:
                     branches_to_try.append(fallback)
@@ -185,7 +192,8 @@ async def load_project_workspace(
 
                 if repo_type == "github":
                     owner, repo = repo_info["owner"], repo_info["repo"]
-                    zip_url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
+                    reference = commit or f"refs/heads/{branch}"
+                    zip_url = f"https://github.com/{owner}/{repo}/archive/{reference}.zip"
                     headers = {"Authorization": f"token {github_token}"} if github_token else {}
                 else:
                     project_path = quote(repo_info["project_path"], safe="")
@@ -244,6 +252,9 @@ async def load_project_workspace(
                 finally:
                     if zip_temp_path:
                         Path(zip_temp_path).unlink(missing_ok=True)
+
+        if commit and not download_success:
+            raise RuntimeError(f"Ancienne version introuvable dans le dépôt : {last_error[:200]}")
 
         # Strategy 2: shallow git clone with origin-scoped auth headers
         if not download_success:

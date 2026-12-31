@@ -41,6 +41,7 @@ import { ProjectMembersTab } from "@/pages/project-detail/components/ProjectMemb
 import { ProjectIssuesTab } from "@/pages/project-detail/components/ProjectIssuesTab";
 import AuditTable from "@/components/audit/AuditTable";
 import { Panel } from "@/components/layout/Panel";
+import { ProjectFollowUpTab } from "@/pages/project-detail/components/ProjectFollowUpTab";
 import { ProjectTasksTab } from "@/pages/project-detail/components/ProjectTasksTab";
 import { ProjectStatsCards, type ProjectCombinedStats } from "@/pages/project-detail/components/ProjectStatsCards";
 
@@ -562,6 +563,7 @@ export default function ProjectDetail() {
               ["overview", "common:projectOverview"],
               ["tasks", "common:auditTasks"],
               ["issues", "projects:issueManagement"],
+              ["follow-up", "followUp:tab"],
               ["members", "projects:members"],
               ...(caps.can_edit ? [["settings", "projects:projectSettings"]] : []),
             ].map(([value, label]) => (
@@ -615,6 +617,10 @@ export default function ProjectDetail() {
             formatDate={formatDate}
             onStatusChange={caps.can_triage ? handleStatusChange : undefined}
           />
+        </TabsContent>
+
+        <TabsContent value="follow-up" className="mt-2">
+          <ProjectFollowUpTab key={project.id} project={project} caps={caps} agentTasks={agentTasks} />
         </TabsContent>
 
         <TabsContent value="members" className="mt-2">

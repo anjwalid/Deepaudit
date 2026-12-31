@@ -150,6 +150,7 @@ class RiskWeightedSlicer:
         *,
         p0_signals: Collection[str] = (),
         target_files: Collection[str] | None = None,
+        only_targets: bool = False,
     ) -> list[AuditSlice]:
         repo = index.get_repo_map(max_depth=0, top_risk_limit=maxsize)
         risk = {f.file_path: f for f in repo.high_risk_files if not f.is_test}
@@ -276,6 +277,13 @@ class RiskWeightedSlicer:
             for directory, paths in remaining.items():
                 for chunk in _chunks(paths, by_file):
                     add("entrypoint_module", f"Revue du module : {directory}", chunk, "P2")
+
+        if only_targets:
+            # The index knows the whole repository, but only these files are reviewed.
+            for item in candidates:
+                item.target_files = [p for p in item.target_files if p in required]
+            proposal_count = sum(bool(item.target_files) for item in candidates[:proposal_count])
+            candidates = [item for item in candidates if item.target_files]
 
         # Reserve architect assignments first. Overlapping deterministic assignments can
         # raise their priority, and every file brings all its signals and entrypoints.

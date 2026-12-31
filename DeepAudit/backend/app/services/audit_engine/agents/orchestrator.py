@@ -34,6 +34,7 @@ from ..pipeline import (
     AuditPipelineConfig,
     AuditPipelineResult,
     CheckpointSaver,
+    IndexListener,
     Phase,
     StateSync,
     _compact_agent_checkpoint,
@@ -56,6 +57,8 @@ from .budget import AuditGateway, AuditTokenBudget
 from .prompts import (
     ARCHITECT_SYSTEM_PROMPT,
     CRITIC_SYSTEM_PROMPT,
+    FOLLOW_UP_HUNT,
+    FOLLOW_UP_PLAN,
     HUNTER_SYSTEM_PROMPTS,
     VERIFIER_SYSTEM_PROMPT,
     localize,
@@ -64,6 +67,8 @@ from .slicer import MAX_VARIANT_SLICES, RiskWeightedSlicer
 
 _FAILED_ATTEMPTS = {"failed", "max_iterations", "budget_exhausted", "cancelled"}
 _FULL_SLICE_INTERVAL = 16
+# Un utilitaire appelé partout ne doit pas transformer un suivi en audit complet.
+MAX_NEIGHBOURS = 40
 # Why an agent stopped, in words the analyst understands.
 _CAUSES = (
     (re.compile(r"time limit|timed? ?out|délai", re.I), "temps dépassé"),
@@ -136,8 +141,10 @@ class AuditOrchestrator:
         cancel_event: asyncio.Event | None = None,
         on_state_sync: StateSync | None = None,
         on_checkpoint: CheckpointSaver | None = None,
+        on_index: IndexListener | None = None,
     ):
         self.config = config
+        self.on_index = on_index
         self.root = config.project_root.resolve(strict=True)
         self.bus = event_bus if event_bus is not None else TaskEventBus(config.task_id)
         if self.bus.task_id != config.task_id:
@@ -445,8 +452,14 @@ class AuditOrchestrator:
         self.index = stack.enter_context(CodeIndex(self.root, database))
         if self.config.target_files is not None or self.config.exclude_patterns:
             self.in_scope_files = self.index.file_paths()
+        if self.config.focus_files:
+            await self._focus()
+        if self.on_index is not None:
+            await self.on_index(self.root, self.index)
         self.unmapped_sources = await asyncio.to_thread(
-            unmapped_sources, self.root, self.index.file_paths()
+            unmapped_sources,
+            self.root,
+            self.in_scope_files if self.config.focus_files else self.index.file_paths(),
         )
         languages = sorted(repo.languages, key=lambda lang: (-repo.languages[lang], lang))
         if self.config.use_sandbox:
@@ -492,6 +505,19 @@ class AuditOrchestrator:
             await self._baseline_scans(languages)
         self.baseline_completed = True
         await self._save_orchestrator_checkpoint("phase", "baseline_complete")
+
+    async def _focus(self):
+        """Limiter les constats au code changé et à ses voisins directs, sans oublier le reste du projet."""
+        known = self.index.file_paths()
+        focus = set(self.config.focus_files) & known
+        changed = (self.config.follow_up or {}).get("functions") or {}
+        near = self.index.neighbours(focus, changed)
+        kept = near[:MAX_NEIGHBOURS]
+        if len(near) > len(kept):
+            await self._warn(
+                f"{len(near)} fichiers utilisent le code changé : les {len(kept)} plus liés sont audités"
+            )
+        self.in_scope_files = focus | set(kept)
 
     async def _baseline_scans(self, languages):
         baseline = await BaselineSastRunner(self.sandbox).run(languages)
@@ -940,6 +966,8 @@ class AuditOrchestrator:
             task["unmapped_sources"] = self.unmapped_sources
         if self.config.target_vulnerabilities:
             task["target_vulnerabilities"] = self.config.target_vulnerabilities
+        if self.config.follow_up:
+            task["follow_up"] = {"instructions": FOLLOW_UP_PLAN, **self._follow_up(self.in_scope_files or ())}
         if not any(n.role == "architect" and n.status == "completed" for n in self.nodes.values()):
             await self._agent(
                 ModelRole.ARCHITECT,
@@ -966,7 +994,8 @@ class AuditOrchestrator:
             (SastSignal.model_validate(s) for s in snapshot["signals"].values()),
             (AuditSlice.model_validate(s) for s in snapshot["slices"].values()),
             p0_signals=self.p0_signals,
-            target_files=self.in_scope_files if self.config.target_files else None,
+            target_files=self.in_scope_files if self.config.target_files or self.config.focus_files else None,
+            only_targets=bool(self.config.focus_files),
         )
         if self.budget_limited:
             for item in self.slices:
@@ -1020,6 +1049,21 @@ class AuditOrchestrator:
             }
         return items
 
+    def _follow_up(self, files: Iterable[str]) -> dict:
+        """Ce qui a changé dans ces fichiers. Les protections retirées sont montrées à tous les agents."""
+        files, changes = set(files), self.config.follow_up or {}
+        focus = set(self.config.focus_files or ())
+        return {
+            "new_endpoints": [r for r in changes.get("routes_added", ()) if r["file"] in files][:60],
+            "removed_endpoints": changes.get("routes_removed", ())[:30],
+            "changed_functions": {
+                path: names for path, names in sorted((changes.get("functions") or {}).items()) if path in files
+            },
+            "new_files": sorted(files.intersection(changes.get("added", ())))[:80],
+            "deleted_files": changes.get("deleted", ())[:40],
+            "unchanged_neighbours": sorted(files - focus)[:80],
+        }
+
     async def _hunters(self):
         snapshot = await self.board.to_snapshot()
 
@@ -1037,6 +1081,8 @@ class AuditOrchestrator:
             }
             if self.config.target_vulnerabilities:
                 task["target_vulnerabilities"] = self.config.target_vulnerabilities
+            if self.config.follow_up:
+                task["follow_up"] = {"instructions": FOLLOW_UP_HUNT, **self._follow_up(slice_.target_files)}
             await self._agent(
                 ModelRole.HUNTER,
                 slice_.title,

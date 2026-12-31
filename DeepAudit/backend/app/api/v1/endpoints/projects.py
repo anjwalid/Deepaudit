@@ -50,6 +50,7 @@ from app.models.user_config import UserConfig
 from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES
 from app.services.audit_engine.workspace_loader import cleanup_workspace, load_project_workspace
+from app.services.fix_tracking.worker import keep_current_zip
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.languages import save_project_languages
 from app.services.linguist import analyze_archive, analyze_folder
@@ -825,8 +826,11 @@ async def upload_project_zip(
         if file_size > MAX_ARCHIVE_BYTES:
             raise HTTPException(status_code=400, detail="La taille du fichier ne peut pas dépasser 500 Mo")
 
+        # Le suivi des corrections a besoin de la version auditée, que ce ZIP va remplacer.
+        await keep_current_zip(db, project)
         # 保存到持久化存储
         meta = await save_project_zip(id, temp_file_path, file.filename, owner_id=project.owner_id)
+        await db.commit()
         try:
             async with open_project_zip(id, project.owner_id) as archive:
                 report = await asyncio.to_thread(analyze_archive, archive)

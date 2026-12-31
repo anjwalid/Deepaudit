@@ -20,6 +20,7 @@ from app.services.audit_engine.persistence import (
     worker_identity,
     worker_presence,
 )
+from app.services.fix_tracking.worker import recover_interrupted_reviews
 from app.services.scanner import record_scan_failure, task_control
 
 # 配置日志
@@ -154,6 +155,7 @@ async def recover_interrupted_v2_tasks(db, *, first_worker=True):
                 values["scan_config"] = task.scan_config
                 db.expunge(task)
             await db.execute(update(model).where(*match).values(**values))
+    await recover_interrupted_reviews(db, owner_alive)
     await db.commit()
 
 

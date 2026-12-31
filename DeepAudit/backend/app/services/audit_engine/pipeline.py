@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, DirectoryPath, Field, field_validator
@@ -33,6 +33,9 @@ class AuditPipelineConfig(BaseModel):
     engine_mode: Literal["standard", "deep_joern", "deep_codeql"] = "standard"
     exclude_patterns: list[str] = Field(default_factory=list)
     target_files: list[str] | None = None
+    # Audit de suivi : tout le projet est connu, seuls ces fichiers et leurs voisins sont audités.
+    focus_files: list[str] | None = None
+    follow_up: dict | None = None
     target_vulnerabilities: list[str] | None = None
     use_sandbox: bool = True
     enable_verifier: bool = True
@@ -130,6 +133,7 @@ class AuditPipelineResult(BaseModel):
 
 StateSync = Callable[[AuditPipelineResult], Awaitable[None]]
 CheckpointSaver = Callable[[dict], Awaitable[None]]
+IndexListener = Callable[[Path, Any], Awaitable[None]]
 
 
 async def run_standalone_audit(
@@ -140,6 +144,7 @@ async def run_standalone_audit(
     cancel_event: asyncio.Event | None = None,
     on_state_sync: StateSync | None = None,
     on_checkpoint: CheckpointSaver | None = None,
+    on_index: IndexListener | None = None,
 ) -> AuditPipelineResult:
     """Await on_state_sync(snapshot) at each phase boundary and after resource teardown.
 
@@ -155,4 +160,5 @@ async def run_standalone_audit(
         cancel_event=cancel_event,
         on_state_sync=on_state_sync,
         on_checkpoint=on_checkpoint,
+        on_index=on_index,
     ).run()

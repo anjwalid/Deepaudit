@@ -466,6 +466,32 @@ class CodeIndex:
         """Paths admitted by the last index build, including unparsed text files."""
         return {row[0] for row in self._db.execute("SELECT file_path FROM files")}
 
+    def neighbours(self, focus: set[str], changed: dict[str, dict] | None = None) -> list[str]:
+        """Fichiers qui appellent le code de `focus` ou qu'il appelle, les plus liés d'abord.
+
+        Dans un fichier modifié, seules les fonctions changées comptent quand elles sont connues.
+        """
+        touched = {
+            path: {*names.get("added", ()), *names.get("changed", ()), *names.get("removed", ())}
+            for path, names in (changed or {}).items()
+        }
+        links: dict[str, int] = {}
+        for row in self._db.execute(
+            """SELECT e.caller_file, a.qualified_name AS caller, e.resolved_callee_file AS callee_file,
+                      b.qualified_name AS callee
+               FROM call_edges e
+               LEFT JOIN symbols a ON a.symbol_id=e.caller_symbol_id
+               LEFT JOIN symbols b ON b.symbol_id=e.resolved_callee_id
+               WHERE e.resolved_callee_file IS NOT NULL AND e.resolved_callee_file<>e.caller_file"""
+        ):
+            for path, name, other in (
+                (row["caller_file"], row["caller"], row["callee_file"]),
+                (row["callee_file"], row["callee"], row["caller_file"]),
+            ):
+                if path in focus and other not in focus and (path not in touched or name in touched[path]):
+                    links[other] = links.get(other, 0) + 1
+        return sorted(links, key=lambda path: (-links[path], path))
+
     def mybatis_mapper_interfaces(self) -> Iterator[tuple[str, str]]:
         """Pair indexed mapper namespaces with fully qualified Java interface names."""
         for row in self._db.execute(

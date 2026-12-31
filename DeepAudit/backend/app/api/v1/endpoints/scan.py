@@ -29,6 +29,7 @@ from app.models.user import User
 from app.models.user_config import UserConfig
 from app.services import quotas
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError, extract_zip
+from app.services.fix_tracking.worker import keep_current_zip
 from app.services.languages import (
     AUTO,
     UNKNOWN,
@@ -249,9 +250,11 @@ async def scan_zip(
                 if received > MAX_ARCHIVE_BYTES:
                     raise HTTPException(status_code=400, detail="La taille du fichier ne peut pas dépasser 500 Mo")
                 buffer.write(chunk)
+        await keep_current_zip(db, project)
         await save_project_zip(
             project_id, str(upload_path), file.filename, owner_id=project.owner_id
         )
+        await db.commit()
 
     stored_zip_path = await load_project_zip(project_id, owner_id=project.owner_id)
     if stored_zip_path is None:

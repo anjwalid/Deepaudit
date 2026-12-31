@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="{{ t.lang }}"><head><meta charset="UTF-8"><title>{{ title }} : {{ project }}</title><style>
+  @font-face { font-family: Selawik; font-weight: 400; src: url("asset:Selawik-Regular.ttf"); }
+  @font-face { font-family: Selawik; font-weight: 700; src: url("asset:Selawik-Bold.ttf"); }
+  @page {
+    size: A4; margin: 16mm;
+    @bottom-left { content: string(name); color: #767676; font: 7pt Selawik, sans-serif; }
+    @bottom-right { content: counter(page) " / " counter(pages); color: #767676; font: 7pt Selawik, sans-serif; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #1a1a1a; font: 10pt/1.5 "Segoe UI", Selawik, Arial, sans-serif; print-color-adjust: exact; }
+  h1 { font-size: 21pt; line-height: 1.2; margin: 0; }
+  h2 { font-size: 14pt; margin: 9mm 0 3mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 0; }
+  p { margin: 0 0 1.5mm; } ul { margin: 0; padding-left: 5mm; } li { margin-bottom: .8mm; }
+  .name { string-set: name content(); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
+  .top img { width: 34mm; height: 13mm; object-fit: contain; object-position: right top; }
+  .name { color: #555; font-size: 12pt; }
+  .alert { background: #fdecea; color: #7a1710; padding: 3mm 4mm; margin-top: 5mm; font-weight: 700; }
+  .sentence { font-size: 14pt; line-height: 1.35; margin: 7mm 0 5mm; }
+  .counts { display: flex; gap: 3mm; }
+  .counts div { flex: 1; padding: 3mm 4mm; }
+  .counts b { display: block; font-size: 22pt; line-height: 1.15; }
+  .fixed { background: #e6f3e6; color: #1d5a1d; } .still_present { background: #fdecea; color: #7a1710; }
+  .needs_review { background: #fff3d6; color: #6a4a00; } .new { background: #e5effa; color: #154a7d; }
+  .unchecked { background: #ececec; color: #444; }
+  .facts { margin-top: 6mm; font-size: 9pt; border-collapse: collapse; }
+  .facts td { padding: .8mm 8mm .8mm 0; vertical-align: top; } .facts td:first-child { color: #666; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+  .list th { text-align: left; color: #555; font-weight: 700; border-bottom: .4mm solid #1a1a1a; padding: 1.5mm 2mm 1.5mm 0; }
+  .list td { border-bottom: .2mm solid #ddd; padding: 1.8mm 2mm 1.8mm 0; vertical-align: top; overflow-wrap: anywhere; }
+  .list tr { break-inside: avoid; } .list .small { color: #666; font-size: 7.8pt; }
+  .tag { display: inline-block; padding: .4mm 2mm; font-size: 8pt; font-weight: 700; white-space: nowrap; }
+  .critical { color: #a61b12; font-weight: 700; } .high { color: #b4470e; font-weight: 700; }
+  .flaw { border-top: .3mm solid #bbb; padding: 4mm 0 5mm; break-inside: avoid; }
+  .flaw .head { display: flex; justify-content: space-between; gap: 4mm; align-items: baseline; break-after: avoid; }
+  .meta { color: #666; font-size: 8.5pt; margin: .5mm 0 2.5mm; }
+  .flaw h4 { font-size: 9pt; margin: 3mm 0 1mm; break-after: avoid; }
+  .notes { background: #f4f4f4; padding: 2.5mm 4mm; font-size: 9pt; margin-top: 3mm; }
+  .notes p:last-child { margin: 0; }
+  ul.file { margin: 1mm 0; padding: 0; list-style: none; } ul.file li { font: 7.6pt "DejaVu Sans Mono", monospace; color: #555; }
+  .window { background: #1e1e1e; } .bar { display: none; }
+  .code { padding: 1.8mm 0; color: #d4d4d4; font: 7.6pt/1.5 "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  .code div { position: relative; padding: 0 3mm 0 12mm; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code div b { position: absolute; left: 0; width: 9mm; color: #9aa4af; font-weight: 400; text-align: right; }
+  .muted { color: #666; }
+</style></head><body>
+<div class="top"><div><h1>{{ title }}, {{ before }} → {{ now }}</h1><div class="name">{{ project }}</div></div><img src="asset:logo.png" alt=""></div>
+{% if incomplete %}<div class="alert">{{ t("Rapport incomplet : le suivi n'est pas allé au bout. Voir les limites à la fin.", "Incomplete report: the follow-up did not finish. See the limits at the end.") }}</div>{% endif %}
+{% if sentence %}<p class="sentence">{{ sentence }}</p>{% endif %}
+<div class="counts">
+  {% if checked_fixes %}<div class="fixed"><b>{{ total.fixed }}</b>{{ t("corrigées", "fixed") }}</div>
+  <div class="still_present"><b>{{ total.still_present }}</b>{{ t("toujours là", "still present") }}</div>
+  <div class="needs_review"><b>{{ total.needs_review }}</b>{{ t("à vérifier", "to check") }}</div>{% endif %}
+  {% if checked_new %}<div class="new"><b>{{ new_count }}</b>{{ t("nouvelles", "new") }}</div>{% endif %}
+</div>
+<table class="facts">{% for label, value in facts %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</table>
+
+<h2>{{ t("À faire maintenant", "What to do now") }}</h2>
+{% if todo %}<table class="list"><tr><th style="width:12mm"></th><th>{{ t("Faille", "Flaw") }}</th><th style="width:21mm">{{ t("Gravité", "Severity") }}</th><th style="width:27mm">{{ t("Statut", "Status") }}</th></tr>
+{% for item in todo %}<tr><td class="muted">{{ item.id }}</td><td>{{ item.title }}<div class="small">{{ item.where }}</div></td><td class="{{ item.level }}">{{ item.level_name }}</td><td><span class="tag {{ item.kind }}">{{ item.kind_name }}</span></td></tr>{% endfor %}
+</table>{% else %}<p>{{ t("Rien : aucune faille ouverte n'a été trouvée.", "Nothing: no open flaw was found.") }}</p>{% endif %}
+
+{% if checked_fixes and items %}
+<h2>{{ t("Toutes les anciennes failles", "All old flaws") }}</h2>
+<table class="list"><tr><th style="width:12mm"></th><th>{{ t("Faille", "Flaw") }}</th><th style="width:21mm">{{ t("Gravité", "Severity") }}</th><th style="width:22mm">{{ before }}</th><th style="width:27mm">{{ now }}</th><th style="width:33mm">{{ t("Vérifiée par", "Checked by") }}</th></tr>
+{% for item in items %}<tr><td class="muted">{{ item.id }}</td><td>{{ item.title }}</td><td class="{{ item.level }}">{{ item.level_name }}</td><td>{{ item.previous }}</td><td><span class="tag {{ item.verdict }}">{{ item.verdict_name }}</span></td><td>{{ item.manual.by if item.manual else item.method }}</td></tr>{% endfor %}
+</table>
+
+<h2>{{ t("Détail des anciennes failles", "Old flaws in detail") }}</h2>
+{% for item in items %}<section class="flaw">
+  <div class="head"><h3>{{ item.id }}  {{ item.title }}</h3><span class="tag {{ item.verdict }}">{{ item.verdict_name }}</span></div>
+  <p class="meta">{{ item.level_name }}{% if item.where %}, {{ item.where }}{% endif %}{% if item.method %}. {{ item.method }}{% endif %}</p>
+  {% for line in item.reasoning %}<p>{{ line }}</p>{% endfor %}
+  {% if item.error %}<p>{{ t("Cause", "Cause") }} : {{ item.error }}</p>{% endif %}
+  {% if item.remaining %}<h4>{{ t("Encore ouvert", "Still open") }}</h4><ul>{% for path in item.remaining %}<li>{{ path }}</li>{% endfor %}</ul>{% endif %}
+  {% if item.before %}<h4>{{ t("Avant", "Before") }}</h4>{{ item.before }}{% endif %}
+  {% if item.proof %}<h4>{{ t("Maintenant", "Now") }}</h4>{% for quote in item.proof %}{{ quote.code }}{% endfor %}{% endif %}
+  {% if item.fix %}<h4>{{ t("Comment corriger", "How to fix") }}</h4>{% for line in item.fix %}<p>{{ line }}</p>{% endfor %}{% endif %}
+  {% if item.notes or item.manual %}<div class="notes">{% for note in item.notes %}<p>{{ note }}</p>{% endfor %}
+    {% if item.manual %}<p><b>{{ t("IA", "AI") }} : {{ item.manual.ai }} → {{ item.manual.by }} : {{ item.manual.human }}</b>{% if item.manual.date %} ({{ item.manual.date }}){% endif %}</p>{% for line in item.manual.comment %}<p>{{ line }}</p>{% endfor %}{% endif %}</div>{% endif %}
+</section>{% endfor %}
+{% endif %}
+
+{% if checked_new %}
+<h2>{{ t("Nouveautés auditées", "New code audited") }}</h2>
+<p>{{ t("Fichiers ajoutés", "Files added") }} : {{ added }}. {{ t("Modifiés", "Changed") }} : {{ modified }}. {{ t("Supprimés", "Removed") }} : {{ deleted }}.</p>
+{% if routes %}<p>{{ t("API et pages ajoutées :", "APIs and pages added:") }}</p><ul>{% for route in routes %}<li>{{ route }}</li>{% endfor %}</ul>{% endif %}
+{% for item in new %}<section class="flaw">
+  <div class="head"><h3>{{ item.id }}  {{ item.title }}</h3><span class="tag new">{{ t("Nouvelle", "New") }}</span></div>
+  <p class="meta">{{ item.level_name }}{% if item.where %}, {{ item.where }}{% endif %}</p>
+  {% for line in item.description %}<p>{{ line }}</p>{% endfor %}{{ item.code }}
+  {% if item.fix %}<h4>{{ t("Comment corriger", "How to fix") }}</h4>{% for line in item.fix %}<p>{{ line }}</p>{% endfor %}{% endif %}
+</section>{% else %}<p>{{ t("Aucune nouvelle faille trouvée.", "No new flaw found.") }}</p>{% endfor %}
+{% endif %}
+{% if dependencies %}<h2>{{ t("Bibliothèques changées", "Changed libraries") }}</h2>
+<table class="list"><tr><th>{{ t("Bibliothèque", "Library") }}</th><th>{{ before }}</th><th>{{ now }}</th></tr>{% for item in dependencies %}<tr><td>{{ item.name }}<div class="small">{{ item.file }}</div></td><td>{{ item.before or t("absente", "absent") }}</td><td>{{ item.after or t("retirée", "removed") }}</td></tr>{% endfor %}</table>{% endif %}
+<h2>{{ t("Limites", "Limits") }}</h2><ul>{% for line in limits %}<li>{{ line }}</li>{% endfor %}</ul>
+</body></html>
