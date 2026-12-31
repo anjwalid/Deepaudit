@@ -1,6 +1,7 @@
 """Rapport d'attaque : contenu orienté exploitation, et rien d'inventé hors des charges d'essai génériques."""
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -76,3 +77,24 @@ def test_it_renders_to_pdf():
 def test_english_locale():
     item = _context([_finding()], locale="en")["findings"][0]
     assert "How to exploit" not in str(item) and "Prerequisite" in item["scenario"][0]
+
+
+def test_the_logo_is_on_every_page():
+    """Le logo est dans l'en-tête, que WeasyPrint répète : chaque page doit le dessiner."""
+    from weasyprint import HTML
+
+    drawn = []
+    write = HTML.write_pdf
+
+    def keep(self, target, **options):
+        drawn.extend(self.render(font_config=options.get("font_config")).pages)
+        return write(self, target, **options)
+
+    with patch.object(HTML, "write_pdf", keep):
+        attack_report.render(_context([_finding(), _finding(), _finding()]))
+
+    def images(box):
+        found = getattr(box, "element_tag", "") == "img"
+        return found + sum(images(child) for child in getattr(box, "children", []) or [])
+
+    assert len(drawn) > 1 and all(images(page._page_box) >= 1 for page in drawn)

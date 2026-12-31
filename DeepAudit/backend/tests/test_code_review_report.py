@@ -140,3 +140,24 @@ def test_old_or_empty_audits():
 def test_english():
     html = _html(_context([_finding()], "en-US"))["string"]
     assert '<html lang="en">' in html and "CODE REVIEW REPORT" in html and "Vulnerabilities found" in html and "Vulnérabilités" not in html
+
+
+def test_the_logo_is_on_every_page():
+    """Le logo est dans l'en-tête, que WeasyPrint répète : chaque page doit le dessiner."""
+    from weasyprint import HTML
+
+    drawn = []
+    write = HTML.write_pdf
+
+    def keep(self, target, **options):
+        drawn.extend(self.render(font_config=options.get("font_config")).pages)
+        return write(self, target, **options)
+
+    with patch.object(HTML, "write_pdf", keep):
+        report.render(_context([_finding(), _finding(), _finding()]))
+
+    def images(box):
+        found = getattr(box, "element_tag", "") == "img"
+        return found + sum(images(child) for child in getattr(box, "children", []) or [])
+
+    assert len(drawn) > 1 and all(images(page._page_box) >= 1 for page in drawn)

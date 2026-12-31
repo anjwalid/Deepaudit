@@ -4,7 +4,8 @@
   @font-face { font-family: Selawik; font-weight: 700; src: url("asset:Selawik-Bold.ttf"); }
 
   @page {
-    size: A4; margin: 18mm 16mm 16mm 16mm;
+    size: A4; margin: 20mm 16mm 16mm 16mm;
+    @top-right { content: element(logo); vertical-align: middle; }
     @bottom-left { content: "{{ classification }} — {{ project }}"; color: #999; font: 7pt Selawik, sans-serif; }
     @bottom-right { content: counter(page) " / " counter(pages); color: #999; font: 7pt Selawik, sans-serif; }
   }
@@ -51,8 +52,11 @@
   .code div { position: relative; padding: 0 3mm 0 12mm; white-space: pre-wrap; word-break: break-word; }
   .code div b { position: absolute; left: 0; width: 9mm; color: #7d8590; font-weight: 400; text-align: right; }
   .empty { color: #777; font-style: italic; }
+  .page-logo { position: running(logo); text-align: right; font-size: 0; }
+  .page-logo img { width: 30mm; height: 10mm; object-fit: contain; object-position: right center; }
 </style></head>
 <body>
+  <div class="page-logo"><img src="asset:logo.png" alt=""></div>
   <div class="head">
     <h1>{{ title }}</h1>
     <div class="sub">{{ subtitle }} — {{ project }}</div>
