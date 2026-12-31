@@ -6,6 +6,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
@@ -23,7 +24,7 @@ import type { LLMSettings, OtherSettings, UserConfigResponse } from "@/shared/ap
 
 const defaultLlm: LLMSettings = {
   llmProvider: "openai", llmApiKey: "", llmModel: "", llmBaseUrl: "", ollamaBaseUrl: "",
-  llmReasoningEffort: "", llmCustomHeaders: "", llmTimeout: 150000, llmTemperature: 0.1,
+  llmReasoningEffort: "", llmCustomHeaders: "", llmVerifyTls: true, llmTimeout: 150000, llmTemperature: 0.1,
   llmTopP: null, llmMaxTokens: 4096, llmFirstTokenTimeout: 180, llmStreamTimeout: 120,
   subAgentTimeout: 1800, toolTimeout: 60, agentTimeout: 1800,
 };
@@ -53,7 +54,7 @@ function headersValid(value: string) {
 
 const endpoint = (url?: string) => (url ?? "").trim().replace(/\/+$/, "");
 const categories = ["international", "aggregator", "china", "local", "custom"] as const;
-const providerFields = { llmModel: "", llmBaseUrl: "", llmApiKey: "", llmCustomHeaders: "", llmReasoningEffort: "" as LLMSettings["llmReasoningEffort"] };
+const providerFields = { llmModel: "", llmBaseUrl: "", llmApiKey: "", llmCustomHeaders: "", llmVerifyTls: true, llmReasoningEffort: "" as LLMSettings["llmReasoningEffort"] };
 
 export function SystemConfig() {
   const { isAdmin } = useAuth();
@@ -304,6 +305,7 @@ export function SystemConfig() {
         ...(editedTopP !== undefined && { topP: editedTopP }),
         reasoningEffort: config.llmReasoningEffort,
         customHeaders: config.llmCustomHeaders,
+        ...(config.llmProvider === "openai_compatible" && { verifyTls: config.llmVerifyTls }),
       });
       setLlmTestResult(result);
       if (result.success) toast.success(translate("system:connectedToModel", { model: result.model }));
@@ -504,6 +506,19 @@ export function SystemConfig() {
                 {invalidHeaders && <p role="alert" id="llm-headers-error" className="text-xs text-destructive">{translate("system:invalidHeaders")}</p>}
               </div>
             </div>
+
+            {llm.llmProvider === "openai_compatible" && (isAdmin || !llm.llmVerifyTls) && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Checkbox id="llm-verify-tls" checked={llm.llmVerifyTls} aria-describedby={llm.llmVerifyTls ? undefined : "llm-verify-tls-warning"}
+                    onCheckedChange={value => updateConfig("llmVerifyTls", value === true)} />
+                  <Label htmlFor="llm-verify-tls" className="text-sm font-semibold">{translate("system:verifyTls")}</Label>
+                </div>
+                {!llm.llmVerifyTls && <p role="alert" id="llm-verify-tls-warning" className="flex items-start gap-2 text-sm text-destructive">
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />{translate("system:verifyTlsWarning")}
+                </p>}
+              </div>
+            )}
 
             {/* Test Connection */}
             <div className="pt-4 border-t border-border border-dashed flex items-center justify-between flex-wrap gap-4">

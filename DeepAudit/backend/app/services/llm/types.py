@@ -61,6 +61,8 @@ class LLMConfig:
     reasoning_effort: str | None = None
     llm_first_token_timeout: float | None = None
     llm_stream_timeout: float | None = None
+    # Seul un administrateur peut le couper, et seulement pour un service compatible OpenAI.
+    verify_tls: bool = True
 
     def output_token_limit(self, requested: int | None = None, effort: str | None = None) -> int:
         if requested is not None:
@@ -76,6 +78,7 @@ class LLMConfig:
     def __post_init__(self):
         self.base_url = trusted_model_endpoint(self.base_url)
         self.custom_headers = parse_custom_headers(self.custom_headers)
+        self.verify_tls = self.verify_tls is not False or self.provider != LLMProvider.OPENAI_COMPATIBLE
         if self.model:
             validate_model_name(self.model)
 

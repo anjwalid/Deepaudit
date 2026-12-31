@@ -290,6 +290,7 @@ export const api = {
     topP?: number | null;
     reasoningEffort?: string;
     customHeaders?: string;
+    verifyTls?: boolean;
     model?: string;
     baseUrl?: string;
   }): Promise<{

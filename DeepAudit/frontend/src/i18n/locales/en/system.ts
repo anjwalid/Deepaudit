@@ -244,6 +244,8 @@ export default {
   "unknownMode": "Unknown mode",
   "userSettings": "User settings",
   "userSettingsQuery": "User settings query",
+  "verifyTls": "Verify the AI service's TLS certificate",
+  "verifyTlsWarning": "Verification is off: anyone on the network can read the API key and the code sent. Use it for a test only, then turn it back on.",
   "verifyYourConfiguration": "Verify your configuration",
   "warnings": "Warnings"
 };

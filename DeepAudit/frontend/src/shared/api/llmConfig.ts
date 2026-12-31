@@ -25,6 +25,7 @@ export interface LLMSettings {
   llmMaxTokens: number;
   llmReasoningEffort: ReasoningEffort;
   llmCustomHeaders: string;
+  llmVerifyTls: boolean;
   ollamaBaseUrl: string;
   subAgentTimeout: number;
   toolTimeout: number;

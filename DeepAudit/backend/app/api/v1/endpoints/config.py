@@ -60,6 +60,7 @@ class LLMConfigSchema(BaseModel):
     llmMaxTokens: int | None = None
     llmCustomHeaders: str | None = None
     llmReasoningEffort: ReasoningEffort | None = None
+    llmVerifyTls: bool | None = None
 
     _check_headers = field_validator("llmCustomHeaders", mode="before")(_header_string)
 
@@ -150,6 +151,7 @@ def get_default_config() -> dict:
             "llmTopP": settings.LLM_TOP_P,
             "llmMaxTokens": settings.LLM_MAX_TOKENS,
             "llmReasoningEffort": settings.LLM_REASONING_EFFORT or "",
+            "llmVerifyTls": True,
             # Agent超时配置（秒）
             "llmFirstTokenTimeout": getattr(settings, "LLM_FIRST_TOKEN_TIMEOUT", 30),
             "llmStreamTimeout": getattr(settings, "LLM_STREAM_TIMEOUT", 60),
@@ -176,6 +178,13 @@ def _check_claude_code_access(provider: str | None, user: User) -> None:
     ):
         raise HTTPException(
             status_code=403, detail="Le fournisseur Claude Code est réservé à l'administrateur"
+        )
+
+
+def _check_tls_access(verify: bool | None, user: User) -> None:
+    if verify is False and not is_system_admin(user):
+        raise HTTPException(
+            status_code=403, detail="Seul un administrateur peut couper la vérification du certificat"
         )
 
 
@@ -279,6 +288,7 @@ async def update_my_config(
     """更新当前用户的配置"""
     if config_in.llmConfig:
         _check_claude_code_access(config_in.llmConfig.llmProvider, current_user)
+        _check_tls_access(config_in.llmConfig.llmVerifyTls, current_user)
     result = await db.execute(select(UserConfig).where(UserConfig.user_id == current_user.id))
     config = result.scalar_one_or_none()
 
@@ -376,6 +386,7 @@ class LLMTestRequest(BaseModel):
     reasoningEffort: ReasoningEffort | None = None
     topP: OptionalTopP = None
     customHeaders: str | None = None
+    verifyTls: bool | None = None
 
     _check_headers = field_validator("customHeaders", mode="before")(_header_string)
 
@@ -448,6 +459,7 @@ async def test_llm_connection(
     }
 
     _check_claude_code_access(request.provider.strip().lower(), current_user)
+    _check_tls_access(request.verifyTls, current_user)
     secrets = (request.apiKey,)
     try:
         try:
@@ -465,7 +477,7 @@ async def test_llm_connection(
         except ValueError:
             same_provider = False
         if not same_provider:
-            for field in ("llmApiKey", "llmModel", "llmBaseUrl", "llmCustomHeaders"):
+            for field in ("llmApiKey", "llmModel", "llmBaseUrl", "llmCustomHeaders", "llmVerifyTls"):
                 effective.pop(field, None)
         effective["llmProvider"] = provider.value
         if _clean_api_key(request.apiKey):
@@ -477,6 +489,7 @@ async def test_llm_connection(
             ("llmBaseUrl", request.baseUrl),
             ("llmReasoningEffort", request.reasoningEffort),
             ("llmCustomHeaders", request.customHeaders),
+            ("llmVerifyTls", request.verifyTls),
         ):
             if value is not None:
                 effective[field] = value

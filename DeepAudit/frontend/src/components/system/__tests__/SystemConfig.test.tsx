@@ -193,6 +193,23 @@ it("preserves provider drafts, validates relay headers and sends only the LLM se
   await waitFor(() => expect(screen.queryByRole("button", { name: "Save" })).toBeNull());
 });
 
+it("checks the certificate by default and warns when an admin turns it off", async () => {
+  auth.isAdmin = true;
+  const user = await openSettings();
+  expect(screen.queryByRole("checkbox", { name: /TLS certificate/ })).toBeNull();
+  await choose("Select LLM provider", /Custom Relay/);
+  fireEvent.change(screen.getByLabelText("API Base URL *"), { target: { value: "https://relay.example/v1" } });
+  fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "relay-key" } });
+  const box = screen.getByRole("checkbox", { name: /TLS certificate/ });
+  expect(box).toBeChecked();
+  await user.click(box);
+  expect(screen.getByRole("alert")).toHaveTextContent("Verification is off");
+  await user.click(screen.getByRole("button", { name: "Test Connection" }));
+  expect(api.testLLMConnection).toHaveBeenCalledWith(expect.objectContaining({ verifyTls: false }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(api.updateUserConfig).toHaveBeenCalledWith({ llmConfig: expect.objectContaining({ llmVerifyTls: false }) });
+});
+
 it("uses the Ollama URL for testing and persists it alongside other edits", async () => {
   const user = await openSettings();
   await choose("Select LLM provider", /Ollama/);

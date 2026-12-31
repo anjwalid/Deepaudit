@@ -19,10 +19,10 @@ async def _reject_redirect(response):
         raise httpx.HTTPStatusError("Model endpoint returned a redirect", request=response.request, response=response)
 
 
-def model_http_client(base_url: Optional[str], timeout) -> httpx.AsyncClient:
+def model_http_client(base_url: Optional[str], timeout, verify: bool = True) -> httpx.AsyncClient:
     hooks = {"response": [_reject_redirect]}
     if not base_url or is_allowlisted_endpoint(base_url):
-        return httpx.AsyncClient(timeout=timeout, follow_redirects=False, event_hooks=hooks)
+        return httpx.AsyncClient(timeout=timeout, follow_redirects=False, event_hooks=hooks, verify=verify)
 
     # Each client belongs to one relay origin. Connect to the checked IP while
     # preserving the HTTP Host header and the original TLS certificate/SNI name.
@@ -42,7 +42,7 @@ def model_http_client(base_url: Optional[str], timeout) -> httpx.AsyncClient:
         request.url = url.copy_with(host=addresses[0])
 
     hooks["request"] = [pin_destination]
-    return httpx.AsyncClient(timeout=timeout, follow_redirects=False, event_hooks=hooks, trust_env=False)
+    return httpx.AsyncClient(timeout=timeout, follow_redirects=False, event_hooks=hooks, trust_env=False, verify=verify)
 
 
 class BaseLLMAdapter(ABC):
@@ -56,7 +56,9 @@ class BaseLLMAdapter(ABC):
     def client(self) -> httpx.AsyncClient:
         """获取HTTP客户端"""
         if self._client is None:
-            self._client = model_http_client(self.config.base_url, self.config.timeout)
+            self._client = model_http_client(
+                self.config.base_url, self.config.timeout, self.config.verify_tls
+            )
         return self._client
     
     @abstractmethod

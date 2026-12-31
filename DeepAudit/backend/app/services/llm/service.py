@@ -181,6 +181,7 @@ class LLMService:
                     or None
                 ),
                 custom_headers=user_llm_config.get("llmCustomHeaders"),
+                verify_tls=user_llm_config.get("llmVerifyTls") is not False,
                 llm_first_token_timeout=timeouts["llm_first_token_timeout"],
                 llm_stream_timeout=timeouts["llm_stream_timeout"],
             )
