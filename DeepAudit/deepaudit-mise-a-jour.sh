@@ -56,9 +56,11 @@ echo "Contenu actuel : $AVANT"
 echo "== 2/6 Place sur le disque"
 PLACE_MIN=${PLACE_MIN:-8}
 RACINE=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true); [ -d "$RACINE" ] || RACINE=/
+# Docker construit dans son propre dossier. Ici, il n y a que la sauvegarde de la base.
 for d in "$RACINE" .; do
   LIBRE=$(df -Pk "$d" | awk 'NR==2{print int($4/1048576)}'); echo "  $LIBRE Go libres pour $(realpath "$d")"
-  [ "$LIBRE" -ge "$PLACE_MIN" ] || fin "il faut au moins $PLACE_MIN Go libres. Pour vider seulement le cache de construction : sudo docker builder prune -f"
+  FAUT=$PLACE_MIN; [ "$d" != . ] || FAUT=1
+  [ "$LIBRE" -ge "$FAUT" ] || fin "il faut au moins $FAUT Go libres pour $(realpath "$d"). Pour vider seulement le cache de construction : sudo docker builder prune -f"
 done
 
 echo "== 3/6 Reglages"

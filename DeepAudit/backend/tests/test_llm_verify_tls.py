@@ -100,3 +100,33 @@ def test_saved_choice_reaches_the_audit_and_only_for_a_compatible_service(relay)
     # Changer la case ne doit pas reutiliser l ancienne connexion.
     assert LLMFactory._get_cache_key(off) != LLMFactory._get_cache_key(on)
     assert all(config(p.value, llmVerifyTls=False).verify_tls for p in (LLMProvider.OPENAI, LLMProvider.CLAUDE, LLMProvider.BAIDU))
+
+
+@pytest.mark.asyncio
+async def test_each_failure_says_what_is_wrong(relay, monkeypatch):
+    class Broken(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            body = b'{"error": {"message": "modele en panne"}}'
+            self.send_response(500)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Broken)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    broken, closed = f"http://127.0.0.1:{server.server_port}/v1", "http://127.0.0.1:1/v1"
+    monkeypatch.setattr(settings, "MODEL_ALLOWED_ENDPOINTS", f"{relay},{broken},{closed}")
+    try:
+        for url, words, category in (
+            (relay, "certificat TLS", "connection"),
+            (closed, "refuse la connexion", "connection"),
+            (broken, "modele en panne", "provider_error"),
+        ):
+            reply = await probe(url, None)
+            assert words in reply.message and reply.debug["error_category"] == category
+    finally:
+        server.shutdown()

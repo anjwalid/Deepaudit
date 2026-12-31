@@ -23,6 +23,7 @@ from app.db.session import get_db
 from app.core.permissions import is_system_admin
 from app.models.user import User
 from app.models.user_config import UserConfig
+from app.services.llm.base_adapter import connection_problem
 from app.services.llm.factory import NATIVE_ONLY_PROVIDERS, LLMFactory
 from app.services.llm.service import LLMService, _clean_api_key
 from app.services.llm.types import (
@@ -585,8 +586,12 @@ async def test_llm_connection(
         # 提供更友好的错误信息
         friendly_message = error_msg
 
+        problem = connection_problem(e)
+        if problem:
+            friendly_message = problem
+            debug_info["error_category"] = "connection"
         # 优先检查余额不足（因为某些 API 用 429 表示余额不足）
-        if status == 402 or (status is None and "402" in error_msg):
+        elif status == 402 or (status is None and "402" in error_msg):
             friendly_message = "Solde insuffisant ou quota épuisé. Rechargez le compte puis réessayez"
             debug_info["error_category"] = "insufficient_balance"
         elif status == 401 or (status is None and "401" in error_msg):
@@ -598,6 +603,9 @@ async def test_llm_connection(
         elif status == 429 or (status is None and "429" in error_msg):
             friendly_message = "Limite de fréquence des requêtes API dépassée. Réessayez plus tard"
             debug_info["error_category"] = "rate_limit"
+        elif status and status >= 500:
+            friendly_message = f"Le service IA a bien reçu la demande, mais il a répondu une erreur {status}. La panne vient de ce service ou du modèle demandé"
+            debug_info["error_category"] = "provider_error"
         elif "authentication" in error_msg.lower():
             friendly_message = "Échec de l'authentification. Vérifiez que la clé API est correcte"
             debug_info["error_category"] = "auth_failed"

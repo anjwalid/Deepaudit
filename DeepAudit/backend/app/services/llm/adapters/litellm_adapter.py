@@ -18,7 +18,12 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from ..base_adapter import BaseLLMAdapter, _reject_redirect, model_http_client
+from ..base_adapter import (
+    BaseLLMAdapter,
+    _reject_redirect,
+    connection_problem,
+    model_http_client,
+)
 from ..prompt_cache import estimate_tokens, prompt_cache_manager
 from ..tokenizer import TokenEstimator
 from ..types import (
@@ -347,6 +352,9 @@ class LiteLLMAdapter(BaseLLMAdapter):
             fatal = FatalLLMError.from_provider(e, self.config, api_response=api_response)
             if fatal is not None:
                 raise fatal from None
+            problem = connection_problem(e)
+            if problem:
+                raise LLMError(problem, self.config.provider) from e
             if isinstance(e, litellm.exceptions.RateLimitError):
                 raise LLMError(
                     "Limite de fréquence des appels API dépassée. Réessayez plus tard",
@@ -362,6 +370,8 @@ class LiteLLMAdapter(BaseLLMAdapter):
                 raise LLMError(
                     "Erreur d'API", self.config.provider, e.status_code, api_response=api_response
                 ) from None
+            # La réponse du service dit ce qui ne va pas : elle ne doit pas se perdre.
+            e.api_response = api_response
             raise
 
         # 解析响应
@@ -549,6 +559,8 @@ class LiteLLMAdapter(BaseLLMAdapter):
                     403: "permission_denied",
                 }[status]
                 user_message = str(fatal)
+            elif problem := connection_problem(e):
+                error_type, user_message, status = "connection", problem, None
             elif isinstance(e, litellm.exceptions.APIConnectionError):
                 error_type, user_message = "connection", "Impossible de se connecter au service API. Vérifiez la connexion réseau"
             elif status == 429 or re.search(

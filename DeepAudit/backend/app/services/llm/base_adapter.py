@@ -3,6 +3,8 @@ LLM适配器基类
 """
 
 import asyncio
+import socket
+import ssl
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
 import httpx
@@ -11,6 +13,38 @@ from .types import (
     FatalLLMError, LLMConfig, LLMRequest, LLMResponse, LLMProvider, LLMError,
     is_allowlisted_endpoint, llm_error_status, resolve_public_endpoint, sanitized_llm_detail,
 )
+
+
+def connection_problem(error: Optional[BaseException]) -> Optional[str]:
+    """Pourquoi le service IA n'a pas pu être joint, ou None s'il a répondu.
+
+    Les bibliothèques transforment une panne de réseau en « erreur 500 » : la vraie cause reste dans la chaîne d'exceptions.
+    """
+    chain, seen, todo = [], set(), [error]
+    while todo:
+        item = todo.pop()
+        if isinstance(item, BaseException) and id(item) not in seen:
+            seen.add(id(item))
+            chain.append(item)
+            todo += [item.__cause__, item.__context__, getattr(item, "original_error", None)]
+    if not any(isinstance(item, httpx.TransportError) for item in chain):
+        return None
+    if any(isinstance(item, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(item) for item in chain):
+        return (
+            "Le certificat TLS du service IA est refusé. Ajoutez le certificat de l'entreprise au serveur, "
+            "ou décochez la vérification du certificat pour un test"
+        )
+    if any(isinstance(item, ssl.SSLError) for item in chain):
+        return "Le service IA ne répond pas en HTTPS à cette adresse. Vérifiez http ou https, et le port"
+    if any(isinstance(item, socket.gaierror) for item in chain):
+        return "Le nom du service IA est introuvable depuis le serveur. Vérifiez l'adresse ou le DNS du conteneur"
+    if any(isinstance(item, ConnectionRefusedError) for item in chain):
+        return "Le service IA refuse la connexion. Vérifiez le port et que le service est démarré"
+    if any(isinstance(item, httpx.ConnectTimeout) for item in chain):
+        return "Le service IA est injoignable : aucune réponse. Vérifiez l'adresse et le pare-feu"
+    if any(isinstance(item, httpx.TimeoutException) for item in chain):
+        return None
+    return "La connexion au service IA a échoué. Vérifiez l'adresse, le port et le réseau"
 
 
 async def _reject_redirect(response):
