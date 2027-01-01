@@ -62,7 +62,7 @@ it("shows the four numbers, filters with them and opens a flaw", async () => {
 
 it("requires a comment to change a status and keeps the AI's answer", async () => {
   const patch = vi.spyOn(apiClient, "patch").mockImplementation(async () => {
-    current = { ...base, items: [items[0], { ...items[1], manual_verdict: "fixed", final_verdict: "fixed", manual_by: "Walid", manual_comment: "Pare-feu", manual_at: "2026-12-31" }] };
+    current = { ...base, items: [items[0], { ...items[1], manual_verdict: "fixed", final_verdict: "fixed", manual_by: "Sara", manual_comment: "Pare-feu", manual_at: "2026-12-31" }] };
     return { data: {} };
   });
   const user = open();
@@ -75,7 +75,7 @@ it("requires a comment to change a status and keeps the AI's answer", async () =
   await user.type(screen.getByRole("textbox"), "Pare-feu");
   await user.click(screen.getByRole("button", { name: "Enregistrer" }));
   expect(patch).toHaveBeenCalledWith("/fix-reviews/r2/items/j", { verdict: "fixed", comment: "Pare-feu" });
-  expect(await screen.findByText("IA : Toujours là → Walid : Corrigée")).toBeVisible();
+  expect(await screen.findByText("IA : Toujours là → Sara : Corrigée")).toBeVisible();
 });
 
 it("gives a read-only view to a viewer", async () => {

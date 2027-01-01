@@ -6,7 +6,7 @@
   "rules": [
     {
       "rule_code": "EQ001",
-      "name": "Données bancaires dans les journaux",
+      "name": "Données de paiement dans les journaux",
       "description": "Numéros de carte, IBAN ou soldes écrits dans les logs",
       "category": "security",
       "severity": "high",

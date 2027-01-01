@@ -67,10 +67,10 @@ it("gives the browser tab its own icon and text", async () => {
   const { put, remove } = serve();
   const user = await open();
   await user.upload(screen.getByLabelText("Icône de l'onglet"), picture("icon.ico", "image/x-icon"));
-  await user.type(screen.getByLabelText("Texte de l'onglet"), "Audit AWB");
+  await user.type(screen.getByLabelText("Texte de l'onglet"), "Audit Équipe");
   await waitFor(() => expect(save()).toBeEnabled());
   await user.click(save());
-  await waitFor(() => expect(document.title).toBe("Projets - Audit AWB"));
+  await waitFor(() => expect(document.title).toBe("Projets - Audit Équipe"));
   expect(tab()).toHaveAttribute("href", icon);
   expect(put.mock.calls.map(call => call[0])).toEqual(["/branding/icon", "/branding"]);
   expect(screen.getByAltText("Logo actuel")).toHaveAttribute("src", logo);

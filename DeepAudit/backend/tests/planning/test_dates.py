@@ -40,7 +40,7 @@ def test_ten_at_night_stays_ten_at_night_when_the_clock_changes():
     assert len(list(occurrences(twice, datetime(2030, 10, 26, tzinfo=UTC), datetime(2030, 10, 29, tzinfo=UTC)))) == 1
 
 
-@pytest.mark.parametrize("zone", ["Pacific/Auckland", "Pacific/Honolulu", "Africa/Casablanca"])
+@pytest.mark.parametrize("zone", ["Pacific/Auckland", "Pacific/Honolulu", "Africa/Cairo"])
 def test_far_time_zones_keep_the_local_day(zone):
     at = moment(date(2030, 6, 10), "00:30", zone)
     assert local_day(at, zone) == date(2030, 6, 10)

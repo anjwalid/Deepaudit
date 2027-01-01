@@ -71,10 +71,10 @@ async def test_tab_icon_and_layout_are_independent_from_the_logo(rbac_client):
     # Carrée, l'image au milieu et du vide autour.
     assert icon.width == icon.height and icon.getpixel((0, 0))[3] == 0 and icon.getpixel((icon.width // 2, icon.height // 2))[3] == 255
     assert saved["logo"] and saved["icon"] != saved["logo"]
-    layout = {"name": "Audit", "tab_name": " Audit  AWB ", "menu_align": "center", "login_align": "right", "report_align": "left",
+    layout = {"name": "Audit", "tab_name": " Audit  Interne ", "menu_align": "center", "login_align": "right", "report_align": "left",
               "logo_size": "large", "logo_white_background": False}
     done = (await rbac_client.put("/branding", json=layout)).json()
-    assert {key: done[key] for key in layout} == {**layout, "tab_name": "Audit AWB"}
+    assert {key: done[key] for key in layout} == {**layout, "tab_name": "Audit Interne"}
     # Un réglage absent ne change pas ; un nom d'onglet vide revient au nom de l'application.
     done = (await rbac_client.put("/branding", json={"name": "Audit", "tab_name": ""})).json()
     assert (done["tab_name"], done["menu_align"], done["logo_white_background"]) == (None, "center", False)

@@ -181,7 +181,9 @@
 
   .cover-logo img {
     width: {{ 31 * logo_scale|default(1) }}mm;
-    height: auto;
+    height: {{ 12 * logo_scale|default(1) }}mm;
+    object-fit: contain;
+    object-position: {{ logo_align|default("right") }} center;
     display: inline-block;
     {% if logo_align == "left" %}background: #ffffff; padding: 2mm; /* lisible sur la vague orange */{% endif %}
   }

@@ -16,16 +16,16 @@ import Planning from "../Planning";
 
 vi.mock("@/shared/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "me", role: "member" } }) }));
 
-const NAME = "Portail des virements internationaux";
+const NAME = "Portail des commandes internationales";
 const project = { id: "p", name: NAME, owner_id: "me", source_type: "zip", is_active: true } as Project;
 const at = (day: number, time = "22:00") => new Date(`2030-03-${String(day).padStart(2, "0")}T${time}:00`).toISOString();
 const event = (values: Partial<CalendarEvent>): CalendarEvent => ({
-  id: "e", kind: "audit", state: "planned", at: at(12), end: null, by: "Walid", project_id: "p", project_name: NAME, schedule_id: "s",
+  id: "e", kind: "audit", state: "planned", at: at(12), end: null, by: "Sara", project_id: "p", project_name: NAME, schedule_id: "s",
   run_id: null, link: null, reason: null, findings: null, critical: null, repeat: "none", verification_level: "analysis_only", can_edit: true, counts: null, ...values,
 });
 const schedule: Schedule = {
   id: "s", project_id: "p", project_name: NAME, name: null, kind: "audit", start_date: "2030-03-12", time: "22:00", timezone: "UTC", repeat: "none", weekdays: [],
-  options: { verification_level: "analysis_only" }, enabled: true, stop_reason: null, next_run_at: at(12), created_by: "Walid", can_edit: true,
+  options: { verification_level: "analysis_only" }, enabled: true, stop_reason: null, next_run_at: at(12), created_by: "Sara", can_edit: true,
 };
 let events: CalendarEvent[];
 
@@ -74,7 +74,7 @@ it("shows the whole month, one card per day, with past and future audits", async
   await user.unhover(done);
   expect(screen.queryByRole("tooltip")).toBeNull();
   await user.hover(await chip(/^22h, .*prévu$/));
-  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans attaquePrévu à 22h, par Walid`);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans attaquePrévu à 22h, par Sara`);
   await user.click(done);
   expect(screen.getByTestId("where")).toHaveTextContent("/agent-audit/old");
 });
@@ -210,7 +210,7 @@ it("lists the planned audits in the project, with pause and read-only mode", asy
   const view = (can_scan: boolean) => <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><ProjectPlanningTab project={project} caps={{ ...caps, can_scan }} /></MemoryRouter>;
   const { unmount } = render(view(true));
   const row = (await screen.findByText("mardi 12 mars")).closest("tr")!;
-  expect(row).toHaveTextContent("22h, par Walid");
+  expect(row).toHaveTextContent("22h, par Sara");
   await user.click(within(row).getByRole("button", { name: "Mettre en pause" }));
   expect(post).toHaveBeenCalledWith("/schedules/s/pause");
   unmount();

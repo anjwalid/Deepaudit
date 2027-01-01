@@ -49,7 +49,7 @@ _VERDICTS = {
     "accepted": ("Confirmée", "Confirmed"),
     "downgraded": ("Confirmée, criticité baissée", "Confirmed, severity lowered"),
 }
-# Texte officiel de la banque pour chaque niveau. Vide : le rapport montre seulement les niveaux.
+# Texte officiel de l'entreprise pour chaque niveau. Vide : le rapport montre seulement les niveaux.
 DEFINITIONS: dict[str, str] = {}
 _VERSION = "V1"
 
@@ -302,7 +302,7 @@ def report_context(
         "t": t,
         "title": t("Rapport de revue de code", "Code review report"),
         "project": " ".join(_clean(project.name).split()),
-        "company": "Attijariwafa bank",
+        "company": "",  # le nom réglé dans Administration, ajouté par generate()
         "version": _VERSION,
         "date": datetime.now().strftime("%d/%m/%Y"),
         "author": _clean(author) or "—",
@@ -413,4 +413,4 @@ def generate(
     brand: Brand = Brand(),
 ) -> bytes:
     context = report_context(task, project, author, findings, ReportLocale(locale))
-    return render(context | brand.report_logo, brand.logo_png)
+    return render(context | brand.report_logo | {"company": brand.name}, brand.logo_png)

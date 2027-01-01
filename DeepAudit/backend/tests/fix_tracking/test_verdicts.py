@@ -54,7 +54,7 @@ def answer(**values):
 
 
 @pytest.mark.parametrize(("values", "places", "executed", "verdict", "method"), [
-    # Le tableau montré à Walid : lecture × essai de l'attaque.
+    # Le tableau de décision : lecture × essai de l'attaque.
     ({"attack_result": "blocked"}, PLACE, True, "fixed", "test"),
     ({}, PLACE, False, "fixed", "reading"),
     ({"attack_result": "succeeded"}, PLACE, True, "still_present", "test"),

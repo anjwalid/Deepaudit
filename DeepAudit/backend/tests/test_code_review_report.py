@@ -141,3 +141,16 @@ def test_old_or_empty_audits():
 def test_english():
     html = _html(_context([_finding()], "en-US"))["string"]
     assert '<html lang="en">' in html and "CODE REVIEW REPORT" in html and "Vulnerabilities found" in html and "Vulnérabilités" not in html
+
+
+def test_the_report_carries_only_the_name_set_by_the_administrator(monkeypatch):
+    """Aucun nom d'entreprise n'est écrit dans le code : il vient de « Nom et logo »."""
+    from app.services import code_review_report
+    from app.services.branding import Brand
+
+    seen = []
+    monkeypatch.setattr(code_review_report, "report_context", lambda *_: {"company": ""})
+    monkeypatch.setattr(code_review_report, "render", lambda context, logo: seen.append((context["company"], logo)) or b"")
+    code_review_report.generate(None, None, None, [], brand=Brand(name="Mon équipe", logo_png="x"))
+    code_review_report.generate(None, None, None, [])
+    assert seen == [("Mon équipe", "x"), ("DeepAudit", None)]

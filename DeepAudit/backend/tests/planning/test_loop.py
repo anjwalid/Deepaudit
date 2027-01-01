@@ -79,11 +79,11 @@ async def second_project(plan, **values):
     from tests.fix_tracking.piege import archive
 
     async with plan.sessions() as db:
-        db.add(Project(id="bank", name="Banque", owner_id="owner", source_type="zip", **values))
+        db.add(Project(id="cards", name="Cartes", owner_id="owner", source_type="zip", **values))
         await db.commit()
     from app.core.security import create_access_token
 
-    answer = await plan.shop.client.post("/projects/bank/zip", files={"file": ("b.zip", archive(V1, ""))},
+    answer = await plan.shop.client.post("/projects/cards/zip", files={"file": ("b.zip", archive(V1, ""))},
                                          headers={"Authorization": f"Bearer {create_access_token('owner')}"})
     assert answer.status_code == 200
 
@@ -91,7 +91,7 @@ async def second_project(plan, **values):
 async def test_one_by_one_then_more_when_the_admin_allows_it(plan, monkeypatch):
     await second_project(plan)
     await plan.create()
-    await plan.create(project_id="bank")
+    await plan.create(project_id="cards")
     started = await plan.at(2030, 3, 4, 22, 0, wait=False)
     assert len(started) == 1 and [run.status for run in await plan.runs()].count("waiting") == 1
     await started[0]
@@ -101,7 +101,7 @@ async def test_one_by_one_then_more_when_the_admin_allows_it(plan, monkeypatch):
     monkeypatch.setattr(runner.settings, "PLANNING_MAX_PARALLEL", 2)
     plan.clock.now = datetime(2030, 3, 5, 9, 0, tzinfo=UTC)
     await plan.create(start_date="2030-03-05")
-    await plan.create(start_date="2030-03-05", project_id="bank")
+    await plan.create(start_date="2030-03-05", project_id="cards")
     assert len(await plan.at(2030, 3, 5, 22, 0)) == 2
 
 
@@ -158,7 +158,7 @@ async def test_repeated_follow_up_goes_from_version_to_version(plan):
 
 async def test_first_follow_up_of_a_new_project_is_a_full_audit(plan):
     await second_project(plan)
-    await plan.create(project_id="bank", kind="follow_up", repeat="daily")
+    await plan.create(project_id="cards", kind="follow_up", repeat="daily")
     await plan.at(2030, 3, 4, 22, 0)
     [run] = await plan.runs()
     assert run.status == "done" and run.task_id and not run.review_id
