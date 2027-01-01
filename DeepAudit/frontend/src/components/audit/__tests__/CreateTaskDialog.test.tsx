@@ -97,17 +97,17 @@ it("discards a pending archive and ignores ZIP lookups for a previous project", 
   expect(upload).not.toHaveBeenCalled();
 });
 
-it("lets the person launch an audit without the sandbox, except for deep analysis", async () => {
+it("lets the person launch an audit without attacks or Docker, except for deep analysis", async () => {
   vi.spyOn(zip, "getZipFileInfo").mockResolvedValue({ has_file: true, original_filename: "source.zip" });
   const post = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { id: "task" } });
   const user = openDialog([project("Shop", "zip")], "Shop");
-  const level = await screen.findByLabelText("Sandbox");
+  const level = await screen.findByLabelText("Attack attempts");
   expect(level).toHaveValue("sandbox");
   await user.selectOptions(level, "no_sandbox");
-  expect(screen.getByText(/No Docker container/)).toBeVisible();
+  expect(screen.getByText(/no Docker container/)).toBeVisible();
   await user.click(screen.getByRole("radio", { name: new RegExp(i18n.t("agent:deepAnalysisJoern")) }));
   expect(level).toHaveValue("analysis_only");
-  expect(screen.getByRole("option", { name: "No sandbox" })).toBeDisabled();
+  expect(screen.getByRole("option", { name: "No, and without Docker" })).toBeDisabled();
   await user.click(screen.getByRole("radio", { name: /^Standard engine/ }));
   await user.selectOptions(level, "no_sandbox");
   await user.click(screen.getByRole("button", { name: "Start Agent Audit" }));

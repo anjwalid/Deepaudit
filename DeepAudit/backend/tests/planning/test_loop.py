@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import func, select
 
+from app.api.v1.endpoints import agent_tasks
 from app.models import (
     AgentTask,
     AuditSchedule,
@@ -17,7 +18,9 @@ from app.models import (
     User,
 )
 from app.services.audit_engine import persistence
+from app.services.audit_engine.agents import orchestrator
 from app.services.planning import runner
+from tests.fix_tracking.faux import LocalSandbox
 from tests.fix_tracking.piege import V1, V2
 from tests.fix_tracking.test_new_code import auditor
 
@@ -249,3 +252,26 @@ async def test_the_loop_survives_a_database_problem(monkeypatch):
     loop.cancel()
     assert len(calls) > 2
 
+
+
+@pytest.mark.parametrize("source", ["planning", "manual"])
+@pytest.mark.parametrize(("level", "containers", "attacks"), [("sandbox", 1, True), ("analysis_only", 1, False), ("no_sandbox", 0, False)])
+async def test_attacks_are_only_possible_when_asked(plan, monkeypatch, source, level, containers, attacks):
+    """La sandbox marche, et pourtant aucun outil d'attaque n'est donné à l'IA quand la personne a répondu non."""
+    started = []
+    await plan.shop.upload(V2)  # cette version contient deux failles que la fausse IA trouve
+    monkeypatch.setattr(orchestrator, "PersistentSandbox", lambda spec: started.append(spec) or LocalSandbox(spec))
+    if source == "planning":
+        await plan.create(options={"verification_level": level})
+        await plan.at(2030, 3, 4, 22, 0)
+    else:
+        async with plan.sessions() as db:
+            request = agent_tasks.AgentTaskCreate(project_id="shop", verification_level=level)
+            task = await agent_tasks.add_agent_task(db, await db.get(Project, "shop"), request, await db.get(User, "owner"))
+        await agent_tasks._execute_agent_task(task.id)
+    [audit] = await audits(plan)
+    assert (audit.status, audit.verification_level, len(started)) == ("completed", level, containers)
+    offered = {name for _, _, _, tools in plan.shop.ai.service.tasks for name in tools}
+    checked = [task for _, task, _, _ in plan.shop.ai.service.tasks if "sandbox_available" in task and task.get("finding_ids")]
+    assert checked and all(task["sandbox_available"] is attacks for task in checked)  # la vérification a lieu dans tous les cas
+    assert bool(offered & {"sandbox_exec", "sandbox_http"}) is attacks

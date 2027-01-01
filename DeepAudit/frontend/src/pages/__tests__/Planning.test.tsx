@@ -70,11 +70,11 @@ it("shows the whole month, one card per day, with past and future audits", async
   const done = await chip(/^9h, Portail/);
   expect(done).toHaveTextContent(`9h :${NAME}`);
   await user.hover(done);
-  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans essai d'attaque, terminé en 1 h 40 min12 failles, dont 2 critiques`);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans attaque, terminé en 1 h 40 min12 failles, dont 2 critiques`);
   await user.unhover(done);
   expect(screen.queryByRole("tooltip")).toBeNull();
   await user.hover(await chip(/^22h, .*prévu$/));
-  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans essai d'attaquePrévu à 22h, par Walid`);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(`${NAME}Audit complet, sans attaquePrévu à 22h, par Walid`);
   await user.click(done);
   expect(screen.getByTestId("where")).toHaveTextContent("/agent-audit/old");
 });
@@ -87,7 +87,7 @@ it("plans an audit from a day, with the date already filled and the sandbox choi
   await user.click(screen.getByRole("button", { name: "Planifier le mardi 12 mars" }));
   const form = within(screen.getByRole("dialog"));
   expect(form.getByLabelText("Date")).toHaveValue("2030-03-12");
-  await user.selectOptions(form.getByLabelText("Sandbox"), "no_sandbox");
+  await user.selectOptions(form.getByLabelText("Essai des attaques"), "no_sandbox");
   await user.selectOptions(form.getByLabelText("Répéter"), "weekly");
   await user.click(form.getByRole("button", { name: "vendredi" }));
   await user.click(form.getByRole("button", { name: "Planifier" }));
@@ -178,7 +178,7 @@ it("edits with the saved choices", async () => {
   await user.click(await chip(/^22h/));
   await user.click(screen.getByRole("button", { name: "Modifier" }));
   const date = await screen.findByLabelText("Date");
-  expect(screen.getByLabelText("Sandbox")).toHaveValue("analysis_only");
+  expect(screen.getByLabelText("Essai des attaques")).toHaveValue("analysis_only");
   fireEvent.change(date, { target: { value: "2030-03-20" } });
   await user.click(screen.getByRole("button", { name: "Enregistrer" }));
   await waitFor(() => expect(patch).toHaveBeenCalledWith("/schedules/s", expect.objectContaining({ start_date: "2030-03-20", time: "22:00" })));

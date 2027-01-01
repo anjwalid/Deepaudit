@@ -62,7 +62,7 @@ export function ProjectPlanningTab({ project, caps }: { project: Project; caps: 
       : !schedules.length ? <EmptyRow title={t("planning:emptyTitle")} hint={t(caps.can_scan ? "planning:emptyHint" : "planning:emptyReadOnly")} />
       : <table className="block w-full text-sm md:table">
         <thead className="hidden border-b border-border bg-muted/40 md:table-header-group"><tr>
-          {["when", "what", "repeat", "sandbox", "state"].map(key => <th key={key} scope="col" className={head}>{t(`planning:${key}`)}</th>)}
+          {["when", "what", "repeat", "attacks", "state"].map(key => <th key={key} scope="col" className={head}>{t(`planning:${key}`)}</th>)}
           <th scope="col" className={head}><span className="sr-only">{t("planning:actions")}</span></th>
         </tr></thead>
         <tbody className="block divide-y divide-border md:table-row-group">{schedules.map(schedule => <tr key={schedule.id} className="block py-2 md:table-row md:py-0">
@@ -71,7 +71,7 @@ export function ProjectPlanningTab({ project, caps }: { project: Project; caps: 
             <span className="text-muted-foreground">{hourText(schedule.time)}{schedule.created_by && t("planning:by", { name: schedule.created_by })}</span></td>
           <td className={cell}>{schedule.name && <span className="block break-words font-semibold">{schedule.name}</span>}{t(`planning:kind_${schedule.kind}`)}</td>
           <td className={`${cell} first-letter:uppercase`}>{repeatText(schedule, t)}</td>
-          <td className={cell}>{t(`agent:sandboxLevel_${schedule.options.verification_level ?? "sandbox"}`)}</td>
+          <td className={cell}><span className="md:hidden">{t("planning:attacks")} : </span>{t(`planning:attacks_${schedule.options.verification_level ?? "sandbox"}`)}</td>
           <td className={cell}><span className={`cyber-badge ${schedule.enabled ? "cyber-badge-info" : schedule.stop_reason ? "cyber-badge-danger" : "cyber-badge-muted"}`}>
             {t(schedule.enabled ? "planning:active" : schedule.stop_reason ? "planning:stopped" : "planning:onPause")}</span>
             {schedule.stop_reason && <span className="mt-1 block max-w-64 break-words text-muted-foreground">{schedule.stop_reason}</span>}</td>
