@@ -113,7 +113,7 @@ export default {
   "awaitingReview": "Awaiting review",
   "awaitingVerification": "Awaiting verification",
   "back": "Back",
-  "backToAuditTasks": "Back to audit tasks",
+  "backToAuditTasks": "Back to audits",
   "blackboardEntryRecorded": "Blackboard entry recorded",
   "checkCodeOneFileAtATime": "Check code one file at a time",
   "childAgents": " / Child agents: {{length}}",

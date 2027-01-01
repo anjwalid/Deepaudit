@@ -44,7 +44,7 @@ it.each([
   expect(!!screen.queryByText("Project creator")).toBe(role !== "owner");
   expect(!!screen.queryByRole("button", { name: "Audit" })).toBe(scan);
   expect(!!screen.queryByRole("button", { name: "Edit project settings" })).toBe(edit);
-  expect(!!screen.queryByRole("button", { name: /Move .*recycle bin/ })).toBe(remove);
+  expect(!!screen.queryByRole("button", { name: /^Delete “/ })).toBe(remove);
   expect(screen.queryByRole("button", { name: "All projects" })).toBeNull();
 });
 
@@ -203,7 +203,7 @@ it("refreshes the total after creating a project and returns to the last valid p
   await screen.findByText(oldest.name);
   expect(screen.getByText("Page 2 of 2")).toBeVisible();
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Move “Old repo” to the recycle bin" }));
+  await user.click(screen.getByRole("button", { name: "Delete “Old repo”" }));
   await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm deletion" }));
   await screen.findByText(created.name);
   expect(remove).toHaveBeenCalledWith(oldest.id);

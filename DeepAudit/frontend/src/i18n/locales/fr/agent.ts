@@ -113,7 +113,7 @@ export default {
   "awaitingReview": "En attente de revue",
   "awaitingVerification": "En attente de vérification",
   "back": "Retour",
-  "backToAuditTasks": "Retour aux tâches d'audit",
+  "backToAuditTasks": "Retour aux audits",
   "blackboardEntryRecorded": "Entrée ajoutée au tableau",
   "checkCodeOneFileAtATime": "Vérifier le code un fichier à la fois",
   "childAgents": " / Agents enfants : {{length}}",

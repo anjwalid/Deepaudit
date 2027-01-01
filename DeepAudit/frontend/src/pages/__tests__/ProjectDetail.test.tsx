@@ -56,7 +56,7 @@ it.each([
   await user.click(screen.getByRole("tab", { name: "Members" }));
   expect(screen.getByText("Alex")).toBeVisible();
   expect(!!screen.queryByRole("button", { name: "Add member" })).toBe(manager);
-  await user.click(screen.getByRole("tab", { name: "Audit Tasks" }));
+  await user.click(screen.getByRole("tab", { name: "Audits" }));
   expect(!!screen.queryByRole("button", { name: "New task" })).toBe(contributor);
   await user.click(screen.getByRole("tab", { name: "Issue management" }));
   expect(await screen.findByText("Issue 1")).toBeVisible();
@@ -69,8 +69,8 @@ it("uses explicit capabilities over role and removes the empty-state create acti
   const capabilities = getProjectCapabilities({ ...project, current_user_role: "viewer" }, null);
   const user = await open({ ...project, current_user_role: "owner", capabilities });
   expect(screen.queryByRole("button", { name: "Start audit" })).toBeNull();
-  await user.click(screen.getByRole("tab", { name: "Audit Tasks" }));
-  expect(screen.getByText("No audit tasks yet")).toBeVisible();
+  await user.click(screen.getByRole("tab", { name: "Audits" }));
+  expect(screen.getByText("No audits yet")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Create task" })).toBeNull();
 });
 

@@ -69,7 +69,7 @@ export default function AuditTable({ tasks, loading, detailed = false, actions, 
         const agent = item.kind === "agent" ? item.task as AgentTask : null;
         const file = agent ? null : item.task as AuditTask;
         const { task } = item;
-        const type = t(agent ? "common:byAgents" : file?.task_type === "instant" ? "common:instantAnalysis" : "common:fileByFile");
+        const type = t(agent ? "common:byAgents" : file?.task_type === "instant" ? "common:codeSnippet" : "common:fileByFile");
         const name = (agent ? agent.name : file?.project?.name) || type;
         const state = agent ? auditStatus(agent) : task.status;
         const running = runningStatuses.includes(task.status);

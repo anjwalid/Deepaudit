@@ -27,9 +27,10 @@ const icons: Record<string, LucideIcon> = {
 
 export const navigationGroups = [
   { titleKey: "common:navMonitoring", paths: ["/dashboard"] },
-  { titleKey: "common:navAudits", paths: ["/", "/audit-tasks", "/planning", "/projects", "/instant-analysis"] },
+  { titleKey: "common:navAudits", paths: ["/", "/audit-tasks", "/planning", "/instant-analysis"] },
+  { titleKey: "common:navCode", paths: ["/projects", "/recycle-bin"] },
   { titleKey: "common:navPolicies", paths: ["/audit-rules", "/prompts"] },
-  { titleKey: "common:navAdministration", paths: ["/settings", "/admin", "/recycle-bin"] },
+  { titleKey: "common:navAdministration", paths: ["/settings", "/admin"] },
 ];
 
 interface SidebarProps {
