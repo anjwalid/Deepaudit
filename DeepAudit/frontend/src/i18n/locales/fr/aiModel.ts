@@ -1,5 +1,5 @@
 export default {
-  "tab": "IA et charge",
+  "tab": "Capacité",
   "managedByAdmin": "Modèle d'IA : géré par votre administrateur.",
   "manageHere": "Modèle d'IA : il se règle pour tout le monde dans l'administration.",
   "openAdmin": "Ouvrir",

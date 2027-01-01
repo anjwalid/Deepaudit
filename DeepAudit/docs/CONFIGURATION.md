@@ -26,7 +26,7 @@
 | `LLM_REASONING_EFFORT` | 支持该参数的模型可使用推理强度，例如 `high`。OpenRouter 的适配器将其写入原生 `reasoning.effort`。 |
 | `LLM_TIMEOUT` | 环境变量以秒计，默认 150。该值作用于模型请求，任务总时限单独配置。 |
 
-Le modèle enregistré dans « Administration → IA et charge » sert à tout le monde et passe avant celui de `backend/.env`. Seul un administrateur peut le voir ou le changer. Le modèle de `.env` est utilisé tant que rien n'est enregistré à l'écran. 更换提供商时应同时核对模型 ID、密钥和端点。[配置解析](../backend/app/services/llm/service.py)、[各平台与输出上限](LLM_PROVIDERS.md)
+Le modèle enregistré dans « Administration → Capacité » sert à tout le monde et passe avant celui de `backend/.env`. Seul un administrateur peut le voir ou le changer. Le modèle de `.env` est utilisé tant que rien n'est enregistré à l'écran. 更换提供商时应同时核对模型 ID、密钥和端点。[配置解析](../backend/app/services/llm/service.py)、[各平台与输出上限](LLM_PROVIDERS.md)
 
 以下片段适用于源码部署的 `backend/.env`。在本地配置中填写实际凭据。
 

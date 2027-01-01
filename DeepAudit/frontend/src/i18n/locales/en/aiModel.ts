@@ -1,5 +1,5 @@
 export default {
-  "tab": "AI and load",
+  "tab": "Capacity",
   "managedByAdmin": "AI model: managed by your administrator.",
   "manageHere": "AI model: it is set for everyone in Administration.",
   "openAdmin": "Open",
