@@ -9,6 +9,7 @@ from app.models import ScheduledRun
 from app.services.planning import runner
 from tests.fix_tracking.conftest import ai, rbac_sessions, shop  # noqa: F401
 from tests.fix_tracking.test_new_code import auditor
+from tests.queues import queue_empty
 
 
 @pytest.fixture
@@ -33,8 +34,7 @@ def plan(shop, monkeypatch):  # noqa: F811
         clock.now = datetime(*when, tzinfo=UTC)
         started = await runner.tick(shop.sessions, clock.now)
         if wait:
-            for work in started:
-                await work
+            await queue_empty()
         return started
 
     async def runs():

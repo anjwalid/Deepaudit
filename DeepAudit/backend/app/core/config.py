@@ -29,10 +29,10 @@ class Settings(BaseSettings):
     API_DOCS_ENABLED: bool = True
     MEMBER_SEARCH_EXACT_EMAIL: bool = False  # évite d'exposer l'annuaire entre clients
     PLANNING_ENABLED: bool = True
-    PLANNING_MAX_PARALLEL: int = Field(default=1, ge=1, le=16)  # audits du planning en même temps
     # Quotas par utilisateur, 0 = illimité
     QUOTA_AUDITS_PER_MONTH: int = Field(default=0, ge=0)
     QUOTA_INSTANT_PER_MONTH: int = Field(default=0, ge=0)
+    # Audits en même temps par personne, tant que l'administrateur n'a rien choisi dans « Charge ». 0 : un seul.
     QUOTA_CONCURRENT_AUDITS: int = Field(default=0, ge=0)
     QUOTA_TOKENS_PER_AUDIT: int = Field(default=0, ge=0)
     QUOTA_FILES_PER_SCAN: int = Field(default=0, ge=0)

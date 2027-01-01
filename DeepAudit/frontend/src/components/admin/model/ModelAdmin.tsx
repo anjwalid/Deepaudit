@@ -5,10 +5,13 @@ import { Panel } from "@/components/layout/Panel";
 import { Button } from "@/components/ui/button";
 import { uiLocale } from "@/i18n";
 import {
-  adoptModel, erasePersonalKeys, getModel, getModelProviders, resetModel, serverReason, testModel, updateModel,
+  adoptModel, erasePersonalKeys, getModel, getModelProviders, resetModel, testModel, updateModel,
   type ModelProvider, type ModelTest, type SharedModel,
 } from "@/shared/api/aiModel";
+import { serverReason } from "@/shared/api/serverClient";
+import { LoadPanel } from "./LoadPanel";
 import { ModelForm } from "./ModelForm";
+import { QueuePanel } from "./QueuePanel";
 import { TestResult } from "./TestResult";
 import { problemWith, startDraft, type Draft } from "./draft";
 
@@ -23,6 +26,8 @@ export function ModelAdmin() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [result, setResult] = useState<ModelTest | null>(null);
+  const [down, setDown] = useState(false);
+  const [version, setVersion] = useState(0);  // change quand la file a pu bouger
 
   function show(next: SharedModel) {
     setModel(next);
@@ -48,6 +53,7 @@ export function ModelAdmin() {
     setResult(null);
     try {
       show(await work());
+      setVersion(value => value + 1);
       toast.success(t(done));
     } catch (error) {
       setResult({ success: false, message: serverReason(error) ?? t("failed") });
@@ -76,8 +82,19 @@ export function ModelAdmin() {
     if (window.confirm(question)) void run("other", work, done);
   };
 
+  const form = <form onSubmit={save}><fieldset disabled={busy !== null} aria-busy={busy !== null} className="grid min-w-0 gap-4">
+    <ModelForm draft={draft} model={model} providers={providers} onChange={next => { setDraft(next); setResult(null); }} />
+    {result && <TestResult result={result} />}
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="submit" disabled={!!problem || !changed}>{t(busy === "save" ? "saving" : "save")}</Button>
+      <Button type="button" variant="outline" disabled={!!problem} onClick={() => void test(draft)}>{t(busy === "test" ? "testing" : "test")}</Button>
+      <p role="status" className="text-sm text-muted-foreground">{problem ? t(`problem_${problem}`) : changed ? t("saveHint") : ""}</p>
+    </div>
+  </fieldset></form>;
+
+  // Une fois le modèle choisi, on vient surtout ici pour la file et la charge.
   return <div className="grid max-w-5xl gap-4">
-    <Status model={model} provider={names(model.settings.llmProvider)} defaultModel={providers.find(item => item.id === model.settings.llmProvider)?.defaultModel} />
+    <Status model={model} down={down} provider={names(model.settings.llmProvider)} defaultModel={providers.find(item => item.id === model.settings.llmProvider)?.defaultModel} />
 
     {model.candidates.length > 0 && <Panel title={t("candidates")} note={t("candidatesNote")}>
       <ul>{model.candidates.map(row => <li key={row.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 text-sm last:border-b-0">
@@ -89,15 +106,10 @@ export function ModelAdmin() {
       </li>)}</ul>
     </Panel>}
 
-    <form onSubmit={save}><fieldset disabled={busy !== null} aria-busy={busy !== null} className="grid min-w-0 gap-4">
-      <ModelForm draft={draft} model={model} providers={providers} onChange={next => { setDraft(next); setResult(null); }} />
-      {result && <TestResult result={result} />}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={!!problem || !changed}>{t(busy === "save" ? "saving" : "save")}</Button>
-        <Button type="button" variant="outline" disabled={!!problem} onClick={() => void test(draft)}>{t(busy === "test" ? "testing" : "test")}</Button>
-        <p role="status" className="text-sm text-muted-foreground">{problem ? t(`problem_${problem}`) : changed ? t("saveHint") : ""}</p>
-      </div>
-    </fieldset></form>
+    {!model.ready && form}
+    <QueuePanel version={version} onModelDown={setDown} />
+    <LoadPanel onChange={() => setVersion(value => value + 1)} />
+    {model.ready && form}
 
     {(model.source === "screen" || model.personal_keys > 0) && <Panel title={t("cleanup")}>
       {model.source === "screen" && <Action text={t("resetText")} button={t("reset")} disabled={busy !== null}
@@ -115,13 +127,13 @@ function Action({ text, button, disabled, onClick }: { text: string; button: str
   </div>;
 }
 
-function Status({ model, provider, defaultModel }: { model: SharedModel; provider: string; defaultModel?: string }) {
+function Status({ model, down, provider, defaultModel }: { model: SharedModel; down: boolean; provider: string; defaultModel?: string }) {
   const { t } = useTranslation("aiModel");
   const name = model.settings.llmModel || defaultModel || "";
-  const tone = model.ready ? "border-l-emerald-600" : "border-l-destructive";
+  const tone = model.ready && !down ? "border-l-emerald-600" : "border-l-destructive";
   return <section role={model.ready ? "status" : "alert"} className={`border border-l-4 border-border bg-card px-4 py-3 text-sm ${tone}`}>
     {model.ready ? <>
-      <p><strong>{name}</strong>, {provider}</p>
+      <p><strong>{name}</strong>, {provider}{down && <strong className="text-destructive">. {t("down")}</strong>}</p>
       <p className="text-muted-foreground">{model.source === "server" ? t("fromServer") : model.updated_by && model.updated_at
         ? t("chosenBy", { name: model.updated_by, date: new Date(model.updated_at).toLocaleString(uiLocale(), { dateStyle: "long", timeStyle: "short" }) }) : t("forEveryone")}</p>
     </> : <p>{t(model.key_unreadable ? "keyUnreadable" : "notReady")}</p>}

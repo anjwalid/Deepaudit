@@ -294,7 +294,7 @@ class TestAPIEndpoints:
         llm = AsyncMock()
         llm.analyze_code.return_value = {"issues": []}
         monkeypatch.setattr(scan, "LLMService", lambda **kwargs: llm)
-        await scan.process_zip_task(task.id, str(upload), session, {"otherConfig": {"llmGapMs": 0}})
+        await scan.process_zip_task(task.id, session, {"otherConfig": {"llmGapMs": 0}})
         llm.analyze_code.assert_awaited_once_with(source, "xml")
         assert (task.status, task.total_files, task.scanned_files) == ("completed", 1, 1)
 

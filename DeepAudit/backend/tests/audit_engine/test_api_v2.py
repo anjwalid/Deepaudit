@@ -27,6 +27,7 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.models.user import User
+from app.services import work_queue
 from app.services.audit_engine.blackboard import (
     AuditSlice,
     CandidateFinding,
@@ -111,6 +112,7 @@ async def api_env(monkeypatch):
     supervise = agent_tasks._execute_agent_task
     monkeypatch.setattr(agent_tasks, "_execute_agent_task", fake_execute)
     monkeypatch.setattr(agent_tasks, "async_session_factory", session_factory)
+    monkeypatch.setattr(work_queue, "async_session_factory", session_factory)
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

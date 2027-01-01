@@ -20,6 +20,7 @@ from app.core.security import create_access_token
 from app.db.session import get_db
 from app.models.agent_task import AgentEvent, AgentTask
 from app.models.audit import AuditTask
+from app.services import work_queue
 from app.services import zip_storage
 from app.services.audit_engine import persistence
 from app.services.llm import LLMConfig, LLMError, LLMMessage, LLMProvider, LLMRequest, LLMResponse, LLMService
@@ -130,7 +131,7 @@ async def test_zip_at_limit_scans_persisted_copy_and_removes_staging(api_env, up
         archive.writestr("hello.py", "#" + "x" * (64 * 1024))
     data.seek(0)
     monkeypatch.setattr(scan, "MAX_ARCHIVE_BYTES", len(data.getvalue()))
-    monkeypatch.setattr(scan, "AsyncSessionLocal", api_env["session_factory"])
+    monkeypatch.setattr(work_queue, "async_session_factory", api_env["session_factory"])
     monkeypatch.setattr(scan, "get_analysis_config", lambda _: {"max_analyze_files": 1, "llm_gap_ms": 0})
     monkeypatch.setattr(scan, "analyze_scan_file", AsyncMock(return_value={"issues": []}))
     background = BackgroundTasks()

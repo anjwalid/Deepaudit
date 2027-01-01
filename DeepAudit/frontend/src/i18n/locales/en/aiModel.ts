@@ -7,6 +7,7 @@ export default {
   "failed": "The server did not answer. Try again.",
   "notReady": "No model is ready: every audit is refused. Set one below.",
   "keyUnreadable": "The saved key can no longer be read, probably because SECRET_KEY changed. Enter it again: audits are refused until then.",
+  "down": "Not answering",
   "fromServer": "Model from the server's .env file. A model saved here takes priority.",
   "chosenBy": "Used by everyone. Chosen by {{name}} on {{date}}.",
   "forEveryone": "Used by everyone.",

@@ -24,7 +24,7 @@ import type { OtherSettings, UserConfigResponse } from "@/shared/api/userConfig"
 
 const defaultOther: OtherSettings = {
   githubToken: "", gitlabToken: "", giteaToken: "", bitbucketToken: "", gitblitToken: "", maxAnalyzeFiles: 0,
-  llmConcurrency: 3, llmGapMs: 2000, outputLanguage: "fr-FR",
+  outputLanguage: "fr-FR",
 };
 
 function readSection<T extends object>(defaults: T, data?: Partial<T>): T {
@@ -264,26 +264,6 @@ export function SystemConfig() {
                   className="h-10 cyber-input"
                 />
                 <p className="text-xs text-muted-foreground">{translate("system:maximumFilesPerTaskSetTo0ForUnlimited")}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="llmConcurrency" className="text-sm font-semibold">{translate("system:llmConcurrency")}</Label>
-                <Input id="llmConcurrency"
-                  type="number"
-                  value={config.llmConcurrency}
-                  onChange={(e) => updateConfig('llmConcurrency', Number(e.target.value))}
-                  className="h-10 cyber-input"
-                />
-                <p className="text-xs text-muted-foreground">{translate("system:numberOfSimultaneousLlmRequests")}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="llmGapMs" className="text-sm font-semibold">{translate("system:requestIntervalMs")}</Label>
-                <Input id="llmGapMs"
-                  type="number"
-                  value={config.llmGapMs}
-                  onChange={(e) => updateConfig('llmGapMs', Number(e.target.value))}
-                  className="h-10 cyber-input"
-                />
-                <p className="text-xs text-muted-foreground">{translate("system:delayBetweenRequests")}</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="output-language" className="text-sm font-semibold">{translate("system:outputLanguageLabel")}</Label>

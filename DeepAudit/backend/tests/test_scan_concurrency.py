@@ -108,7 +108,7 @@ def run_scan(sessions, tmp_path, monkeypatch, public_git_dns):
                 for name, content in files.items():
                     dest.writestr(name, content)
             monkeypatch.setattr(scan, "load_project_zip", AsyncMock(return_value=str(archive)))
-            await scan.process_zip_task("scan", str(archive), checked_session, config)
+            await scan.process_zip_task("scan", checked_session, config)
         async with sessions() as db:
             task = await db.get(AuditTask, "scan")
             issues = (

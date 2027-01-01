@@ -2,10 +2,10 @@
 
 import json
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,7 @@ from app.db.session import get_db
 from app.models.administration import SharedModel
 from app.models.user import User
 from app.models.user_config import UserConfig
-from app.services import admin_log, shared_model
+from app.services import admin_log, load, shared_model, work_queue
 from app.services.llm.connection_test import test_connection as try_model
 from app.services.llm.factory import NATIVE_ONLY_PROVIDERS, LLMFactory
 from app.services.llm.service import LLMService
@@ -257,27 +257,31 @@ async def test_model(
     return asdict(await try_model(await _complete(db, body)))
 
 
-async def _save(db: AsyncSession, config: dict[str, Any], user: User) -> ModelResponse:
+async def _save(db: AsyncSession, config: dict[str, Any], user: User, background: BackgroundTasks) -> ModelResponse:
     """Un modèle qui ne répond pas n'est jamais enregistré : il arrêterait tous les audits."""
     result = await try_model(config)
     if not result.success:
         raise HTTPException(status_code=400, detail=f"Rien n'a été enregistré. {result.message}")
     await shared_model.write(db, config, user.full_name or user.email)
     admin_log.record(db, user, "model.update", detail=f"{config['llmProvider']} : {result.model}")
+    await load.record_model(db, datetime.now(UTC))
     await db.commit()
+    background.add_task(work_queue.run_waiting)  # des audits attendaient peut-être ce modèle
     return await _describe(db)
 
 
 @router.put("", response_model=ModelResponse)
 async def update_model(
-    body: ModelSettings, db: AsyncSession = Depends(get_db), current_user: User = Depends(deps.get_current_admin)
+    body: ModelSettings, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_admin),
 ) -> ModelResponse:
-    return await _save(db, await _complete(db, body), current_user)
+    return await _save(db, await _complete(db, body), current_user, background_tasks)
 
 
 @router.post("/adopt", response_model=ModelResponse)
 async def adopt_model(
-    body: Adopt, db: AsyncSession = Depends(get_db), current_user: User = Depends(deps.get_current_admin)
+    body: Adopt, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_admin),
 ) -> ModelResponse:
     """Reprendre le modèle qu'un administrateur avait enregistré pour lui."""
     raw = await db.scalar(
@@ -290,7 +294,7 @@ async def adopt_model(
         ModelSettings(**{key: value for key, value in config.items() if value is not None})
     except ValidationError as error:
         raise HTTPException(status_code=400, detail=f"Ce modèle n'est plus valide : {error.errors()[0]['msg']}") from error
-    return await _save(db, config, current_user)
+    return await _save(db, config, current_user, background_tasks)
 
 
 @router.delete("", response_model=ModelResponse)
@@ -301,6 +305,7 @@ async def reset_model(
     if row := await db.get(SharedModel, 1, with_for_update=True):
         await db.delete(row)
         admin_log.record(db, current_user, "model.reset")
+        await load.record_model(db, None)
         await db.commit()
     return await _describe(db)
 

@@ -41,7 +41,7 @@ from app.models.fix_review import (
 )
 from app.models.project import Project
 from app.models.user import User
-from app.services import quotas, shared_model
+from app.services import quotas, shared_model, work_queue
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError
 from app.services.audit_engine.persistence import worker_identity
 from app.services.audit_engine.workspace_loader import validate_branch_name
@@ -50,7 +50,6 @@ from app.services.fix_tracking.worker import (
     ReviewError,
     kept_findings,
     prepare_review,
-    run_review,
     save_base_zip,
     snapshot_of,
 )
@@ -176,6 +175,7 @@ async def _detail(db: AsyncSession, review: FixReview) -> dict[str, Any]:
             for f in found
         ],
         "audit_status": task.status if task else None,
+        "queue": (await work_queue.places(db, [review.id])).get(review.id),
     }
 
 
@@ -304,17 +304,26 @@ async def get_review(
     return await _detail(db, review)
 
 
-async def _start(db: AsyncSession, review: FixReview, statuses: tuple[str, ...], **values) -> None:
+async def mark_running(db: AsyncSession, review_id: str, statuses: tuple[str, ...], *conditions, **values) -> bool:
+    """Réserver un suivi pour un nouveau passage. Ce qui est déjà vérifié reste."""
     done = await db.execute(
-        update(FixReview).where(FixReview.id == review.id, FixReview.status.in_(statuses)).values(
-            status=FixReviewStatus.RUNNING, owner=worker_identity(), run_id=None, error_message=None,
-            completed_at=None, **values,
+        update(FixReview).where(FixReview.id == review_id, FixReview.status.in_(statuses), *conditions).values(
+            status=FixReviewStatus.RUNNING, owner=worker_identity(), run_id=None, error_message=None, completed_at=None, **values,
         )
     )
-    if not done.rowcount:
+    return bool(done.rowcount)
+
+
+async def _start(db: AsyncSession, review: FixReview, statuses: tuple[str, ...], **values) -> None:
+    if not await mark_running(db, review.id, statuses, **values):
         await db.rollback()
         raise HTTPException(status_code=409, detail="Ce suivi ne peut pas être lancé maintenant")
+
+
+async def _queue(db: AsyncSession, background: BackgroundTasks, review: FixReview, user: User, **options) -> None:
+    await work_queue.enqueue(db, work_queue.REVIEW, review.id, project_id=review.project_id, user_id=user.id, **options)
     await db.commit()
+    background.add_task(work_queue.run_waiting)
 
 
 @router.post("/{review_id}/start")
@@ -327,13 +336,13 @@ async def start_review(
 ) -> dict[str, Any]:
     review, _ = await _review(db, review_id, current_user, ProjectPermission.SCAN)
     await begin_review(db, review, current_user, body)
-    _launch(background_tasks, run_review, review_id)
+    await _queue(db, background_tasks, review, current_user)
     review, _ = await _review(db, review_id, current_user)
     return await _detail(db, review)
 
 
 async def begin_review(db: AsyncSession, review: FixReview, current_user: User, body: ReviewStart) -> None:
-    """Vérifier les choix et réserver le suivi. L'appelant lance ensuite `run_review`."""
+    """Vérifier les choix et réserver le suivi. L'appelant valide la transaction, puis le met dans la file ou lance `run_review`."""
     changes = review.changes or {}
     if review.status != FixReviewStatus.READY:
         raise HTTPException(status_code=409, detail="Ce suivi ne peut pas être lancé maintenant")
@@ -374,7 +383,7 @@ async def resume_review(
     await _start(
         db, review, (FixReviewStatus.FAILED, FixReviewStatus.CANCELLED, FixReviewStatus.COMPLETED), **values
     )
-    _launch(background_tasks, run_review, review_id)
+    await _queue(db, background_tasks, review, current_user)
     review, _ = await _review(db, review_id, current_user)
     return await _detail(db, review)
 
@@ -395,6 +404,7 @@ async def cancel_review(
             update(FixReviewItem).where(FixReviewItem.review_id == review_id, FixReviewItem.status == "running")
             .values(status="pending")
         )
+    await work_queue.withdraw(db, review_id)
     await db.commit()
     review, _ = await _review(db, review_id, current_user)
     return await _detail(db, review)
@@ -434,8 +444,9 @@ async def retry_item(
         raise HTTPException(status_code=404, detail="Faille introuvable dans ce suivi")
     if not review.started_at:
         raise HTTPException(status_code=409, detail="Ce suivi n'a pas encore été lancé")
+    await shared_model.require(db, current_user.id)
     await _start(db, review, (FixReviewStatus.FAILED, FixReviewStatus.CANCELLED, FixReviewStatus.COMPLETED))
-    _launch(background_tasks, run_review, review_id, only_item=item_id)
+    await _queue(db, background_tasks, review, current_user, only_item=item_id)
     review, _ = await _review(db, review_id, current_user)
     return await _detail(db, review)
 

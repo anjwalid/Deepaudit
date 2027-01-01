@@ -13,6 +13,7 @@ import { BranchSelector } from "@/components/ui/branch-selector";
 import FileSelectionDialog from "@/components/audit/FileSelectionDialog";
 import { useProjects } from "@/components/audit/hooks/useTaskForm";
 import { AgentEngineOptions, AgentMetadataFields } from "@/components/agent/AgentEngineOptions";
+import { serverReason } from "@/shared/api/serverClient";
 import { api } from "@/shared/config/database";
 import { validateZipFile } from "@/features/projects/services/repoZipScan";
 import { getZipFileInfo, type ZipFileMeta } from "@/shared/utils/zipStorage";
@@ -116,7 +117,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
       close();
       navigate(`/agent-audit/${task.id}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : translate("agent:couldNotCreateTask"));
+      toast.error(serverReason(error) ?? translate("agent:couldNotCreateTask"));
     } finally {
       setSaving(false);
     }

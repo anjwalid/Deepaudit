@@ -46,7 +46,7 @@ from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project, ProjectMember
 from app.models.user import User
 from app.models.user_config import UserConfig
-from app.services import quotas, shared_model
+from app.services import quotas, shared_model, work_queue
 from app.services.archive import MAX_ARCHIVE_BYTES
 from app.services.audit_engine.workspace_loader import cleanup_workspace, load_project_workspace
 from app.services.fix_tracking.worker import keep_current_zip
@@ -523,10 +523,10 @@ async def _detect_project_languages(project_id: str, user_id: str) -> None:
         await asyncio.to_thread(cleanup_workspace, workspace_id)
 
 
-async def _scan_then_detect_languages(
-    project_id: str, user_id: str, task_id: str, user_config: dict
+async def scan_then_detect_languages(
+    project_id: str, user_id: str, task_id: str, session_factory, user_config: dict
 ) -> None:
-    await scan_repo_task(task_id, AsyncSessionLocal, user_config)
+    await scan_repo_task(task_id, session_factory, user_config)
     await _detect_project_languages(project_id, user_id)
 
 
@@ -714,23 +714,18 @@ async def scan_project(
         scan_config=json.dumps(scan_request.dict()) if scan_request else "{}",
     )
     db.add(task)
-    await db.commit()
-    await db.refresh(task)
-
-    user_config = await shared_model.user_bundle(db, current_user.id)
-
-    # 将扫描配置注入到 user_config 中，以便 scan_repo_task 使用
-    if scan_request:
-        user_config["scan_config"] = {
-            "file_paths": scan_request.file_paths or [],
-            "exclude_patterns": scan_request.exclude_patterns or [],
-            "rule_set_id": scan_request.rule_set_id,
-            "prompt_template_id": scan_request.prompt_template_id,
-        }
-    # Trigger Background Task
-    background_tasks.add_task(
-        _scan_then_detect_languages, project.id, current_user.id, task.id, user_config
+    await db.flush()
+    chosen = {
+        "file_paths": scan_request.file_paths or [],
+        "exclude_patterns": scan_request.exclude_patterns or [],
+        "rule_set_id": scan_request.rule_set_id,
+        "prompt_template_id": scan_request.prompt_template_id,
+    } if scan_request else None
+    await work_queue.enqueue(
+        db, work_queue.REPOSITORY_SCAN, task.id, project_id=project.id, user_id=current_user.id, scan_config=chosen
     )
+    await db.commit()
+    background_tasks.add_task(work_queue.run_waiting)
 
     return {"task_id": task.id, "status": "started"}
 

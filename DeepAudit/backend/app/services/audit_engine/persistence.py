@@ -40,7 +40,7 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.core.config import settings
-from app.services import shared_model
+from app.services import load, shared_model
 from app.services.branding import get_brand
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.llm import LLMError, LLMService
@@ -1486,7 +1486,7 @@ async def run_v2_task_worker(
             task_meta = {
                 "engine_mode": task.engine_mode or "standard",
                 "audit_profile": task.audit_profile or "deep",
-                "max_concurrency": task.max_concurrency or 6,
+                "max_concurrency": min(task.max_concurrency or 6, (await load.read(db)).agents_per_audit),
                 "token_budget": task.token_budget,
                 "timeout_seconds": task_timeout_seconds(task),
                 "exclude_patterns": task.exclude_patterns or [],

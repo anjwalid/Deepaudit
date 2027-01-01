@@ -32,7 +32,8 @@ from app.models.fix_review import (
     FixVerdict,
 )
 from app.models.project import Project
-from app.services import shared_model
+from app.models.work_queue import QueueTicket
+from app.services import load, shared_model
 from app.services.audit_engine import persistence
 from app.services.audit_engine.agents.budget import AuditGateway, AuditTokenBudget
 from app.services.audit_engine.agents.orchestrator import _build_index
@@ -405,8 +406,10 @@ async def _check_fixes(space: Workspace, session_factory, review: FixReview, run
                 tokens_used=(review.tokens_used or 0) + space.gateway.budget.usage.total_tokens,
             )
 
+    async with session_factory() as db:
+        agents = min(CONCURRENCY, (await load.read(db)).agents_per_audit)
     async with asyncio.TaskGroup() as group:
-        for _ in range(min(CONCURRENCY, max(1, len(waiting)))):
+        for _ in range(min(agents, max(1, len(waiting)))):
             group.create_task(work())
     if fatal:
         raise fatal[0]
@@ -613,8 +616,9 @@ async def _release(session_factory, review_id, run_id, status, error) -> None:
 async def recover_interrupted_reviews(db: AsyncSession, owner_alive) -> None:
     """Au démarrage : un suivi coupé par un redémarrage peut être repris."""
     rows = await db.scalars(
-        select(FixReview).where(FixReview.status.in_((FixReviewStatus.PREPARING, FixReviewStatus.RUNNING)))
-        .with_for_update(skip_locked=True)
+        select(FixReview).where(
+            FixReview.status.in_((FixReviewStatus.PREPARING, FixReviewStatus.RUNNING)), FixReview.id.not_in(select(QueueTicket.work_id).where(QueueTicket.started_at.is_(None)))
+        ).with_for_update(skip_locked=True)
     )
     for review in rows:
         if review.owner and await owner_alive(review.owner):

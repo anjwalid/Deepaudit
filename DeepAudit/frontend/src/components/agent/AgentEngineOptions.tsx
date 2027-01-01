@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { getLoad } from "@/shared/api/load";
 import { uiLocale } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,6 +49,18 @@ export function AgentEngineOptions({
 }: AgentEngineOptionsProps) {
   const { t: translate } = useTranslation();
   const [advanced, setAdvanced] = useState(false);
+  const [maxAgents, setMaxAgents] = useState(16);
+
+  useEffect(() => {
+    let active = true;
+    getLoad().then(({ agents_per_audit: limit }) => {
+      if (!active) return;
+      setMaxAgents(limit);
+      if (Number(concurrency) > limit) onConcurrencyChange(String(limit));
+    }).catch(() => { /* Le serveur applique la limite de toute façon. */ });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const engines: { id: EngineMode; label: string; detail: string }[] = [
     {
@@ -74,7 +87,7 @@ export function AgentEngineOptions({
       value: concurrency,
       set: onConcurrencyChange,
       min: 1,
-      max: 16,
+      max: maxAgents,
     },
     {
       key: "tokens",
@@ -194,7 +207,7 @@ export function AgentEngineOptions({
               ))}
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              {translate("agent:tokenBudgetReferenceHint")}
+              {maxAgents < 16 && <>{translate("load:agentsLimit", { count: maxAgents })} </>}{translate("agent:tokenBudgetReferenceHint")}
             </p>
           </fieldset>
           {engine !== "deep_codeql" && choice(engines[2])}

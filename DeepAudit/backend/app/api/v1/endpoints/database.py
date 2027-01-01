@@ -30,6 +30,7 @@ from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project, ProjectMember
 from app.models.user import User
 from app.models.user_config import UserConfig
+from app.services import work_queue
 from app.services.zip_storage import (
     is_valid_project_id,
     stage_project_zip_deletions,
@@ -723,6 +724,7 @@ async def clear_database(
             deleted_count["issues"] = len(issues)
 
         # 2. 删除用户的所有任务
+        await work_queue.withdraw(db, *task_ids)
         for task in tasks:
             await db.delete(task)
         deleted_count["tasks"] = len(tasks)

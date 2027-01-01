@@ -70,3 +70,10 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/** L'explication du serveur, ou `undefined` s'il n'a rien dit. */
+export function serverReason(error: unknown) {
+  const detail = (error as AxiosError<{ detail?: string | { msg?: string }[] }>).response?.data?.detail;
+  const text = Array.isArray(detail) ? detail[0]?.msg : detail;
+  return typeof text === "string" ? text.replace(/^Value error, /, "") : undefined;
+}

@@ -14,15 +14,18 @@ from app.models import (
     FixReview,
     Project,
     ProjectMember,
+    QueueTicket,
     ScheduledRun,
     User,
 )
+from app.services import load, work_queue
 from app.services.audit_engine import persistence
 from app.services.audit_engine.agents import orchestrator
 from app.services.planning import runner
 from tests.fix_tracking.faux import LocalSandbox
 from tests.fix_tracking.piege import V1, V2
 from tests.fix_tracking.test_new_code import auditor
+from tests.queues import queue_empty
 
 
 async def audits(plan):
@@ -94,11 +97,12 @@ async def test_one_by_one_then_more_when_the_admin_allows_it(plan, monkeypatch):
     await plan.create(project_id="cards")
     started = await plan.at(2030, 3, 4, 22, 0, wait=False)
     assert len(started) == 1 and [run.status for run in await plan.runs()].count("waiting") == 1
-    await started[0]
-    started = await plan.at(2030, 3, 4, 23, 0)
-    assert len(started) == 1 and {run.status for run in await plan.runs()} == {"done"}
+    await queue_empty()  # le deuxième part dès que le premier finit
+    assert {run.status for run in await plan.runs()} == {"done"}
 
-    monkeypatch.setattr(runner.settings, "PLANNING_MAX_PARALLEL", 2)
+    async with plan.sessions() as db:
+        (await load.row(db)).audits_per_person = 2
+        await db.commit()
     plan.clock.now = datetime(2030, 3, 5, 9, 0, tzinfo=UTC)
     await plan.create(start_date="2030-03-05")
     await plan.create(start_date="2030-03-05", project_id="cards")
@@ -209,6 +213,7 @@ async def test_missing_code_is_explained(plan):
     assert run.status == "failed" and run.reason
 
 
+@pytest.mark.skipif(not os.getenv("FIX_TRACKING_DB"), reason="aiosqlite garde le verrou d'une écriture annulée en route ; PostgreSQL l'annule")
 @pytest.mark.parametrize("kind", ["audit", "follow_up"])
 async def test_maximum_duration_stops_and_keeps_the_work(plan, monkeypatch, kind):
     async def slow(*_):
@@ -247,7 +252,7 @@ async def test_the_loop_survives_a_database_problem(monkeypatch):
 
     monkeypatch.setattr(runner, "tick", tick)
     monkeypatch.setattr(runner, "EVERY_SECONDS", 0.01)
-    loop = asyncio.create_task(runner.planning_loop())
+    loop = asyncio.create_task(runner.background_loop())
     await asyncio.sleep(0.1)
     loop.cancel()
     assert len(calls) > 2
@@ -275,3 +280,69 @@ async def test_attacks_are_only_possible_when_asked(plan, monkeypatch, source, l
     checked = [task for _, task, _, _ in plan.shop.ai.service.tasks if "sandbox_available" in task and task.get("finding_ids")]
     assert checked and all(task["sandbox_available"] is attacks for task in checked)  # la vérification a lieu dans tous les cas
     assert bool(offered & {"sandbox_exec", "sandbox_http"}) is attacks
+
+
+async def test_a_planned_audit_cut_by_an_outage_resumes_the_same_audit(plan, monkeypatch, model_answers):
+    calls = []
+
+    async def execute(task_id, **options):
+        calls.append((task_id, options))
+        model_answers.problem = "connexion refusée" if len(calls) == 1 else None
+        async with plan.sessions() as db:
+            task = await db.get(AgentTask, task_id)
+            task.status, task.error_message = ("failed", "connexion refusée") if len(calls) == 1 else ("completed", None)
+            await db.commit()
+
+    monkeypatch.setattr(agent_tasks, "_execute_agent_task", execute)
+    await plan.shop.upload(V2)
+    await plan.create()
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "waiting" and "reprendra" in run.reason
+    model_answers.problem = None
+    await plan.at(2030, 3, 4, 22, 10)
+    [run] = await plan.runs()
+    assert run.status == "done" and run.reason is None
+    assert calls == [(run.task_id, {}), (run.task_id, {"resume": True})]
+
+
+async def test_a_removed_launch_leaves_the_queue(plan, model_answers):
+    model_answers.problem = "connexion refusée"
+    await plan.create()
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "waiting"
+    await plan.call("DELETE", f"/runs/{run.id}")
+    async with plan.sessions() as db:
+        assert await db.scalar(select(func.count(QueueTicket.id))) == 0
+
+
+@pytest.mark.skipif(not os.getenv("FIX_TRACKING_DB"), reason="SQLite n'a pas de verrou entre serveurs")
+async def test_two_servers_never_exceed_the_limit(plan, monkeypatch):
+    """Dix audits de dix personnes, deux serveurs qui regardent la file en même temps."""
+    running, most = 0, 0
+
+    async def execute(task_id, **_):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.02)
+        running -= 1
+        async with plan.sessions() as db:
+            (await db.get(AgentTask, task_id)).status = "completed"
+            await db.commit()
+
+    monkeypatch.setattr(agent_tasks, "_execute_agent_task", execute)
+    async with plan.sessions() as db:
+        for number in range(10):
+            name = f"many-{number}"
+            db.add(User(id=name, email=f"{name}@example.org", hashed_password="x", role="member"))
+            await db.flush()
+            db.add(AgentTask(id=name, project_id="shop", created_by=name, status="pending", engine_version="v2"))
+            await work_queue.enqueue(db, "audit", name, project_id="shop", user_id=name)
+        await db.commit()
+    await asyncio.gather(*(work_queue.start_waiting(plan.sessions) for _ in range(4)))
+    await queue_empty()
+    async with plan.sessions() as db:
+        assert await db.scalar(select(func.count(QueueTicket.id))) == 0
+    assert most <= 2

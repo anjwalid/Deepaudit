@@ -6,8 +6,6 @@ export interface OtherSettings {
   bitbucketToken: string;
   gitblitToken: string;
   maxAnalyzeFiles: number;
-  llmConcurrency: number;
-  llmGapMs: number;
   outputLanguage: string;
 }
 

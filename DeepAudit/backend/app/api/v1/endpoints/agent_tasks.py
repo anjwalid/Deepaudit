@@ -47,7 +47,8 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.models.user import User
-from app.services import quotas, shared_model
+from app.models.work_queue import QueueTicket
+from app.services import quotas, shared_model, work_queue
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -73,6 +74,7 @@ from app.services.branding import get_brand
 from app.services.git_ssh_service import run_git_clone
 from app.services.languages import save_project_languages
 from app.services.linguist import analyze_folder
+from app.services import load
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -186,6 +188,7 @@ class AgentTaskResponse(BaseModel):
     created_at: datetime
     started_at: datetime | None = None
     completed_at: datetime | None = None
+    queue: dict[str, Any] | None = None  # en attente : combien passent avant, et si le modèle est en panne
     active_duration_ms: int | None = Field(
         None,
         validation_alias=AliasChoices(
@@ -671,14 +674,16 @@ async def create_agent_task(
     project, _ = await require_project_permission(
         db, request.project_id, current_user, ProjectPermission.SCAN
     )
-    task = await add_agent_task(db, project, request, current_user)
-    background_tasks.add_task(_execute_agent_task, task.id)
+    task = await add_agent_task(db, project, request, current_user, queue=True)
+    background_tasks.add_task(work_queue.run_waiting)
     logger.info("Created v2 agent task %s for project %s", task.id, project.name)
     return task
 
 
-async def add_agent_task(db: AsyncSession, project: Project, request: AgentTaskCreate, current_user: User) -> AgentTask:
-    """Enregistrer un audit prêt à partir. Sert au bouton « Lancer » et au planning."""
+async def add_agent_task(
+    db: AsyncSession, project: Project, request: AgentTaskCreate, current_user: User, *, queue: bool = False
+) -> AgentTask:
+    """Enregistrer un audit. Le bouton « Lancer » le met dans la file ; le planning y est déjà et le lance lui-même."""
     if request.branch_name and not validate_branch_name(request.branch_name):
         raise HTTPException(status_code=400, detail="Nom de branche non valide")
 
@@ -697,7 +702,7 @@ async def add_agent_task(db: AsyncSession, project: Project, request: AgentTaskC
         engine_version="v2",
         engine_mode=request.engine_mode,
         audit_profile=request.audit_profile,
-        max_concurrency=request.max_concurrency,
+        max_concurrency=min(request.max_concurrency, (await load.read(db)).agents_per_audit),
         audit_scope=request.audit_scope,
         target_vulnerabilities=request.target_vulnerabilities,
         verification_level=request.verification_level or "sandbox",
@@ -712,6 +717,8 @@ async def add_agent_task(db: AsyncSession, project: Project, request: AgentTaskC
         created_by=current_user.id,
     )
     db.add(task)
+    if queue:
+        await work_queue.enqueue(db, work_queue.AUDIT, task.id, project_id=project.id, user_id=current_user.id)
     await db.commit()
     await db.refresh(task)
     return task
@@ -730,6 +737,9 @@ async def _task_responses(db: AsyncSession, tasks: Sequence[AgentTask]) -> list[
         )
         for task_id, duration in durations:
             missing[task_id].active_duration_ms = duration
+    places = await work_queue.places(db, [response.id for response in responses if response.status in ("pending", "running")])
+    for response in responses:
+        response.queue = places.get(response.id)
     return responses
 
 
@@ -785,8 +795,35 @@ async def start_agent_task(
         return {"message": "La tâche est déjà en cours", "task_id": task_id}
     if task.status != AgentTaskStatus.PENDING:
         raise HTTPException(status_code=400, detail=f"Démarrage impossible dans l'état actuel : {task.status}")
-    background_tasks.add_task(_execute_agent_task, task_id)
+    if not await db.scalar(select(QueueTicket.id).where(QueueTicket.work_id == task_id)):
+        await work_queue.enqueue(db, work_queue.AUDIT, task_id, project_id=task.project_id, user_id=current_user.id)
+        await db.commit()
+    background_tasks.add_task(work_queue.run_waiting)
     return {"message": "Tâche démarrée", "task_id": task_id}
+
+
+async def mark_resumed(db: AsyncSession, task: AgentTask, *, checkpoint_id: str | None = None, **values) -> bool:
+    """Préparer la reprise depuis le dernier point de contrôle. Faux si l'audit a changé d'état entre-temps."""
+    result = await db.execute(
+        update(AgentTask)
+        .where(AgentTask.id == task.id, AgentTask.status == task.status)
+        .values(
+            status=AgentTaskStatus.RUNNING,
+            error_message=None,
+            completed_at=None,
+            audit_plan={
+                **(task.audit_plan or {}),
+                **worker_identity(),
+                "auto_retry_count": 0,
+                "run_id": None,
+                "run_started_at": datetime.now(UTC).isoformat(),
+                "resume_requested": True,
+                "requested_checkpoint_id": checkpoint_id,
+            },
+            **values,
+        )
+    )
+    return result.rowcount == 1
 
 
 @router.post("/{task_id}/resume")
@@ -860,36 +897,17 @@ async def resume_agent_task(
     if settings.QUOTA_TOKENS_PER_AUDIT and budget is not None and spent >= budget:
         raise HTTPException(status_code=429, detail="Le budget de tokens de cet audit est épuisé")
     await shared_model.require(db, current_user.id)
-    await quotas.check_concurrency(db, current_user)
-    queued = {
-        **plan,
-        **worker_identity(),
-        "auto_retry_count": 0,
-        "run_id": None,
-        "run_started_at": datetime.now(UTC).isoformat(),
-        "resume_requested": True,
-        "requested_checkpoint_id": body.checkpoint_id,
-    }
-    result = await db.execute(
-        update(AgentTask)
-        .where(AgentTask.id == task_id, AgentTask.status == task.status)
-        .values(
-            status=AgentTaskStatus.RUNNING,
-            error_message=None,
-            completed_at=None,
-            audit_plan=queued,
-            token_budget=budget,
-            timeout_seconds=(body.timeout_seconds or None)
-            if "timeout_seconds" in body.model_fields_set
-            else task.timeout_seconds,
-        )
+    changed = await mark_resumed(
+        db, task, checkpoint_id=body.checkpoint_id, token_budget=budget,
+        timeout_seconds=(body.timeout_seconds or None) if "timeout_seconds" in body.model_fields_set else task.timeout_seconds,
     )
-    if result.rowcount != 1:
+    if not changed:
         return {"message": "Statut de la tâche mis à jour", "task_id": task_id}
-    await db.commit()
-    background_tasks.add_task(
-        _execute_agent_task, task_id, resume=True, checkpoint_id=body.checkpoint_id
+    await work_queue.enqueue(
+        db, work_queue.AUDIT, task_id, project_id=task.project_id, user_id=current_user.id, resume=True, checkpoint_id=body.checkpoint_id
     )
+    await db.commit()
+    background_tasks.add_task(work_queue.run_waiting)
     return {"message": "Tâche reprise depuis le dernier point de contrôle", "task_id": task_id, "token_budget": budget}
 
 
@@ -911,6 +929,7 @@ async def cancel_agent_task(
         )
         .values(status=AgentTaskStatus.CANCELLED, completed_at=datetime.now(UTC))
     )
+    await work_queue.withdraw(db, task_id)
     await db.commit()
     if result.rowcount and local_cancel is not None and _cancel_events.get(task_id) is local_cancel:
         request_task_cancel(task_id)
@@ -925,6 +944,7 @@ async def delete_agent_task(
 ) -> dict[str, str]:
     task, _ = await _get_authorized_task(db, task_id, current_user, allow_creator_member=True)
     request_task_cancel(task_id)
+    await work_queue.withdraw(db, task_id)
     await db.delete(task)
     await db.commit()
     return {"message": "Tâche supprimée", "task_id": task_id}

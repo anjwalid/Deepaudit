@@ -15,6 +15,7 @@ from app.db.init_db import init_db
 from app.db.session import AsyncSessionLocal
 from app.models.agent_task import AgentTask
 from app.models.audit import AuditTask
+from app.services import work_queue
 from app.services.audit_engine.persistence import (
     _running_asyncio_tasks,
     get_task_bus,
@@ -22,7 +23,7 @@ from app.services.audit_engine.persistence import (
     worker_presence,
 )
 from app.services.fix_tracking.worker import recover_interrupted_reviews
-from app.services.planning.runner import planning_loop
+from app.services.planning.runner import background_loop
 from app.services.scanner import record_scan_failure, task_control
 
 # 配置日志
@@ -117,8 +118,11 @@ async def recover_interrupted_v2_tasks(db, *, first_worker=True):
                         live[owner] = True
         return live[owner]
 
+    await work_queue.close_lost(db)
+    await db.flush()
     for model in (AgentTask, AuditTask):
         query = select(model).where(
+            model.id.not_in(work_queue.waiting_works()),
             or_(
                 model.status == "running", (model.status == "pending") & (model.created_at < cutoff)
             )
@@ -174,13 +178,12 @@ async def lifespan(app: FastAPI):
         await init_db(db)
         await recover_interrupted_v2_tasks(db, first_worker=first_worker)
         await _log_startup_services()
-        planning = asyncio.create_task(planning_loop()) if settings.PLANNING_ENABLED else None
+        loop = asyncio.create_task(background_loop())
         try:
             yield
         finally:
-            if planning is not None:
-                planning.cancel()
-                await asyncio.gather(planning, return_exceptions=True)
+            loop.cancel()
+            await asyncio.gather(loop, return_exceptions=True)
 
     logger.info("Backend DeepAudit arrêté")
 

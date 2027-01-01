@@ -1,3 +1,4 @@
+import { QueueNotice } from "@/components/audit/QueueNotice";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -318,7 +319,8 @@ function Results({ review, caps, busy, act, reload }: {
   }
 
   return <>
-    {running && <div className="space-y-2 border-b border-border px-4 py-4" role="status">
+    <QueueNotice place={review.queue} />
+    {running && !review.queue && <div className="space-y-2 border-b border-border px-4 py-4" role="status">
       <p className="text-sm font-semibold">{checksFixes && done < review.items.length ? t("followUp:progress", { done, total: review.items.length }) : t("followUp:auditingNew")}</p>
       {checksFixes && <Progress className="h-2 max-w-xl" value={100 * done / (review.items.length || 1)} aria-label={t("followUp:progress", { done, total: review.items.length })} />}
     </div>}

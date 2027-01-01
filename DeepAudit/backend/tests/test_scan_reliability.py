@@ -169,7 +169,7 @@ async def test_zip_failure_keeps_only_committed_counts(tmp_path, monkeypatch):
     monkeypatch.setattr(
         scan, "get_analysis_config", lambda _: {"max_analyze_files": 0, "llm_gap_ms": 0}
     )
-    await scan.process_zip_task("t", str(archive), session)
+    await scan.process_zip_task("t", session)
     db.rollback.assert_awaited_once()
     assert (task.status, task.scanned_files, task.total_files, task.issues_count) == (
         "failed",

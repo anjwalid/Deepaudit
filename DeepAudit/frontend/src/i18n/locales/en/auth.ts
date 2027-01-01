@@ -26,6 +26,8 @@ export default {
   "event_model_update": "AI model changed",
   "event_model_reset": "Back to the server model",
   "event_model_personal_keys_erased": "Old personal models erased",
+  "event_load_update": "Load changed",
+  "event_load_first": "Audit moved to the front",
   "field_email": "email",
   "field_full_name": "name",
   "field_phone": "phone",

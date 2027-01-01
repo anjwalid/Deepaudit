@@ -31,6 +31,23 @@ def mock_settings():
                 yield test_settings
 
 
+@pytest.fixture(autouse=True)
+def model_answers(monkeypatch):
+    """La file essaie le modèle avant de lancer. Ici il répond ; `model_answers.problem = "…"` simule une panne."""
+    from types import SimpleNamespace
+
+    from app.services import work_queue
+
+    state = SimpleNamespace(problem=None, asked=0)
+
+    async def probe(_):
+        state.asked += 1
+        return state.problem
+
+    monkeypatch.setattr(work_queue, "probe", probe)
+    return state
+
+
 @pytest.fixture
 def temp_dir():
     """Provide a clean temporary directory (cleaned up after test)."""
@@ -61,7 +78,8 @@ async def rbac_sessions(tmp_path, monkeypatch):
     from app.services import zip_storage
 
     monkeypatch.setattr(zip_storage.settings, "ZIP_STORAGE_PATH", str(tmp_path / "zip"))
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    # Sur disque : en mémoire, toutes les sessions partagent une connexion et l'une annule le travail de l'autre.
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'rbac.db'}", connect_args={"timeout": 30})
 
     @event.listens_for(engine.sync_engine, "connect")
     def enable_foreign_keys(connection, _):
@@ -108,12 +126,14 @@ async def rbac_client(rbac_sessions, mock_settings, monkeypatch):
     from app.api.v1.api import api_router
     from app.core.security import create_access_token
     from app.db.session import get_db
+    from app.services import work_queue
 
     async def test_db():
         async with rbac_sessions() as db:
             yield db
 
     monkeypatch.setattr(deps, "settings", mock_settings)
+    monkeypatch.setattr(work_queue, "async_session_factory", rbac_sessions)
     app = FastAPI()
     app.include_router(api_router)
     app.dependency_overrides[get_db] = test_db

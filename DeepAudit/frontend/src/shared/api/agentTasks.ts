@@ -3,6 +3,7 @@
  * Agent 审计任务相关的 API 调用
  */
 
+import type { QueuePlace } from "./load";
 import i18n, { uiLocale } from "@/i18n";
 import { downloadBlob } from "@/shared/utils/utils";
 import { apiClient, getAccessToken, handleAuthExpired, SessionExpiredError } from "./serverClient";
@@ -82,6 +83,7 @@ export interface AgentTask {
   current_phase: string | null;
   current_step: string | null;
   model_name?: string | null;
+  queue?: QueuePlace | null;
   engine_version: "v1" | "v2";
   engine_mode: EngineMode;
   audit_profile: AuditProfile;

@@ -47,17 +47,13 @@ async def test_monthly_quota_survives_task_deletion(
     assert usage["audits"] == {"used": 1, "limit": 1}
 
 
-async def test_concurrency_limit_and_token_cap(rbac_client, project, monkeypatch):
-    monkeypatch.setattr(quotas.settings, "QUOTA_CONCURRENT_AUDITS", 1)
+async def test_token_cap(rbac_client, project, monkeypatch):
     monkeypatch.setattr(quotas.settings, "QUOTA_TOKENS_PER_AUDIT", 5000)
-    first = await launch(rbac_client, token_budget=999_999)
-    assert first.json()["token_budget"] == 5000
-    assert (await launch(rbac_client)).status_code == 429
+    assert (await launch(rbac_client, token_budget=999_999)).json()["token_budget"] == 5000
 
 
 async def test_admin_is_exempt(rbac_client, project, monkeypatch):
     monkeypatch.setattr(quotas.settings, "QUOTA_AUDITS_PER_MONTH", 1)
-    monkeypatch.setattr(quotas.settings, "QUOTA_CONCURRENT_AUDITS", 1)
     for _ in range(3):
         assert (await launch(rbac_client, "system_admin")).status_code == 200
 

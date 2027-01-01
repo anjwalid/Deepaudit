@@ -24,10 +24,10 @@ from app.models.fix_review import FixReview, FixReviewItem, FixVerdict
 from app.models.project import Project
 from app.models.schedule import AuditSchedule, RunStatus, ScheduledRun
 from app.models.user import User
-from app.services import quotas
+from app.services import quotas, work_queue
 from app.services.audit_engine.workspace_loader import validate_branch_name
 from app.services.planning.dates import local_day, moment, next_run, occurrences, zone
-from app.services.planning.runner import aware
+from app.services.planning.runner import add_to_queue, aware
 
 router = APIRouter()
 
@@ -284,6 +284,8 @@ async def delete_schedule(
         schedule.excluded = sorted({*(schedule.excluded or ()), day.isoformat()})
         _plan_next(schedule, _now())
     else:
+        waiting = select(ScheduledRun.id).where(ScheduledRun.schedule_id == schedule.id, ScheduledRun.status == RunStatus.WAITING)
+        await work_queue.withdraw(db, *await db.scalars(waiting))
         await db.execute(delete(ScheduledRun).where(ScheduledRun.schedule_id == schedule.id, ScheduledRun.status == RunStatus.WAITING))
         await db.delete(schedule)
     await db.commit()
@@ -309,6 +311,7 @@ async def launch_now(
     # Demandé à la main : on le fait même si rien n'a changé.
     run.status, run.reason, run.repeated = RunStatus.WAITING, None, False
     run.task_id = run.review_id = run.started_at = run.finished_at = None
+    await add_to_queue(db, run, _now())
     await db.commit()
     return {"message": "L'audit partira dans moins d'une minute, dès que son tour arrive"}
 
@@ -321,6 +324,7 @@ async def remove_run(
     run = await _run(db, run_id, current_user)
     if run.status == RunStatus.RUNNING or run.task_id or run.review_id:
         raise HTTPException(status_code=409, detail="Cet audit a démarré : arrêtez-le depuis sa page")
+    await work_queue.withdraw(db, run.id)
     await db.delete(run)
     await db.commit()
     return {"message": "Lancement retiré"}

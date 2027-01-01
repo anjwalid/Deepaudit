@@ -46,6 +46,7 @@ import {
   Bot,
 } from "lucide-react";
 import { toast } from "sonner";
+import { serverReason } from "@/shared/api/serverClient";
 import { api } from "@/shared/config/database";
 import { getRuleSets, type AuditRuleSet } from "@/shared/api/rules";
 import { getPromptTemplates, type PromptTemplate } from "@/shared/api/prompts";
@@ -330,7 +331,7 @@ export default function CreateTaskDialog({
       setSelectedFiles(undefined);
       setExcludePatterns(DEFAULT_EXCLUDES);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : translate("common:unknownError");
+      const msg = serverReason(error) ?? (error instanceof Error ? error.message : translate("common:unknownError"));
       toast.error(translate("audit:couldNotStart", { msg }));
     } finally {
       setCreating(false);

@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 from audit_engine.test_api_v2 import api_env  # noqa: F401 - pytest fixture
-from fastapi import FastAPI
+from fastapi import BackgroundTasks, FastAPI
 from pydantic import ValidationError
 
 from app.api.v1.endpoints import ai_model as api
@@ -530,6 +530,7 @@ async def test_saved_config_to_worker_and_connection(api_env, tmp_path, monkeypa
                 llmFirstTokenTimeout=3,
                 llmStreamTimeout=2,
             ),
+            BackgroundTasks(),
             db,
             ADMIN,
         )

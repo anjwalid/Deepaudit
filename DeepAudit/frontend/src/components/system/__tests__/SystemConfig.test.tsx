@@ -75,6 +75,7 @@ it("leaves the AI model to the administrator", async () => {
   await openSettings();
   expect(screen.getByText("AI model: managed by your administrator.")).toBeVisible();
   expect(screen.queryByLabelText(/key/i)).toBeNull();
+  expect(screen.getAllByRole("spinbutton")).toHaveLength(1);  // seulement le nombre de fichiers
   expect(screen.queryByRole("link", { name: "Open" })).toBeNull();
 });
 

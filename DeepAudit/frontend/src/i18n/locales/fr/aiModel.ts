@@ -7,6 +7,7 @@ export default {
   "failed": "Le serveur n'a pas répondu. Réessayez.",
   "notReady": "Aucun modèle n'est prêt : tous les audits sont refusés. Réglez-le ci-dessous.",
   "keyUnreadable": "La clé enregistrée ne peut plus être lue, sans doute parce que SECRET_KEY a changé. Saisissez-la à nouveau : les audits sont refusés en attendant.",
+  "down": "Ne répond pas",
   "fromServer": "Modèle du fichier .env du serveur. Un modèle enregistré ici passe avant.",
   "chosenBy": "Utilisé par tout le monde. Choisi par {{name}} le {{date}}.",
   "forEveryone": "Utilisé par tout le monde.",

@@ -8,6 +8,8 @@ import { cancelAgentTask, resumeAgentTask } from "@/shared/api/agentTasks";
 import CreateAgentTaskDialog from "@/components/agent/CreateAgentTaskDialog";
 import { AgentErrorBoundary } from "./components/AgentErrorBoundary";
 import { SplashScreen } from "./components/SplashScreen";
+import { QueueNotice } from "@/components/audit/QueueNotice";
+import { serverReason } from "@/shared/api/serverClient";
 import { Header } from "./components/Header";
 import { StatsPanel } from "./components/StatsPanel";
 import { AuditSummary } from "./components/AuditSummary";
@@ -80,7 +82,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
       await resumeAgentTask(taskId);
       toast.success(translate("agent:auditResumedFromTheLatestCheckpoint"));
       audit.task.refresh();
-    } catch { toast.error(translate("agent:couldNotResumeFromCheckpoint")); }
+    } catch (error) { toast.error(serverReason(error) ?? translate("agent:couldNotResumeFromCheckpoint")); }
     finally { setResuming(false); }
   }
   const content = "custom-scrollbar min-h-0 min-w-0 overflow-y-auto p-4 lg:p-5";
@@ -101,6 +103,7 @@ function Workbench({ taskId, onNew }: { taskId: string; onNew: () => void }) {
       return <>
         <Header task={task} isRunning={audit.running} canCancel={canCancel} isCancelling={cancelling} onCancel={cancel}
           canResume={canResume} isResuming={resuming} onResume={resume} onExport={() => setExportOpen(true)} onNewAudit={onNew} />
+        <QueueNotice place={task.queue} />
         {task.error_message && <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-destructive/30 bg-destructive/5 px-4 py-1.5 text-xs text-destructive">
           <AlertTriangle className="size-3.5 shrink-0" /><span className="max-h-20 overflow-auto break-words">{task.error_message}</span>
         </div>}

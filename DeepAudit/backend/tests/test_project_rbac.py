@@ -27,9 +27,10 @@ from app.models import (
     User,
     UserConfig,
 )
-from app.services import scanner, zip_storage
+from app.services import scanner, work_queue, zip_storage
 from app.services.audit_engine import persistence
 from app.utils import repo_utils
+from tests.queues import queue_empty
 
 ROLES = ("owner", "admin", "member", "viewer", "system_admin", "outsider")
 DELETE = {"owner", "system_admin"}
@@ -556,7 +557,7 @@ async def test_queued_work_rechecks_creator_before_accessing_source(
     from fastapi import BackgroundTasks
 
     monkeypatch.setattr(projects, "AsyncSessionLocal", rbac_sessions)
-    monkeypatch.setattr(scan, "AsyncSessionLocal", rbac_sessions)
+    monkeypatch.setattr(work_queue, "async_session_factory", rbac_sessions)
     monkeypatch.setattr(repo_utils.settings, "GITHUB_TOKEN", "operator")
     monkeypatch.setattr(repo_utils.settings, "GITLAB_TOKEN", "operator")
     # Use a real queue and real DB sessions. Pause between scheduling and starting each worker.
@@ -598,6 +599,7 @@ async def test_queued_work_rechecks_creator_before_accessing_source(
     monkeypatch.setattr(agent_tasks, "_get_project_root", loader)
     monkeypatch.setattr(persistence, "run_standalone_audit", audit)
     await queue()
+    await queue_empty()  # une seule personne : ses audits passent l'un après l'autre
 
     async with rbac_sessions() as db:
         zip_row = await db.get(AuditTask, zipped["task_id"])

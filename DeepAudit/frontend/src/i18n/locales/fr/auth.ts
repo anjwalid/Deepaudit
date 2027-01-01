@@ -26,6 +26,8 @@ export default {
   "event_model_update": "Modèle d'IA changé",
   "event_model_reset": "Retour au modèle du serveur",
   "event_model_personal_keys_erased": "Anciens modèles personnels effacés",
+  "event_load_update": "Charge modifiée",
+  "event_load_first": "Audit passé en premier",
   "field_email": "e-mail",
   "field_full_name": "nom",
   "field_phone": "téléphone",

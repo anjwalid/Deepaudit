@@ -1,3 +1,4 @@
+import { QueueNotice } from "@/components/audit/QueueNotice";
 import { uiLocale } from "@/i18n";
 import { IssueItem } from "@/components/audit/IssueItem";
 import { EmptyRow, Facts, Panel } from "@/components/layout/Panel";
@@ -342,7 +343,8 @@ export default function TaskDetail() {
           {task.status === "completed" && <Button onClick={() => setExportDialogOpen(true)}>{translate("common:exportReport")}</Button>}
         </div>
       </div>
-      {task.status !== "completed" && <Progress aria-label={translate("audit:scanProgress")} value={progressPercentage} className="h-1.5 bg-muted [&>div]:bg-primary" />}
+      <QueueNotice place={task.queue} />
+      {task.status !== "completed" && !task.queue && <Progress aria-label={translate("audit:scanProgress")} value={progressPercentage} className="h-1.5 bg-muted [&>div]:bg-primary" />}
 
       <Panel tools={<Facts items={[
         { label: translate("common:issuesFound"), value: task.issues_count },

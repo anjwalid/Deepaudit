@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import * as aiModel from "@/shared/api/aiModel";
 import type { ModelProvider, SharedModel } from "@/shared/api/aiModel";
+import * as load from "@/shared/api/load";
 import { ModelAdmin } from "../ModelAdmin";
 
 const provider = (id: string, more: Partial<ModelProvider> = {}): ModelProvider => ({
@@ -28,6 +29,8 @@ beforeEach(async () => {
   await i18n.changeLanguage("en-US");
   HTMLElement.prototype.scrollIntoView ??= () => {};
   vi.spyOn(aiModel, "getModel").mockResolvedValue(shared);
+  vi.spyOn(load, "getLoad").mockResolvedValue({ parallel_audits: 2, audits_per_person: 1, agents_per_audit: 6, scan_requests: 3, scan_gap_ms: 2000, running: 0, waiting: 0, model_down_since: null });
+  vi.spyOn(load, "getQueue").mockResolvedValue({ items: [], model_down_since: null, model_problem: null });
   vi.spyOn(aiModel, "getModelProviders").mockResolvedValue(providers);
   vi.spyOn(aiModel, "testModel").mockResolvedValue({ success: true, message: "OK" });
   vi.spyOn(aiModel, "updateModel").mockImplementation(async input => ({ ...shared, settings: { ...shared.settings, llmModel: input.llmModel } }));

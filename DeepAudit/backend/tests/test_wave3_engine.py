@@ -30,6 +30,7 @@ from app.models import agent_task as tables
 from app.models.audit import AuditTask
 from app.models.project import Project
 from app.models.user import User
+from app.services import work_queue
 from app.services.audit_engine import AuditPipelineConfig, persistence, run_standalone_audit, workspace_loader
 from app.services.audit_engine.agents.slicer import RiskWeightedSlicer, _coalesce
 from app.services.audit_engine.blackboard import AuditBlackboard, AuditSlice, HardGateValidator
@@ -498,6 +499,7 @@ async def test_new_local_resume_survives_cleanup_of_cancelled_owner(sessions, tm
         await persistence.sync_pipeline_state(sessions, "task", snapshot(status="completed"), run_id=config.run_id)
 
     monkeypatch.setattr(agent_tasks, "async_session_factory", sessions)
+    monkeypatch.setattr(work_queue, "async_session_factory", sessions)
     monkeypatch.setattr(agent_tasks, "_get_project_root", AsyncMock(return_value=(tmp_path, "a" * 40)))
     monkeypatch.setattr(persistence, "run_standalone_audit", pipeline)
     old = asyncio.create_task(agent_tasks._execute_agent_task("task"))

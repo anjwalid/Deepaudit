@@ -1,4 +1,3 @@
-import type { AxiosError } from "axios";
 import { apiClient } from "./serverClient";
 
 export type ProviderCategory = "international" | "aggregator" | "china" | "local" | "custom";
@@ -90,11 +89,4 @@ export async function resetModel() {
 
 export async function erasePersonalKeys() {
   return (await apiClient.delete<SharedModel>("/model/personal-keys")).data;
-}
-
-/** L'explication du serveur, ou `undefined` s'il n'a rien dit. */
-export function serverReason(error: unknown) {
-  const detail = (error as AxiosError<{ detail?: string | { msg?: string }[] }>).response?.data?.detail;
-  const text = Array.isArray(detail) ? detail[0]?.msg : detail;
-  return typeof text === "string" ? text.replace(/^Value error, /, "") : undefined;
 }

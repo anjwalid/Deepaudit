@@ -31,8 +31,6 @@ class OtherConfigSchema(BaseModel):
     bitbucketToken: str | None = None
     gitblitToken: str | None = None
     maxAnalyzeFiles: int | None = None
-    llmConcurrency: int | None = None
-    llmGapMs: int | None = None
     outputLanguage: str | None = None
 
 
@@ -55,8 +53,6 @@ def get_default_config() -> dict:
     return {
         **dict.fromkeys(SENSITIVE_OTHER_FIELDS, ""),
         "maxAnalyzeFiles": settings.MAX_ANALYZE_FILES,
-        "llmConcurrency": settings.LLM_CONCURRENCY,
-        "llmGapMs": settings.LLM_GAP_MS,
         "outputLanguage": settings.OUTPUT_LANGUAGE,
     }
 

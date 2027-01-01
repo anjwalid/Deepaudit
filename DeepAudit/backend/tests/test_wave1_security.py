@@ -13,6 +13,7 @@ import httpx
 import pytest
 import yaml
 from fastapi import BackgroundTasks, HTTPException, UploadFile
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 # isort: split
@@ -23,6 +24,7 @@ from app.models.audit import AuditTask
 from app.models.project import Project
 from app.models.user import User
 from app.models.user_config import UserConfig
+from app.models.work_queue import QueueTicket
 from app.services import git_ssh_service, scanner, zip_storage
 from app.services.audit_engine import persistence, workspace_loader
 from app.utils import git_transport, repo_utils
@@ -503,9 +505,9 @@ async def test_attachment_ownership_on_every_zip_read_and_write(sessions):
             finally:
                 workspace_loader.cleanup_workspace(task_id)
         # The upload was queued while authorized. Its worker must check again.
-        args = pending.tasks[0].args
-        await scan.process_zip_task(args[0], args[1], sessions, args[3])
-        task = await db.get(AuditTask, args[0])
+        (task_id,) = await db.scalars(select(QueueTicket.work_id))
+        await scan.process_zip_task(task_id, sessions, {})
+        task = await db.get(AuditTask, task_id)
         assert task.status == "failed" and task.scanned_files == 0
 
 

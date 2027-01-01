@@ -1,4 +1,5 @@
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -23,6 +24,7 @@ from app.models.agent_task import AgentFinding, AgentTask
 from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project
 from app.models.user import User
+from app.services import work_queue
 from app.services.branding import get_brand
 from app.services.report_generator import ReportGenerator
 from app.services.scanner import task_control
@@ -99,6 +101,7 @@ class AuditTaskSchema(BaseModel):
     created_by: str
     created_at: datetime
     project: ProjectSchema | None = None
+    queue: dict[str, Any] | None = None  # en attente : combien passent avant
 
     class Config:
         from_attributes = True
@@ -122,7 +125,14 @@ async def list_tasks(
         query = query.where(AuditTask.project_id == project_id)
     query = query.order_by(AuditTask.created_at.desc())
     result = await db.execute(query)
-    return result.scalars().all()
+    return await _with_places(db, result.scalars().all())
+
+
+async def _with_places(db: AsyncSession, tasks: Sequence[AuditTask]) -> Sequence[AuditTask]:
+    places = await work_queue.places(db, [task.id for task in tasks if task.status == "pending"])
+    for task in tasks:
+        task.queue = places.get(task.id)
+    return tasks
 
 
 @router.get("/stats", response_model=TaskStats)
@@ -175,8 +185,8 @@ async def read_task(
     await require_project_permission(
         db, task.project_id, current_user, ProjectPermission.VIEW, detail="Vous n'êtes pas autorisé à voir cette tâche"
     )
-
-    return task
+    (answer,) = await _with_places(db, [task])
+    return answer
 
 
 @router.post("/{id}/cancel")
@@ -203,6 +213,7 @@ async def cancel_task(
     # 更新数据库状态
     task.status = "cancelled"
     task.completed_at = datetime.now(UTC)
+    await work_queue.withdraw(db, id)
     await db.commit()
 
     if task_control.is_active(id):

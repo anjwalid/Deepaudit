@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { uiLocale } from "@/i18n";
+import { useQueueText } from "./QueueNotice";
 import { auditStatus, type AgentTask } from "@/shared/api/agentTasks";
 import type { AuditTask, UnifiedTask } from "@/shared/types";
 import { severityClass } from "./severity";
@@ -49,6 +50,7 @@ export default function AuditTable({ tasks, loading, detailed = false, actions, 
   tasks: UnifiedTask[]; loading: boolean; detailed?: boolean; actions?: (item: UnifiedTask) => ReactNode; empty?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const queueText = useQueueText();
   if (!tasks.length) return empty && !loading ? empty : <p className="px-4 py-8 text-center text-sm text-muted-foreground">
     {t(loading ? "common:uiLoading" : "dashboard:noTasksYet")}
   </p>;
@@ -71,8 +73,9 @@ export default function AuditTable({ tasks, loading, detailed = false, actions, 
         const { task } = item;
         const type = t(agent ? "common:byAgents" : file?.task_type === "instant" ? "common:codeSnippet" : "common:fileByFile");
         const name = (agent ? agent.name : file?.project?.name) || type;
-        const state = agent ? auditStatus(agent) : task.status;
-        const running = runningStatuses.includes(task.status);
+        // Une reprise qui attend son tour est déjà marquée « en cours » côté serveur.
+        const state = task.queue ? "pending" : agent ? auditStatus(agent) : task.status;
+        const running = !task.queue && runningStatuses.includes(task.status);
         const score = agent?.security_score ?? task.quality_score;
         return <tr key={`${item.kind}-${task.id}`}>
           <td className="max-w-96 max-sm:max-w-32">
@@ -82,6 +85,7 @@ export default function AuditTable({ tasks, loading, detailed = false, actions, 
           </td>
           <td className="max-sm:hidden">
             <TaskState status={state} />
+            {task.queue && task.queue.ahead > 0 && <span className="ml-2 text-xs text-muted-foreground" title={queueText(task.queue)}>{t("load:before", { count: task.queue.ahead })}</span>}
             {running && agent && <span className="ml-2 text-xs tabular-nums text-muted-foreground">{Math.round(agent.progress_percentage || 0)} %</span>}
           </td>
           {agent ? <SeverityCells counts={agent} /> : <td colSpan={4} className="text-center text-muted-foreground">

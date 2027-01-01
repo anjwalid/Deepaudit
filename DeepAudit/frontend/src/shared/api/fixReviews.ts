@@ -1,5 +1,6 @@
 /** Suivi des corrections entre deux versions d'un projet. */
 
+import type { QueuePlace } from "./load";
 import { uiLocale } from "@/i18n";
 import { downloadBlob } from "@/shared/utils/utils";
 import { apiClient } from "./serverClient";
@@ -45,6 +46,7 @@ export interface NewFinding {
 
 export interface FixReview extends FixReviewSummary {
   warnings: string[]; changes: FixChanges | null; items: FixReviewItem[]; new_findings: NewFinding[]; audit_status: string | null;
+  queue?: QueuePlace | null;
 }
 
 const root = "/fix-reviews";

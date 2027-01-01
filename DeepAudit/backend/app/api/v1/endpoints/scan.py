@@ -20,12 +20,12 @@ from app.core.permissions import (
     require_project_permission,
     user_has_project_permission_by_id,
 )
-from app.db.session import AsyncSessionLocal, get_db
+from app.db.session import get_db
 from app.models.analysis import InstantAnalysis
 from app.models.audit import AuditTask
 from app.models.project import Project
 from app.models.user import User
-from app.services import quotas, shared_model
+from app.services import quotas, shared_model, work_queue
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError, extract_zip
 from app.services.fix_tracking.worker import keep_current_zip
 from app.services.languages import (
@@ -78,7 +78,7 @@ def _zip_issue_fields(issue, _lines, _line):
 
 
 async def process_zip_task(
-    task_id: str, file_path: str, db_session_factory, user_config: dict = None
+    task_id: str, db_session_factory, user_config: dict = None
 ):
     """后台ZIP文件处理任务"""
     async with db_session_factory() as db:
@@ -278,25 +278,18 @@ async def scan_zip(
         scan_config=scan_config if scan_config else "{}",
     )
     db.add(task)
-    await db.commit()
-    await db.refresh(task)
-
-    # 获取用户配置
-    user_config = await shared_model.user_bundle(db, current_user.id)
-
-    # 将扫描配置注入到 user_config 中（包括规则集、提示词模板和排除模式）
-    if parsed_scan_config:
-        user_config["scan_config"] = {
-            "file_paths": parsed_scan_config.get("file_paths", []),
-            "exclude_patterns": parsed_scan_config.get("exclude_patterns", []),
-            "rule_set_id": parsed_scan_config.get("rule_set_id"),
-            "prompt_template_id": parsed_scan_config.get("prompt_template_id"),
-        }
-
-    # Trigger Background Task - 使用持久化存储的文件路径
-    background_tasks.add_task(
-        process_zip_task, task.id, stored_zip_path, AsyncSessionLocal, user_config
+    await db.flush()
+    chosen = {
+        "file_paths": parsed_scan_config.get("file_paths", []),
+        "exclude_patterns": parsed_scan_config.get("exclude_patterns", []),
+        "rule_set_id": parsed_scan_config.get("rule_set_id"),
+        "prompt_template_id": parsed_scan_config.get("prompt_template_id"),
+    } if parsed_scan_config else None
+    await work_queue.enqueue(
+        db, work_queue.ZIP_SCAN, task.id, project_id=project_id, user_id=current_user.id, scan_config=chosen
     )
+    await db.commit()
+    background_tasks.add_task(work_queue.run_waiting)
 
     return {"task_id": task.id, "status": "queued"}
 
@@ -340,25 +333,18 @@ async def scan_stored_zip(
         scan_config=json.dumps(scan_request.dict()) if scan_request else "{}",
     )
     db.add(task)
-    await db.commit()
-    await db.refresh(task)
-
-    # 获取用户配置
-    user_config = await shared_model.user_bundle(db, current_user.id)
-
-    # 将扫描配置注入到 user_config 中（包括规则集、提示词模板和排除模式）
-    if scan_request:
-        user_config["scan_config"] = {
-            "file_paths": scan_request.file_paths or [],
-            "exclude_patterns": scan_request.exclude_patterns or [],
-            "rule_set_id": scan_request.rule_set_id,
-            "prompt_template_id": scan_request.prompt_template_id,
-        }
-
-    # Trigger Background Task
-    background_tasks.add_task(
-        process_zip_task, task.id, stored_zip_path, AsyncSessionLocal, user_config
+    await db.flush()
+    chosen = {
+        "file_paths": scan_request.file_paths or [],
+        "exclude_patterns": scan_request.exclude_patterns or [],
+        "rule_set_id": scan_request.rule_set_id,
+        "prompt_template_id": scan_request.prompt_template_id,
+    } if scan_request else None
+    await work_queue.enqueue(
+        db, work_queue.ZIP_SCAN, task.id, project_id=project_id, user_id=current_user.id, scan_config=chosen
     )
+    await db.commit()
+    background_tasks.add_task(work_queue.run_waiting)
 
     return {"task_id": task.id, "status": "queued"}
 
