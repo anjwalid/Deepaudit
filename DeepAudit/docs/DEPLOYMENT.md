@@ -14,7 +14,7 @@
 
 首次启动需设置 `BOOTSTRAP_ADMIN_EMAIL` 和 `BOOTSTRAP_ADMIN_PASSWORD`。选择未注册的邮箱和专用密码，密码至少 12 个字符且最多 72 个 UTF-8 字节。已有可用管理员时会保留该账户。升级会停用仍在使用旧默认密码的演示账户，并保留其项目与审计记录。如果这是唯一管理员，升级前配置新管理员。
 
-首次登录成功后可移除初始化变量并重新创建后端容器。设置 `PUBLIC_REGISTRATION_ENABLED=false` 可关闭公开注册。
+首次登录成功后可移除初始化变量并重新创建后端容器。公开注册默认关闭；设置 `PUBLIC_REGISTRATION_ENABLED=true` 可开放。
 
 ## 使用预构建镜像
 

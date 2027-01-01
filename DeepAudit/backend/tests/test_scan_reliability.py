@@ -26,6 +26,10 @@ def test_optional_positions(value, expected):
     assert source_position(value) == expected
 
 
+def test_public_registration_is_closed_by_default():
+    assert type(auth.settings).model_fields["PUBLIC_REGISTRATION_ENABLED"].default is False
+
+
 async def test_public_registration_disabled_before_database_lookup(monkeypatch):
     monkeypatch.setattr(auth.settings, "PUBLIC_REGISTRATION_ENABLED", False)
     db = AsyncMock()

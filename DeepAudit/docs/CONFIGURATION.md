@@ -8,7 +8,7 @@
 | :--- | :--- |
 | `SECRET_KEY` | 必填。用 `openssl rand -hex 32` 生成并持久保存。所有后端副本和迁移进程使用同一密钥签发 JWT、加密凭据。 |
 | `BOOTSTRAP_ADMIN_EMAIL`、`BOOTSTRAP_ADMIN_PASSWORD` | 首次启动或升级后没有可用管理员时，用未注册的邮箱创建管理员。密码至少 12 个字符、最多 72 个 UTF-8 字节。 |
-| `PUBLIC_REGISTRATION_ENABLED` | 设为 `false` 关闭公开注册，管理员仍可管理账户。 |
+| `PUBLIC_REGISTRATION_ENABLED` | 默认 `false`，由管理员创建账户；设为 `true` 开放公开注册。 |
 | `DATABASE_URL` | 完整的异步 PostgreSQL 连接串，优先于 `POSTGRES_SERVER`、`POSTGRES_USER`、`POSTGRES_PASSWORD` 和 `POSTGRES_DB`。本地从源码运行时数据库主机通常为 `localhost`，Compose 内为 `db`。 |
 | `REDIS_URL`、`REDIS_PASSWORD` | 本地通常为 `redis://localhost:6379/0`，Compose 内为 `redis://redis:6379/0`。启用认证时后端和 Redis 使用相同密码。 |
 

@@ -1,6 +1,6 @@
 import AuthLayout from "@/components/layout/AuthLayout";
 import { useTranslation } from "react-i18next";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from "react-router-dom";
 import { apiClient } from '@/shared/api/serverClient';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,13 @@ export default function Register() {
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Inscription fermée : le formulaire ne servirait à rien.
+    void apiClient.get('/config/defaults')
+      .then(({ data }) => { if (data.publicRegistrationEnabled === false) navigate('/login', { replace: true }); })
+      .catch(() => undefined);
+  }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

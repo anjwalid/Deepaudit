@@ -189,6 +189,11 @@ class TestLoginEndpoint:
 class TestRegisterEndpoint:
     """Tests for the register async endpoint function."""
 
+    @pytest.fixture(autouse=True)
+    def registration_open(self, monkeypatch):
+        """Fermée par défaut ; ces tests couvrent un serveur qui l'a ouverte."""
+        monkeypatch.setattr("app.api.v1.endpoints.auth.settings.PUBLIC_REGISTRATION_ENABLED", True)
+
     @pytest.mark.asyncio
     async def test_successful_registration_returns_user(self):
         db = _mock_db(user_query_result=None)

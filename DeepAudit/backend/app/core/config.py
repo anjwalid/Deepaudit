@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, gt=0)
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, gt=0)
 
-    PUBLIC_REGISTRATION_ENABLED: bool = True
+    PUBLIC_REGISTRATION_ENABLED: bool = False  # fermée : un administrateur crée les comptes
 
     # Hébergement public. Les valeurs par défaut gardent le comportement auto-hébergé.
     CORS_ORIGINS: str = "*"  # origines séparées par des virgules
