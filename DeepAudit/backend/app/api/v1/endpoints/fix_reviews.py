@@ -41,7 +41,7 @@ from app.models.fix_review import (
 )
 from app.models.project import Project
 from app.models.user import User
-from app.services import quotas
+from app.services import quotas, shared_model
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError
 from app.services.audit_engine.persistence import worker_identity
 from app.services.audit_engine.workspace_loader import validate_branch_name
@@ -97,6 +97,7 @@ class ReviewSummary(BaseModel):
     status: str
     mode: str
     sandbox_scope: str
+    model_name: str | None
     token_budget: int | None
     tokens_used: int
     error_message: str | None
@@ -342,6 +343,7 @@ async def begin_review(db: AsyncSession, review: FixReview, current_user: User, 
         raise HTTPException(status_code=409, detail="La version de départ est inconnue : redonnez son ZIP pour auditer les nouveautés")
     if body.mode == "fixes" and not review.items:
         raise HTTPException(status_code=409, detail="Il n'y a aucune ancienne faille à vérifier")
+    await shared_model.require(db, current_user.id)
     await quotas.consume(db, current_user, quotas.AUDIT)
     if body.mode == "new":
         for item in review.items:
@@ -364,6 +366,7 @@ async def resume_review(
     review, _ = await _review(db, review_id, current_user, ProjectPermission.SCAN)
     if not review.started_at:
         raise HTTPException(status_code=409, detail="Ce suivi n'a jamais été lancé : créez-en un nouveau")
+    await shared_model.require(db, current_user.id)
     values = {}
     if body and body.token_budget:
         # Le nouveau budget s'ajoute à ce qui a déjà été dépensé.

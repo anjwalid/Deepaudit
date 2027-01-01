@@ -145,6 +145,7 @@ def report_context(task: Any, project: Any, findings: list[dict[str, Any]], t: R
         "languages": _names(project.programming_languages),
         "source": source or t("Archive ZIP", "ZIP archive"),
         "branch": _clean(task.branch_name) if source else "",
+        "model": _clean(task.model_name),
         "count": len(items),
         "spread": spread,
         "entrypoints": entrypoints[:12],

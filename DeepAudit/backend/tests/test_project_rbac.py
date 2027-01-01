@@ -586,6 +586,7 @@ async def test_queued_work_rechecks_creator_before_accessing_source(
     listing = AsyncMock(return_value=[{"path": "file.py", "url": "file"}])
     fetch = AsyncMock(return_value="pass")
     service = AsyncMock()
+    service.config.model = "modele-commun"
     service.analyze_code.return_value = {"issues": [], "quality_score": 90}
     loader = AsyncMock(return_value=(str(tmp_path), "a" * 64))
     audit = AsyncMock()
@@ -605,6 +606,7 @@ async def test_queued_work_rechecks_creator_before_accessing_source(
         if change == "unchanged":
             read_zip.assert_awaited_once_with("zip", owner_id="owner")
             assert zip_row.status == repo_row.status == "completed"
+            assert zip_row.model_name == repo_row.model_name == "modele-commun"
             assert service.analyze_code.await_count == 2
             assert listing.await_args.args[2] is None
             fetch.assert_awaited_once_with("file", {})

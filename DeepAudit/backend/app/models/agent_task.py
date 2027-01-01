@@ -106,6 +106,7 @@ class AgentTask(Base):
     
     # Agent 配置
     agent_config = Column(JSON, nullable=True)  # Agent 特定配置
+    model_name = Column(String(255), nullable=True)  # modèle(s) d'IA utilisé(s)
     max_iterations = Column(Integer, default=50)  # 最大迭代次数
     token_budget = Column(Integer, default=100000)  # Token 预算
     timeout_seconds = Column(Integer, default=1800)  # 超时时间（秒）

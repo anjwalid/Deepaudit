@@ -566,10 +566,11 @@ class ReportGenerator:
 
         t = ReportLocale(locale)
         project = project or t("Projet", "Project")
+        model = f" | {t('Modèle', 'Model')}: {task['model_name']}" if task.get("model_name") else ""
         context = {
             "t": t,
             "title": t("Rapport d'audit de code du projet", "Project Code Audit Report"),
-            "subtitle": f"{t('Projet', 'Project')}: {project} | {t('Branche', 'Branch')}: {task.get('branch_name', 'default')}",
+            "subtitle": f"{t('Projet', 'Project')}: {project} | {t('Branche', 'Branch')}: {task.get('branch_name', 'default')}{model}",
             "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "report_id": f"TASK-{task.get('id', '')[:8]}",
             "score": score,

@@ -146,8 +146,8 @@ async def test_zip_at_limit_scans_persisted_copy_and_removes_staging(api_env, up
 
 @pytest.mark.parametrize("cancel_first", [False, True])
 async def test_overlapping_workers_close_only_their_own_adapter(api_env, tmp_path, monkeypatch, cancel_first):
-    bundle = {"llmConfig": {"llmProvider": "baidu", "llmApiKey": "test:key", "llmModel": "ERNIE-4.0"}}
-    monkeypatch.setattr(persistence, "_load_user_config_bundle", AsyncMock(return_value=bundle))
+    bundle = {"llmConfig": {"llmProvider": "baidu", "llmApiKey": "test:key", "llmModel": "ERNIE-4.0"}, "otherConfig": {}}
+    monkeypatch.setattr(persistence.shared_model, "user_bundle", AsyncMock(return_value=bundle))
     monkeypatch.setattr(LLMFactory, "_adapters", {})
     calls = defaultdict(list)
 

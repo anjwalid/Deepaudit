@@ -15,7 +15,6 @@ from sqlalchemy.future import select
 
 from app.api import deps
 from app.core.config import settings
-from app.core.encryption import SENSITIVE_LLM_FIELDS, SENSITIVE_OTHER_FIELDS, decrypt_config
 from app.core.permissions import (
     ProjectPermission,
     require_project_permission,
@@ -26,8 +25,7 @@ from app.models.analysis import InstantAnalysis
 from app.models.audit import AuditTask
 from app.models.project import Project
 from app.models.user import User
-from app.models.user_config import UserConfig
-from app.services import quotas
+from app.services import quotas, shared_model
 from app.services.archive import MAX_ARCHIVE_BYTES, ArchiveError, extract_zip
 from app.services.fix_tracking.worker import keep_current_zip
 from app.services.languages import (
@@ -109,6 +107,7 @@ async def process_zip_task(
                 raise ScanInputError("Le projet n'a pas de fichier ZIP enregistré")
 
             llm_service = LLMService(user_config=user_config or {})
+            task.model_name = llm_service.config.model
             extract_dir = Path(tempfile.mkdtemp(prefix="deepaudit-zip-"))
 
             with zipfile.ZipFile(file_path, "r") as zip_ref:
@@ -268,6 +267,7 @@ async def scan_zip(
         except json.JSONDecodeError:
             pass
 
+    await shared_model.require(db, current_user.id)
     await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task
     task = AuditTask(
@@ -282,7 +282,7 @@ async def scan_zip(
     await db.refresh(task)
 
     # 获取用户配置
-    user_config = await get_user_config_dict(db, current_user.id)
+    user_config = await shared_model.user_bundle(db, current_user.id)
 
     # 将扫描配置注入到 user_config 中（包括规则集、提示词模板和排除模式）
     if parsed_scan_config:
@@ -329,6 +329,7 @@ async def scan_stored_zip(
     if not stored_zip_path:
         raise HTTPException(status_code=400, detail="Le projet n'a pas de fichier ZIP enregistré. Envoyez-en un d'abord")
 
+    await shared_model.require(db, current_user.id)
     await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task
     task = AuditTask(
@@ -343,7 +344,7 @@ async def scan_stored_zip(
     await db.refresh(task)
 
     # 获取用户配置
-    user_config = await get_user_config_dict(db, current_user.id)
+    user_config = await shared_model.user_bundle(db, current_user.id)
 
     # 将扫描配置注入到 user_config 中（包括规则集、提示词模板和排除模式）
     if scan_request:
@@ -383,27 +384,6 @@ class InstantAnalysisResponse(BaseModel):
         from_attributes = True
 
 
-async def get_user_config_dict(db: AsyncSession, user_id: str) -> dict:
-    """获取用户配置字典（包含解密敏感字段）"""
-    result = await db.execute(select(UserConfig).where(UserConfig.user_id == user_id))
-    config = result.scalar_one_or_none()
-    if not config:
-        return {}
-
-    # 解析配置
-    llm_config = json.loads(config.llm_config) if config.llm_config else {}
-    other_config = json.loads(config.other_config) if config.other_config else {}
-
-    # 解密敏感字段
-    llm_config = decrypt_config(llm_config, SENSITIVE_LLM_FIELDS)
-    other_config = decrypt_config(other_config, SENSITIVE_OTHER_FIELDS)
-
-    return {
-        "llmConfig": llm_config,
-        "otherConfig": other_config,
-    }
-
-
 @router.post("/instant")
 async def instant_analysis(
     req: InstantAnalysisRequest,
@@ -414,7 +394,7 @@ async def instant_analysis(
     Perform instant code analysis.
     """
     # 获取用户配置
-    user_config = await get_user_config_dict(db, current_user.id)
+    user_config = await shared_model.user_bundle(db, current_user.id)
 
     await quotas.consume(db, current_user, quotas.INSTANT)
     await db.commit()

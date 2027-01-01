@@ -6,24 +6,20 @@ import ipaddress
 import json
 import ssl
 import threading
-from types import SimpleNamespace
 
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
-from fastapi import HTTPException
+from test_llm_config_chain import clean_settings  # noqa: F401
 
-from app.api.v1.endpoints import config as api
+from app.api.v1.endpoints import ai_model as api
 from app.core.config import settings
+from app.services.llm import connection_test
 from app.services.llm.factory import LLMFactory
 from app.services.llm.service import LLMService
 from app.services.llm.types import LLMProvider
-from test_llm_config_chain import clean_settings, db_with  # noqa: F401
-
-ADMIN = SimpleNamespace(id="a", role="admin", is_superuser=True, is_active=True)
-MEMBER = SimpleNamespace(id="m", role="member", is_superuser=False, is_active=True)
 
 
 @pytest.fixture
@@ -68,26 +64,15 @@ def relay(tmp_path, monkeypatch):
     server.shutdown()
 
 
-def probe(url, verify, user=ADMIN):
-    request = api.LLMTestRequest(provider="openai_compatible", apiKey="k", model="m", baseUrl=url, verifyTls=verify)
-    return api.test_llm_connection(request, db_with(), user)
+def probe(url, **verify):
+    request = api.ModelSettings(llmProvider="openai_compatible", llmApiKey="k", llmModel="m", llmBaseUrl=url, **verify)
+    return connection_test.test_connection(request.model_dump())
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("verify, success", [(None, False), (True, False), (False, True)])
+@pytest.mark.parametrize("verify, success", [({}, False), ({"llmVerifyTls": True}, False), ({"llmVerifyTls": False}, True)])
 async def test_unknown_certificate_is_refused_unless_the_box_is_unchecked(relay, verify, success):
-    assert (await probe(relay, verify)).success is success
-
-
-@pytest.mark.asyncio
-async def test_only_an_admin_can_turn_it_off(relay):
-    with pytest.raises(HTTPException) as refused:
-        await probe(relay, False, MEMBER)
-    assert refused.value.status_code == 403
-    saved = api.UserConfigRequest(llmConfig={"llmVerifyTls": False})
-    with pytest.raises(HTTPException) as refused:
-        await api.update_my_config(saved, db_with(), MEMBER)
-    assert refused.value.status_code == 403
+    assert (await probe(relay, **verify)).success is success
 
 
 def test_saved_choice_reaches_the_audit_and_only_for_a_compatible_service(relay):
@@ -126,7 +111,7 @@ async def test_each_failure_says_what_is_wrong(relay, monkeypatch):
             (closed, "refuse la connexion", "connection"),
             (broken, "modele en panne", "provider_error"),
         ):
-            reply = await probe(url, None)
+            reply = await probe(url)
             assert words in reply.message and reply.debug["error_category"] == category
     finally:
         server.shutdown()
@@ -135,11 +120,8 @@ async def test_each_failure_says_what_is_wrong(relay, monkeypatch):
 @pytest.mark.asyncio
 async def test_the_server_can_turn_it_off_for_everyone(relay, monkeypatch):
     monkeypatch.setattr(settings, "LLM_VERIFY_TLS", False)
-    # Meme un membre, et meme si « true » etait deja enregistre.
-    assert (await probe(relay, None, MEMBER)).success and (await probe(relay, True, MEMBER)).success
-    saved = {"llmProvider": "openai_compatible", "llmVerifyTls": True}
-    assert api._merge_llm_defaults(api.get_default_config()["llmConfig"], saved)["llmVerifyTls"] is False
-    assert api._env_metadata(saved)["tlsCheckOffByServer"] is True
+    # Même si « vérifier » était déjà enregistré.
+    assert (await probe(relay)).success and (await probe(relay, llmVerifyTls=True)).success
     # Les fournisseurs publics restent verifies.
     assert LLMService({"llmConfig": {"llmProvider": "openai", "llmApiKey": "k", "llmModel": "m"}}).config.verify_tls
 
@@ -149,6 +131,6 @@ async def test_an_internal_address_that_is_not_allowed_is_named_as_such(monkeypa
     """Un nom qui mene a une IP interne : le blocage vient de DeepAudit, pas du service IA."""
     monkeypatch.setattr(settings, "MODEL_ALLOWED_ENDPOINTS", "")
     monkeypatch.setattr("socket.getaddrinfo", lambda *_, **__: [(2, 1, 6, "", ("10.1.2.3", 443))])
-    reply = await probe("https://ia.interne.example/v1", None)
+    reply = await probe("https://ia.interne.example/v1")
     assert "MODEL_ALLOWED_ENDPOINTS" in reply.message and reply.debug["error_category"] == "connection"
     assert "status_code" not in reply.debug

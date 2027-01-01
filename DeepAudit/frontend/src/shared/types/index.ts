@@ -98,6 +98,7 @@ export interface AuditTask {
   task_type: 'repository' | 'instant';
   status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
   branch_name?: string;
+  model_name?: string | null;
   exclude_patterns: string;
   scan_config: string;
   total_files: number;

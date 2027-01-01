@@ -70,6 +70,7 @@ interface FilteredReport {
     project_name?: string;
     task_id?: string;
     engine_version?: string;
+    model_name?: string | null;
     engine_mode?: string;
     task_status?: string;
   };
@@ -100,6 +101,7 @@ export function filteredReportMarkdown(json: string): string {
   }
   field("ID", meta?.task_id);
   field(i18n.t("agent:analysisEngine"), [meta?.engine_version, meta?.engine_mode].filter(Boolean).join(" / "));
+  field(i18n.t("aiModel:usedForAudit"), meta?.model_name);
   field(i18n.t("common:uiStatus"), meta?.task_status);
   field(i18n.t("common:securityScore"), summary?.security_score);
   field(i18n.t("agent:findings"), summary?.total_findings ?? findings.length);

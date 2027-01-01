@@ -38,7 +38,7 @@ export function AdminJournal() {
         <td className="break-words">{item.actor}</td>
         <td className="font-semibold">{t(`auth:event_${item.action.replace(".", "_")}`, { defaultValue: item.action })}</td>
         <td className="break-words">{item.target ?? "—"}</td>
-        <td className="text-muted-foreground">{item.detail && item.action === "user.update" ? fields(item.detail) : item.action === "user.create" && item.detail ? t(item.detail === "admin" ? "auth:administrator" : "auth:member") : "—"}</td>
+        <td className="text-muted-foreground">{item.detail && item.action === "user.update" ? fields(item.detail) : item.action === "user.create" && item.detail ? t(item.detail === "admin" ? "auth:administrator" : "auth:member") : item.detail && item.action.startsWith("model.") ? item.detail : "—"}</td>
       </tr>)}</tbody>
     </table></div>
     {totalPages > 1 && <nav aria-label={t("common:uiPagination")} className="flex items-center justify-end gap-3 border-t border-border p-3 text-sm">

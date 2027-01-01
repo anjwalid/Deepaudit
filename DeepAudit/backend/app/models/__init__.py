@@ -1,7 +1,7 @@
 from .user import User
 from .user_config import UserConfig
 from .usage import UsageEvent
-from .administration import AdminEvent, Branding
+from .administration import AdminEvent, Branding, SharedModel
 from .project import Project, ProjectMember
 from .audit import AuditTask, AuditIssue
 from .analysis import InstantAnalysis

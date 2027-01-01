@@ -179,6 +179,7 @@ def test_all_legacy_rows_survive_upgrade_and_downgrade(database):
         assert MigrationContext.configure(conn).get_current_revision() == V2
         assert legacy_rows(conn, tables) == before
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+    command.upgrade(config, "head")  # les classes d'aujourd'hui lisent la base d'aujourd'hui
     with Session(engine) as session:
         assert session.get(AgentTask, "v1-task").engine_version == "v1"
         assert (
@@ -211,7 +212,7 @@ def test_all_legacy_rows_survive_upgrade_and_downgrade(database):
 def test_v2_records_and_task_scoped_agent_ids(database):
     engine, config = database
     seed_v1(engine)
-    command.upgrade(config, V2)
+    command.upgrade(config, "head")
     evidence = [
         {
             "step": 1,
@@ -355,6 +356,8 @@ def test_v2_records_and_task_scoped_agent_ids(database):
         command.downgrade(config, V1)
     with Session(engine) as session:
         assert MigrationContext.configure(session.connection()).get_current_revision() == V2
+    command.upgrade(config, "head")
+    with Session(engine) as session:
         task = session.get(AgentTask, "v2-task")
         assert task.findings[0].evidence_chain == evidence
         task.tree_nodes[0].agent_id = "v2-root"
@@ -431,7 +434,7 @@ def test_failed_upgrade_preserves_008_for_retry(database):
             "UPDATE agent_tree_nodes SET agent_id = 'second' WHERE id = 'extra-node'"
         )
 
-    command.upgrade(config, V2)
+    command.upgrade(config, "head")
     with Session(engine) as session:
         assert {node.agent_id for node in session.get(AgentTask, "v1-task").tree_nodes} == {
             "root",

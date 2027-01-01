@@ -88,6 +88,7 @@ class AuditTaskSchema(BaseModel):
     branch_name: str | None = None
     exclude_patterns: str | None = None
     scan_config: str | None = None
+    model_name: str | None = None
     total_files: int = 0
     scanned_files: int = 0
     total_lines: int = 0
@@ -321,6 +322,7 @@ async def _load_task_report(
         "id": task.id,
         "status": task.status,
         "branch_name": task.branch_name,
+        "model_name": task.model_name,
         "total_files": task.total_files,
         "scanned_files": task.scanned_files,
         "total_lines": task.total_lines,

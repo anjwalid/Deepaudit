@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # isort: split
-from app.api.v1.endpoints import agent_tasks, auth, config, scan
+from app.api.v1.endpoints import agent_tasks, ai_model, auth, scan
 from app.models.audit import AuditTask, source_position
 from app.services import scanner
 from app.services.archive import extract_zip
@@ -49,10 +49,9 @@ def test_approved_model_endpoints_apply_to_new_and_saved_configs(monkeypatch):
     other = "https://other.example/v1"
     monkeypatch.setattr(types.settings, "MODEL_ALLOWED_ENDPOINTS", allowed)
     assert trusted_model_endpoint(allowed + "/") == allowed
-    assert config.LLMConfigSchema(llmBaseUrl=allowed).llmBaseUrl == allowed
+    assert ai_model.ModelSettings(llmProvider="openai", llmBaseUrl=allowed).llmBaseUrl == allowed
     for constructor in (
-        lambda: config.LLMTestRequest(provider="openai", apiKey="", baseUrl=other),
-        lambda: config.LLMConfigSchema(llmBaseUrl=other),
+        lambda: ai_model.ModelSettings(llmProvider="openai", llmBaseUrl=other),
         lambda: LLMConfig(LLMProvider.OPENAI, "", "example", base_url=other),
         lambda: trusted_model_endpoint(allowed + "/extra"),
     ):
@@ -337,19 +336,15 @@ async def test_file_preparation_joins_worker_on_cancel():
 
 
 async def test_connection_test_distinguishes_output_limit_from_connection_failure(monkeypatch):
+    from app.services.llm import connection_test
     from app.services.llm.adapters import LiteLLMAdapter
     from app.services.llm.types import LLMResponse
 
-    db = MagicMock(spec=AsyncSession)
-    db.execute.return_value = MagicMock()
-    db.execute.return_value.scalar_one_or_none.return_value = None
     monkeypatch.setattr(
         LiteLLMAdapter, "complete", AsyncMock(return_value=LLMResponse("", finish_reason="length"))
     )
     close = AsyncMock()
     monkeypatch.setattr(LiteLLMAdapter, "close", close)
-    result = await config.test_llm_connection(
-        config.LLMTestRequest(provider="openai", apiKey="test"), db, SimpleNamespace(id="member")
-    )
+    result = await connection_test.test_connection({"llmProvider": "openai", "llmApiKey": "test"})
     assert result.success and result.debug["finish_reason"] == "length"
     close.assert_awaited_once()

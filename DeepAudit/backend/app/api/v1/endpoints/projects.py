@@ -27,7 +27,6 @@ from sqlalchemy.orm import selectinload
 from app.api import deps
 from app.core.config import settings
 from app.core.encryption import (
-    SENSITIVE_LLM_FIELDS,
     SENSITIVE_OTHER_FIELDS,
     decrypt_config,
     decrypt_sensitive_data,
@@ -47,7 +46,7 @@ from app.models.audit import AuditIssue, AuditTask
 from app.models.project import Project, ProjectMember
 from app.models.user import User
 from app.models.user_config import UserConfig
-from app.services import quotas
+from app.services import quotas, shared_model
 from app.services.archive import MAX_ARCHIVE_BYTES
 from app.services.audit_engine.workspace_loader import cleanup_workspace, load_project_workspace
 from app.services.fix_tracking.worker import keep_current_zip
@@ -702,6 +701,7 @@ async def scan_project(
     branch_name = scan_request.branch_name if scan_request else None
     exclude_patterns = scan_request.exclude_patterns if scan_request else None
 
+    await shared_model.require(db, current_user.id)
     await quotas.consume(db, current_user, quotas.AUDIT)
     # Create Task Record
     task = AuditTask(
@@ -717,20 +717,7 @@ async def scan_project(
     await db.commit()
     await db.refresh(task)
 
-    # 获取用户配置（包含解密敏感字段）
-    result = await db.execute(select(UserConfig).where(UserConfig.user_id == current_user.id))
-    config = result.scalar_one_or_none()
-    user_config = {}
-    if config:
-        llm_config = json.loads(config.llm_config) if config.llm_config else {}
-        other_config = json.loads(config.other_config) if config.other_config else {}
-        # 解密敏感字段
-        llm_config = decrypt_config(llm_config, SENSITIVE_LLM_FIELDS)
-        other_config = decrypt_config(other_config, SENSITIVE_OTHER_FIELDS)
-        user_config = {
-            "llmConfig": llm_config,
-            "otherConfig": other_config,
-        }
+    user_config = await shared_model.user_bundle(db, current_user.id)
 
     # 将扫描配置注入到 user_config 中，以便 scan_repo_task 使用
     if scan_request:

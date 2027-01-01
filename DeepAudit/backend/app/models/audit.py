@@ -30,6 +30,7 @@ class AuditTask(Base):
 
     exclude_patterns = Column(Text, default="[]")
     scan_config = Column(Text, default="{}")
+    model_name = Column(String(255), nullable=True)  # modèle(s) d'IA utilisé(s)
 
     # Stats
     total_files = Column(Integer, default=0)

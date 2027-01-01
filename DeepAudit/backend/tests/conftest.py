@@ -12,7 +12,8 @@ from unittest.mock import patch
 import pytest
 
 # Settings is initialized during import, before pytest fixtures run.
-with patch.dict(os.environ, {"SECRET_KEY": secrets.token_hex(32)}):
+# La clé factice donne un modèle d'IA aux tests qui lancent un audit : sans modèle, il est refusé.
+with patch.dict(os.environ, {"SECRET_KEY": secrets.token_hex(32), "LLM_API_KEY": "cle-factice"}):
     from app.core.config import Settings
 
 

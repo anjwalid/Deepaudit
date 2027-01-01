@@ -18,7 +18,6 @@ from sqlalchemy.orm import selectinload
 
 from app.api import deps
 from app.core.encryption import (
-    SENSITIVE_LLM_FIELDS,
     SENSITIVE_OTHER_FIELDS,
     encrypt_config,
     protect_embedding_key,
@@ -432,7 +431,6 @@ async def export_database(
                 for a in analyses
             ],
             "user_config": {
-                "llm_config": json.loads(config.llm_config) if config and config.llm_config else {},
                 "other_config": without_embedding_key(json.loads(config.other_config))
                 if config and config.other_config
                 else {},
@@ -642,13 +640,11 @@ async def import_database(
             if not config:
                 config = UserConfig(user_id=current_user.id)
                 db.add(config)
-            existing_llm = json.loads(config.llm_config or "{}")
             existing_other = json.loads(config.other_config or "{}")
-            incoming_llm = data["user_config"].get("llm_config", {})
             incoming_other = data["user_config"].get("other_config", {})
-            if not isinstance(incoming_llm, dict) or not isinstance(incoming_other, dict):
+            # Une ancienne sauvegarde peut contenir un modèle d'IA personnel : il ne sert plus.
+            if not isinstance(incoming_other, dict):
                 raise HTTPException(status_code=400, detail="Configuration utilisateur non valide dans la sauvegarde")
-            existing_llm.update(incoming_llm)
             saved = existing_other.get("embedding_config") or {}
             incoming = incoming_other.get("embedding_config")
             if (
@@ -660,9 +656,6 @@ async def import_database(
             ):
                 incoming["api_key"] = saved["api_key"]
             existing_other.update(incoming_other)
-            config.llm_config = json.dumps(
-                encrypt_config(existing_llm, SENSITIVE_LLM_FIELDS, accept_encrypted=True)
-            )
             config.other_config = json.dumps(
                 encrypt_config(
                     protect_embedding_key(existing_other),

@@ -12,6 +12,7 @@ from app.services.report_locale import ReportLocale
 
 def _task(**changes):
     return SimpleNamespace(**{
+        "model_name": "modele-commun",
         "branch_name": "main", "analyzed_files": 3, "total_files": 4, "target_files": None,
         "exclude_patterns": ["tests/"], "started_at": datetime(2026, 12, 26, 14, 10, tzinfo=UTC),
         "completed_at": datetime(2026, 12, 26, 15, 32, tzinfo=UTC), "status": "completed",

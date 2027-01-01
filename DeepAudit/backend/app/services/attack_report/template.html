@@ -62,7 +62,7 @@
     <div class="sub">{{ subtitle }} — {{ project }}</div>
     <div class="meta">
       {{ t("Source", "Source") }} : {{ source }}{% if branch %} ({{ t("branche", "branch") }} {{ branch }}){% endif %}
-      {% if languages %} · {{ languages }}{% endif %}{% if date %} · {{ date }}{% endif %}
+      {% if languages %} · {{ languages }}{% endif %}{% if date %} · {{ date }}{% endif %}{% if model %} · {{ t("Modèle d'IA", "AI model") }} : {{ model }}{% endif %}
     </div>
   </div>
 

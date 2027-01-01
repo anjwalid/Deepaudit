@@ -103,7 +103,7 @@ def test_personal_credential_and_admin_only_server_fallback(monkeypatch):
     encrypted = encrypt_config(personal, SENSITIVE_OTHER_FIELDS)
     assert encrypted["gitblitToken"] != personal["gitblitToken"]
     assert decrypt_config(encrypted, SENSITIVE_OTHER_FIELDS) == personal
-    assert config.get_default_config()["otherConfig"]["gitblitToken"] == ""
+    assert config.get_default_config()["gitblitToken"] == ""
     assert repo_utils.repository_token("gitblit", personal, is_superuser=True) == "reader:secret"
     assert repo_utils.repository_token("gitblit", {}, is_superuser=True) == "operator-secret"
     assert repo_utils.repository_token("gitblit", {}, is_superuser=False) is None

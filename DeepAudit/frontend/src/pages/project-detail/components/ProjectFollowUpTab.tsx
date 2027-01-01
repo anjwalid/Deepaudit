@@ -330,7 +330,7 @@ function Results({ review, caps, busy, act, reload }: {
       {missing && caps.can_scan && <Button size="sm" disabled={busy} onClick={() => void act(() => resumeFixReview(review.id))}><Play />{t("followUp:resume")}</Button>}
       {running && caps.can_scan && <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => cancelFixReview(review.id))}><Square />{t("followUp:stop")}</Button>}
       {review.audit_task_id && <Link to={`/agent-audit/${review.audit_task_id}`} className="text-sm font-medium underline underline-offset-2">{t("followUp:openAudit")}</Link>}
-      <span className="ml-auto text-xs tabular-nums text-muted-foreground">{t("followUp:tokens")} : {review.tokens_used.toLocaleString(uiLocale())}</span>
+      <span className="ml-auto text-xs tabular-nums text-muted-foreground">{t("followUp:tokens")} : {review.tokens_used.toLocaleString(uiLocale())}{review.model_name && `, ${t("aiModel:usedForAudit")} : ${review.model_name}`}</span>
     </div>
     <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
       {cards.map(kind => <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(filter === kind ? null : kind)}

@@ -81,6 +81,7 @@ export interface AgentTask {
   status: string;
   current_phase: string | null;
   current_step: string | null;
+  model_name?: string | null;
   engine_version: "v1" | "v2";
   engine_mode: EngineMode;
   audit_profile: AuditProfile;

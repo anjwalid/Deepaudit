@@ -249,7 +249,7 @@ async def _current_fingerprint(session_factory, run: ScheduledRun) -> str:
     from app.services.audit_engine.workspace_loader import cleanup_workspace, load_project_workspace
     from app.services.fix_tracking.worker import _loader_options
 
-    project, _, options = await _loader_options(session_factory, run.project_id, run.created_by)
+    project, options = await _loader_options(session_factory, run.project_id, run.created_by)
     workspace = f"plan-{uuid4()}"
     try:
         _, fingerprint = await load_project_workspace(

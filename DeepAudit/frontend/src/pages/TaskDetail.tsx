@@ -354,6 +354,7 @@ export default function TaskDetail() {
           {[
             { label: "audit:taskType", value: translate(task.task_type === "repository" ? "audit:repositoryAuditTask" : "common:instantAnalysisTask") },
             { label: "audit:targetBranch", value: task.branch_name || translate("common:defaultBranch") },
+            task.model_name && { label: "aiModel:usedForAudit", value: task.model_name },
             { label: "common:created", value: formatDate(task.created_at) },
             task.completed_at && { label: "audit:completedAt", value: formatDate(task.completed_at) },
             task.project && { label: "common:projectType", value: getSourceTypeLabel(task.project.source_type) },

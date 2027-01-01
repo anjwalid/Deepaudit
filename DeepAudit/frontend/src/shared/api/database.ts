@@ -1,4 +1,4 @@
-import type { LLMProvider, UserConfigResponse, UserConfigUpdate } from "./llmConfig";
+import type { UserConfigResponse, UserConfigUpdate } from "./userConfig";
 import { isAxiosError } from "axios";
 import i18n, { uiLocale } from "@/i18n";
 import { apiClient } from "./serverClient";
@@ -253,7 +253,6 @@ export const api = {
   // ==================== 用户配置相关方法 ====================
 
   async getDefaultConfig(): Promise<{
-    llmConfig: UserConfigResponse["llmConfig"];
     otherConfig: UserConfigResponse["otherConfig"];
   } | null> {
     try {
@@ -282,31 +281,6 @@ export const api = {
 
   async deleteUserConfig(): Promise<void> {
     await apiClient.delete('/config/me');
-  },
-
-  async testLLMConnection(params: {
-    provider: string;
-    apiKey?: string;
-    topP?: number | null;
-    reasoningEffort?: string;
-    customHeaders?: string;
-    verifyTls?: boolean;
-    model?: string;
-    baseUrl?: string;
-  }): Promise<{
-    success: boolean;
-    message: string;
-    model?: string;
-    response?: string;
-    debug?: Record<string, unknown>;
-  }> {
-    const res = await apiClient.post('/config/test-llm', params);
-    return res.data;
-  },
-
-  async getLLMProviders(): Promise<{ providers: LLMProvider[] }> {
-    const res = await apiClient.get('/config/llm-providers');
-    return res.data;
   },
 
   // ==================== 数据库管理相关方法 ====================

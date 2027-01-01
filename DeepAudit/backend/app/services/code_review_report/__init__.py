@@ -340,6 +340,7 @@ def report_context(
                     t("Moteur", "Engine"),
                     f"DeepAudit {_clean(task.engine_version)}, mode {_clean(task.engine_mode)}",
                 ),
+                (t("Modèle d'IA", "AI model"), _clean(task.model_name)),
                 (t("Vérification", "Verification"), _verification(findings, t) if items else ""),
                 (t("Numéro de l'audit", "Audit ID"), task.id),
                 (

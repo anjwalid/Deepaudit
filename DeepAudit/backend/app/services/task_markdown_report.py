@@ -91,6 +91,7 @@ def build_task_markdown_report(
         f"- **{t('Nom du projet', 'Project Name')}**: {_text(project)}",
         f"- **{t('ID de la tâche', 'Task ID')}**: {_inline_code(task.get('id') or '—')}",
         f"- **{t('Branche', 'Branch')}**: {_inline_code(task.get('branch_name') or '—')}",
+        f"- **{t("Modèle d'IA", 'AI model')}**: {_inline_code(task.get('model_name') or '—')}",
         f"- **{t('Statut de la tâche', 'Task Status')}**: {_inline_code(task.get('status') or '—')}",
         f"- **{t('Score de qualité', 'Quality Score')}**: {score_label}",
         f"- **{t('Fichiers analysés / total', 'Files Scanned / Total Files')}**: {task.get('scanned_files') or 0}/{task.get('total_files') or 0}",

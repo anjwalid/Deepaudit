@@ -21,9 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # isort: split
 from app.core.encryption import (
-    SENSITIVE_LLM_FIELDS,
-    SENSITIVE_OTHER_FIELDS,
-    decrypt_config,
     decrypt_sensitive_data,
 )
 from app.core.permissions import ProjectPermission, user_has_project_permission_by_id
@@ -43,7 +40,7 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.core.config import settings
-from app.models.user_config import UserConfig
+from app.services import shared_model
 from app.services.branding import get_brand
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.llm import LLMError, LLMService
@@ -1254,27 +1251,6 @@ def _keep_committed_progress(selected: dict, latest: dict) -> dict:
     return latest
 
 
-async def _load_user_config_bundle(
-    session_factory: Callable, user_id: str | None
-) -> dict[str, Any]:
-    if not user_id:
-        return {"llmConfig": {}, "otherConfig": {}}
-    async with session_factory() as db:
-        result = await db.execute(select(UserConfig).where(UserConfig.user_id == user_id))
-        row = result.scalar_one_or_none()
-        if row is None:
-            return {"llmConfig": {}, "otherConfig": {}}
-        try:
-            llm_cfg = decrypt_config(json.loads(row.llm_config or "{}"), SENSITIVE_LLM_FIELDS)
-        except Exception:
-            llm_cfg = {}
-        try:
-            other_cfg = decrypt_config(json.loads(row.other_config or "{}"), SENSITIVE_OTHER_FIELDS)
-        except Exception:
-            other_cfg = {}
-        return {"llmConfig": llm_cfg, "otherConfig": other_cfg}
-
-
 async def _claim_run(session_factory, task_id, run_id, *, resume, scheduled):
     eligible = AgentTask.status.in_([AgentTaskStatus.PENDING])
     if resume:
@@ -1527,8 +1503,14 @@ async def run_v2_task_worker(
                 "focus_files": (task.audit_scope or {}).get("focus_files"),
             }
 
-        user_bundle = await _load_user_config_bundle(session_factory, task_meta["created_by"])
-        other_cfg = user_bundle.get("otherConfig", {})
+        async with session_factory() as db:
+            user_bundle = await shared_model.user_bundle(db, task_meta["created_by"])
+            if (running := await locked_run_task(db, task_id, run_id)) is not None:
+                running.model_name = shared_model.with_model(
+                    running.model_name, shared_model.display_name(user_bundle["llmConfig"])
+                )
+                await db.commit()
+        other_cfg = user_bundle["otherConfig"]
         ssh_private_key = None
         if project.repository_type == "gitblit" and GitSSHOperations.is_ssh_url(
             project.repository_url or ""
@@ -1932,6 +1914,7 @@ def build_json_report(
             "project_id": task.project_id,
             "project_name": project_name,
             "engine_version": task.engine_version or "v1",
+            "model_name": task.model_name,
             "engine_mode": task.engine_mode or "standard",
             "audit_profile": task.audit_profile or "standard",
             "generated_at": datetime.now(UTC).isoformat(),

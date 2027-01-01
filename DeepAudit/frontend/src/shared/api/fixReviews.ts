@@ -16,7 +16,7 @@ export interface FixCounts extends Record<FixVerdict, number> {
 export interface FixReviewSummary {
   id: string; project_id: string; number: number; base_task_id: string | null; base_review_id: string | null;
   branch_name: string | null; source_label: string | null; status: FixReviewStatus; mode: FixReviewMode;
-  sandbox_scope: SandboxScope; token_budget: number | null; tokens_used: number; error_message: string | null;
+  sandbox_scope: SandboxScope; model_name?: string | null; token_budget: number | null; tokens_used: number; error_message: string | null;
   audit_task_id: string | null; created_at: string; started_at: string | null; completed_at: string | null;
   counts: FixCounts;
 }

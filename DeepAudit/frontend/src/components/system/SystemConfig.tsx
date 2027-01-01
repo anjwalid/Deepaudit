@@ -5,29 +5,23 @@
 
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Save, RotateCcw, Eye, EyeOff, CheckCircle2, AlertCircle, Info, PlayCircle, Key, Copy, Trash2, Terminal, ServerCrash } from "lucide-react";
+import { Save, RotateCcw, AlertCircle, Info, PlayCircle, Key, Copy, Trash2, Terminal, ServerCrash, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/shared/context/AuthContext";
 import { api } from "@/shared/api/database";
 import { generateSSHKey, getSSHKey, deleteSSHKey, testSSHKey, clearKnownHosts } from "@/shared/api/sshKeys";
 
-import { fallbackProviders } from "./providerCatalog";
-import type { LLMSettings, OtherSettings, UserConfigResponse } from "@/shared/api/llmConfig";
+import { getModelStatus } from "@/shared/api/aiModel";
+import type { OtherSettings, UserConfigResponse } from "@/shared/api/userConfig";
 
-const defaultLlm: LLMSettings = {
-  llmProvider: "openai", llmApiKey: "", llmModel: "", llmBaseUrl: "", ollamaBaseUrl: "",
-  llmReasoningEffort: "", llmCustomHeaders: "", llmVerifyTls: true, llmTimeout: 150000, llmTemperature: 0.1,
-  llmTopP: null, llmMaxTokens: 4096, llmFirstTokenTimeout: 180, llmStreamTimeout: 120,
-  subAgentTimeout: 1800, toolTimeout: 60, agentTimeout: 1800,
-};
 const defaultOther: OtherSettings = {
   githubToken: "", gitlabToken: "", giteaToken: "", bitbucketToken: "", gitblitToken: "", maxAnalyzeFiles: 0,
   llmConcurrency: 3, llmGapMs: 2000, outputLanguage: "fr-FR",
@@ -41,44 +35,17 @@ function readSection<T extends object>(defaults: T, data?: Partial<T>): T {
   return section;
 }
 
-function headersValid(value: string) {
-  if (!value.trim()) return true;
-  try {
-    const headers = JSON.parse(value);
-    return headers !== null && typeof headers === "object" && !Array.isArray(headers)
-      && Object.values(headers).every(header => typeof header === "string");
-  } catch {
-    return false;
-  }
-}
-
-const endpoint = (url?: string) => (url ?? "").trim().replace(/\/+$/, "");
-const categories = ["international", "aggregator", "china", "local", "custom"] as const;
-const providerFields = { llmModel: "", llmBaseUrl: "", llmApiKey: "", llmCustomHeaders: "", llmVerifyTls: true, llmReasoningEffort: "" as LLMSettings["llmReasoningEffort"] };
-
 export function SystemConfig() {
   const { isAdmin } = useAuth();
   const { t: translate } = useTranslation();
-  const [saved, setSaved] = useState({ llm: defaultLlm, other: defaultOther });
-  const [llm, setLlm] = useState(defaultLlm);
-  const [other, setOther] = useState(defaultOther);
-  const config = { ...llm, ...other };
-  const dirtyLlm = (Object.keys(llm) as (keyof LLMSettings)[]).some(key => llm[key] !== saved.llm[key]);
-  const dirtyOther = (Object.keys(other) as (keyof OtherSettings)[]).some(key => other[key] !== saved.other[key]);
-  const hasChanges = dirtyLlm || dirtyOther;
-  const [providers, setProviders] = useState(fallbackProviders);
-  const drafts = useRef(new Map<string, typeof providerFields>());
-  const [metadata, setMetadata] = useState<Pick<UserConfigResponse, "hasEnvApiKey" | "envProvider" | "allowCustomEndpoints" | "tlsCheckOffByServer">>({});
-  const [envEndpoint, setEnvEndpoint] = useState("");
+  const [saved, setSaved] = useState(defaultOther);
+  const [config, setConfig] = useState(defaultOther);
+  const hasChanges = (Object.keys(config) as (keyof OtherSettings)[]).some(key => config[key] !== saved[key]);
+  const [modelProblem, setModelProblem] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [configLoadError, setConfigLoadError] = useState(false);
   const configRequest = useRef(0);
   const [saving, setSaving] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [testingLLM, setTestingLLM] = useState(false);
-  const [llmTestResult, setLlmTestResult] = useState<{ success: boolean; message: string; debug?: Record<string, unknown> } | null>(null);
-  const [showDebugInfo, setShowDebugInfo] = useState(true);
-
   // SSH Key states
   const [sshKey, setSSHKey] = useState<{ has_key: boolean; public_key?: string; fingerprint?: string }>({ has_key: false });
   const [generatingKey, setGeneratingKey] = useState(false);
@@ -89,13 +56,9 @@ export function SystemConfig() {
   const [showDeleteKeyDialog, setShowDeleteKeyDialog] = useState(false);
 
   function displayConfig(data: UserConfigResponse | null) {
-    const llm = readSection(defaultLlm, data?.llmConfig);
-    const other = readSection(defaultOther, data?.otherConfig);
-    setSaved({ llm, other });
-    setLlm(llm);
-    setOther(other);
-    setMetadata({ hasEnvApiKey: data?.hasEnvApiKey, envProvider: data?.envProvider, allowCustomEndpoints: data?.allowCustomEndpoints, tlsCheckOffByServer: data?.tlsCheckOffByServer });
-    setLlmTestResult(null);
+    const settings = readSection(defaultOther, data?.otherConfig);
+    setSaved(settings);
+    setConfig(settings);
   }
 
   async function loadConfig() {
@@ -104,7 +67,6 @@ export function SystemConfig() {
     try {
       const data = await api.getUserConfig();
       if (request !== configRequest.current) return false;
-      drafts.current.clear();
       displayConfig(data);
       setConfigLoadError(false);
       return true;
@@ -118,13 +80,8 @@ export function SystemConfig() {
 
   useEffect(() => {
     let active = true;
-    api.getLLMProviders().then(({ providers }) => {
-      if (active && providers.length) setProviders(providers);
-    }).catch(() => { /* Keep the offline catalog. */ });
     void loadConfig();
-    api.getDefaultConfig().then(data => {
-      if (active) setEnvEndpoint(endpoint(data?.llmConfig?.llmBaseUrl));
-    }).catch(() => { /* Only known provider endpoints can use the server key. */ });
+    getModelStatus().then(({ reason }) => { if (active) setModelProblem(reason); }).catch(() => { /* Le lancement d'un audit donnera la raison. */ });
     loadSSHKey();
     return () => { active = false; configRequest.current++; };
   }, []);
@@ -222,37 +179,11 @@ export function SystemConfig() {
     }
   };
 
-  const currentProvider = providers.find(provider => provider.id === llm.llmProvider);
-  const isOllama = llm.llmProvider === "ollama";
-  const baseUrl = isOllama ? llm.llmBaseUrl || llm.ollamaBaseUrl : llm.llmBaseUrl;
-  const url = endpoint(baseUrl);
-  const officialUrl = endpoint(currentProvider?.defaultBaseUrl);
-  const serverKey = !llm.llmApiKey && metadata.hasEnvApiKey && !isOllama
-    && llm.llmProvider === saved.llm.llmProvider
-    && (!url || url === officialUrl || (llm.llmProvider === metadata.envProvider && url === envEndpoint));
-  const requiresUrl = currentProvider?.requiresBaseUrl && !url;
-  const isConfigured = !!currentProvider && !requiresUrl && (!currentProvider.requiresApiKey || !!llm.llmApiKey.trim() || serverKey);
-  const invalidHeaders = !headersValid(llm.llmCustomHeaders);
-  const invalidTopP = llm.llmTopP != null && (llm.llmTopP < 0 || llm.llmTopP > 1);
-  const canTestLlm = isConfigured && !invalidHeaders && !invalidTopP;
-  const editedTopP = llm.llmTopP !== saved.llm.llmTopP ? llm.llmTopP : undefined;
-
   const saveConfig = async () => {
     if (loading || configLoadError || saving) return;
-    if (dirtyLlm && (invalidHeaders || requiresUrl)) {
-      toast.error(translate(invalidHeaders ? "system:invalidHeaders" : "system:baseUrlRequired"));
-      return;
-    }
-    if (dirtyLlm && invalidTopP) {
-      toast.error(translate("system:topPRangeError"));
-      return;
-    }
     setSaving(true);
     try {
-      const data = await api.updateUserConfig({
-        ...(dirtyLlm && { llmConfig: { ...llm, llmTopP: editedTopP } }),
-        ...(dirtyOther && { otherConfig: other }),
-      });
+      const data = await api.updateUserConfig({ otherConfig: config });
       displayConfig(data);
       toast.success(translate("system:settingsSaved"));
     } catch (error) {
@@ -268,7 +199,6 @@ export function SystemConfig() {
     setSaving(true);
     try {
       await api.deleteUserConfig();
-      drafts.current.clear();
       if (await loadConfig()) toast.success(translate("system:defaultSettingsRestored"));
     } catch (error) {
       toast.error(translate("system:resetFailed", { value1: error instanceof Error ? error.message : translate("common:unknownError") }));
@@ -277,52 +207,14 @@ export function SystemConfig() {
     }
   };
 
-  function updateConfig<K extends keyof typeof config>(key: K, value: (typeof config)[K]) {
-    if (key in defaultOther) setOther(previous => ({ ...previous, [key]: value }));
-    else {
-      setLlmTestResult(null);
-      setLlm(previous => ({ ...previous, [key]: value }));
-    }
+  function updateConfig<K extends keyof OtherSettings>(key: K, value: OtherSettings[K]) {
+    setConfig(previous => ({ ...previous, [key]: value }));
   }
-
-  function selectProvider(id: string) {
-    drafts.current.set(llm.llmProvider, readSection(providerFields, llm));
-    setLlm({ ...llm, ...(drafts.current.get(id) ?? providerFields), llmProvider: id });
-    setShowApiKey(false);
-    setLlmTestResult(null);
-  }
-
-  const testLLMConnection = async () => {
-    if (!canTestLlm) return;
-    setTestingLLM(true);
-    setLlmTestResult(null);
-    try {
-      const result = await api.testLLMConnection({
-        provider: config.llmProvider,
-        apiKey: config.llmApiKey,
-        model: config.llmModel,
-        baseUrl,
-        ...(editedTopP !== undefined && { topP: editedTopP }),
-        reasoningEffort: config.llmReasoningEffort,
-        customHeaders: config.llmCustomHeaders,
-        ...(config.llmProvider === "openai_compatible" && { verifyTls: config.llmVerifyTls }),
-      });
-      setLlmTestResult(result);
-      if (result.success) toast.success(translate("system:connectedToModel", { model: result.model }));
-      else toast.error(translate("system:connectionFailed", { message: result.message }));
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : translate("common:unknownError");
-      setLlmTestResult({ success: false, message: msg });
-      toast.error(translate("system:connectionTestFailed", { msg }));
-    } finally {
-      setTestingLLM(false);
-    }
-  };
 
   return (
-    <fieldset disabled={loading || saving || testingLLM} aria-busy={loading || saving} className="space-y-6 min-w-0">
+    <fieldset disabled={loading || saving} aria-busy={loading || saving} className="space-y-6 min-w-0">
       {/* Status Bar */}
-      <div className={`cyber-card border-l-4 px-4 py-2 ${configLoadError ? 'border-l-destructive' : isConfigured ? 'border-l-emerald-500' : 'border-l-[#f8b818]'}`}>
+      <div className={`cyber-card border-l-4 px-4 py-2 ${configLoadError || modelProblem ? 'border-l-destructive' : 'border-l-emerald-500'}`}>
         <div className="flex items-center justify-between flex-wrap gap-4">
           {configLoadError ? (
             <div role="alert" className="flex items-center gap-3 text-sm">
@@ -331,19 +223,10 @@ export function SystemConfig() {
               <Button onClick={loadConfig} size="sm" variant="outline">{translate("common:retry")}</Button>
             </div>
           ) : (
-            <div className="flex items-center gap-4">
-              <span className="text-sm">
-                {isConfigured ? (
-                  <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
-                    {serverKey ? translate("system:envConfigured") : translate("system:providerConfigured", { provider: translate(`system:provider_${llm.llmProvider}`, { defaultValue: currentProvider?.name ?? llm.llmProvider }) })}
-                  </span>
-                ) : (
-                  <span className="text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4" /> {translate(requiresUrl ? "system:baseUrlRequired" : "system:configureAnLlmApiKey")}
-                  </span>
-                )}
-              </span>
-            </div>
+            <p role={modelProblem ? "alert" : undefined} className="text-sm">
+              {modelProblem ?? translate(isAdmin ? "aiModel:manageHere" : "aiModel:managedByAdmin")}
+              {isAdmin && <Link to="/admin?tab=model" className="ml-2 font-semibold underline underline-offset-2">{translate("aiModel:openAdmin")}</Link>}
+            </p>
           )}
           <div className="flex gap-2">
             {(hasChanges || configLoadError) && (
@@ -358,11 +241,8 @@ export function SystemConfig() {
         </div>
       </div>
 
-      <Tabs defaultValue="llm" className="w-full gap-4 lg:flex-row lg:items-start">
+      <Tabs defaultValue="analysis" className="w-full gap-4 lg:flex-row lg:items-start">
         <TabsList className="w-full justify-start lg:w-52 lg:shrink-0 lg:flex-col lg:gap-0 lg:border-b-0 lg:border-l">
-          <TabsTrigger value="llm" className="lg:-ml-px lg:justify-start lg:border-b-0 lg:border-l-[3px] lg:py-2 lg:data-[state=active]:border-l-primary">
-            {translate("system:llmSettings")}
-          </TabsTrigger>
           <TabsTrigger value="analysis" className="lg:-ml-px lg:justify-start lg:border-b-0 lg:border-l-[3px] lg:py-2 lg:data-[state=active]:border-l-primary">
             {translate("system:analysisParameters")}
           </TabsTrigger>
@@ -370,398 +250,6 @@ export function SystemConfig() {
             {translate("system:gitIntegration")}
           </TabsTrigger>
         </TabsList>
-
-        {/* LLM Config */}
-        <TabsContent value="llm" className="min-w-0 max-w-4xl space-y-6">
-          <div className="cyber-card p-6 space-y-6">
-            {/* Provider Selection */}
-            <div className="space-y-2">
-              <Label className="text-sm font-semibold">{translate("system:selectLlmProvider")}</Label>
-              <Select value={config.llmProvider} onValueChange={selectProvider}>
-                <SelectTrigger aria-label={translate("system:selectLlmProvider")} className="h-10 cyber-input text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="cyber-dialog border-border max-h-80">
-                  {categories.map(category => (
-                    <SelectGroup key={category}>
-                      <SelectLabel className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                        {translate(`system:category_${category}`)}
-                      </SelectLabel>
-                      {providers.filter(provider => provider.category === category).map(provider => (
-                        <SelectItem key={provider.id} value={provider.id} className="text-sm py-1.5">
-                          {translate(`system:provider_${provider.id}`, { defaultValue: provider.name })}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* API Key */}
-            {currentProvider?.requiresApiKey && (
-              <div className="space-y-2">
-                <Label className="text-sm font-semibold">API Key</Label>
-                <div className="flex gap-2">
-                  <Input
-                    type={showApiKey ? 'text' : 'password'}
-                    aria-label="API Key"
-                    value={config.llmApiKey}
-                    onChange={(e) => updateConfig('llmApiKey', e.target.value)}
-                    placeholder={config.llmProvider === 'baidu' ? translate("system:apiKeySecretKeyFormat") : translate("system:enterYourApiKey")}
-                    className="h-10 cyber-input text-sm"
-                  />
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={translate(showApiKey ? "system:hideKey" : "system:showKey")}
-                    onClick={() => setShowApiKey(!showApiKey)}
-                    className="h-10 w-10 shrink-0 cyber-btn-ghost"
-                  >
-                    {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* Model and Base URL */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="llm-model" className="text-sm font-semibold">{translate("system:modelNameOptional")}</Label>
-                <Input
-                  id="llm-model"
-                  value={config.llmModel}
-                  onChange={(e) => updateConfig('llmModel', e.target.value)}
-                  placeholder={translate("system:default", { value1: currentProvider?.defaultModel || 'auto' })}
-                  className="h-10 cyber-input text-sm"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="llm-base-url" className="text-sm font-semibold">{isOllama ? translate("system:ollamaUrl") : currentProvider?.requiresBaseUrl ? "API Base URL *" : translate("system:apiBaseUrlOptional")}</Label>
-                <Input
-                  id="llm-base-url"
-                  value={baseUrl}
-                  required={currentProvider?.requiresBaseUrl}
-                  onChange={event => {
-                    const value = event.target.value;
-                    if (isOllama) {
-                      setLlm(previous => ({ ...previous, llmBaseUrl: "", ollamaBaseUrl: value }));
-                      setLlmTestResult(null);
-                    } else updateConfig("llmBaseUrl", value);
-                  }}
-                  placeholder={currentProvider?.defaultBaseUrl || "https://your-relay.com/v1"}
-                  className="h-10 cyber-input text-sm"
-                />
-              </div>
-            </div>
-
-            {currentProvider && currentProvider.models.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {currentProvider.models.slice(0, 6).map(model => {
-                  const selected = (config.llmModel || currentProvider.defaultModel) === model;
-                  return (
-                    <Button
-                      key={model}
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className={`h-7 px-2.5 py-0 text-xs transition-colors ${
-                        selected
-                          ? "border-primary/60 bg-primary/15 text-primary hover:bg-primary/20"
-                          : "border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                      }`}
-                      onClick={() => updateConfig("llmModel", model)}
-                    >
-                      {model}
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <p>{translate("system:publicRelayHelp")}</p>
-              <p>{translate("system:privateRelayHelp")}</p>
-              {metadata.allowCustomEndpoints === false && <p role="note" className="font-semibold text-amber-500">{translate("system:restrictedEndpoints")}</p>}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="llm-effort" className="text-sm font-semibold">{translate("system:reasoningEffort")}</Label>
-                <Select value={llm.llmReasoningEffort || "default"} disabled={!currentProvider?.supportsReasoningEffort}
-                  onValueChange={value => updateConfig("llmReasoningEffort", value === "default" ? "" : value as LLMSettings["llmReasoningEffort"])}>
-                  <SelectTrigger id="llm-effort" className="h-10 cyber-input text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent className="cyber-dialog border-border">
-                    {(["default", "none", "low", "medium", "high", "xhigh", "max"] as const).map(value =>
-                      <SelectItem key={value} value={value} className="text-sm py-1.5">{translate(`system:effort_${value}`)}</SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="llm-headers" className="text-sm font-semibold">{translate("system:customHeaders")}</Label>
-                <Textarea id="llm-headers" rows={1} className="min-h-10 cyber-input font-mono text-sm" value={llm.llmCustomHeaders}
-                  aria-invalid={invalidHeaders} aria-describedby={invalidHeaders ? "llm-headers-error" : undefined}
-                  placeholder='{"X-Gateway-ID": "example"}' onChange={event => updateConfig("llmCustomHeaders", event.target.value)} />
-                {invalidHeaders && <p role="alert" id="llm-headers-error" className="text-xs text-destructive">{translate("system:invalidHeaders")}</p>}
-              </div>
-            </div>
-
-            {llm.llmProvider === "openai_compatible" && (isAdmin || !llm.llmVerifyTls) && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Checkbox id="llm-verify-tls" checked={llm.llmVerifyTls} disabled={metadata.tlsCheckOffByServer} aria-describedby={llm.llmVerifyTls ? undefined : "llm-verify-tls-warning"}
-                    onCheckedChange={value => updateConfig("llmVerifyTls", value === true)} />
-                  <Label htmlFor="llm-verify-tls" className="text-sm font-semibold">{translate("system:verifyTls")}</Label>
-                </div>
-                {!llm.llmVerifyTls && <p role="alert" id="llm-verify-tls-warning" className="flex items-start gap-2 text-sm text-destructive">
-                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />{translate(metadata.tlsCheckOffByServer ? "system:verifyTlsServerOff" : "system:verifyTlsWarning")}
-                </p>}
-              </div>
-            )}
-
-            {/* Test Connection */}
-            <div className="pt-4 border-t border-border border-dashed flex items-center justify-between flex-wrap gap-4">
-              <div className="text-sm">
-                <span className="font-semibold text-foreground">{translate("system:testConnection")}</span>
-                <span className="text-muted-foreground ml-2">{translate("system:verifyYourConfiguration")}</span>
-              </div>
-              <Button
-                onClick={testLLMConnection}
-                disabled={testingLLM || !canTestLlm}
-                className="cyber-btn-primary h-10"
-              >
-                {testingLLM ? (
-                  <>
-                    <div className="loading-spinner w-4 h-4 mr-2" />
-                    {translate("system:testing")}
-                  </>
-                ) : (
-                  <>
-                    <PlayCircle className="w-4 h-4 mr-2" />
-                    {translate("system:testConnection")}
-                  </>
-                )}
-              </Button>
-            </div>
-            {llmTestResult && (
-              <div className={`p-3 rounded-lg ${llmTestResult.success ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-rose-500/10 border border-rose-500/30'}`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm">
-                    {llmTestResult.success ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-rose-700 dark:text-rose-400" />
-                    )}
-                    <span className={llmTestResult.success ? 'text-emerald-700 dark:text-emerald-300/90' : 'text-rose-700 dark:text-rose-300/90'}>
-                      {llmTestResult.message}
-                    </span>
-                  </div>
-                  {llmTestResult.debug && (
-                    <button
-                      onClick={() => setShowDebugInfo(!showDebugInfo)}
-                      className="text-xs text-muted-foreground hover:text-foreground underline"
-                    >
-                      {showDebugInfo ? translate("system:hideDebugInformation") : translate("system:showDebugInformation")}
-                    </button>
-                  )}
-                </div>
-                {showDebugInfo && llmTestResult.debug && (
-                  <div className="mt-3 pt-3 border-t border-border/50">
-                    <div className="text-xs space-y-1 text-muted-foreground">
-                      <div className="font-semibold text-foreground mb-2">{translate("system:connectionDetails")}</div>
-                      <div>{translate("common:uiProvider")} <span className="text-foreground">{String(llmTestResult.debug.provider)}</span></div>
-                      <div>{translate("common:uiModel")} <span className="text-foreground">{String(llmTestResult.debug.model_used || llmTestResult.debug.model_requested || 'N/A')}</span></div>
-                      <div>Base URL: <span className="text-foreground">{String(llmTestResult.debug.base_url_used || llmTestResult.debug.base_url_requested || '(default)')}</span></div>
-                      <div>{translate("common:uiAdapter")} <span className="text-foreground">{String(llmTestResult.debug.adapter_type || 'N/A')}</span></div>
-                      {typeof llmTestResult.debug.api_key_length === "number" && (
-                        <div>{translate("system:explicitKeyLength", { length: llmTestResult.debug.api_key_length })}</div>
-                      )}
-                      <div>{translate("system:elapsed")} <span className="text-foreground">{String(llmTestResult.debug.elapsed_time_ms ?? 'N/A')} ms</span></div>
-
-                      {/* 用户保存的配置参数 */}
-                      {llmTestResult.debug.saved_config && (
-                        <div className="mt-3 pt-2 border-t border-border/30">
-                          <div className="font-semibold text-cyan-700 dark:text-cyan-400 mb-2">{translate("system:savedSettings")}</div>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                            <div>{translate("system:temperature")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).temperature ?? 'N/A')}</span></div>
-                            <div>{translate("system:maximumTokens")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).max_tokens ?? 'N/A')}</span></div>
-                            <div>{translate("system:timeout")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).timeout_ms ?? 'N/A')} ms</span></div>
-                            <div>{translate("system:requestInterval")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).gap_ms ?? 'N/A')} ms</span></div>
-                            <div>{translate("system:concurrency")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).concurrency ?? 'N/A')}</span></div>
-                            <div>{translate("system:maximumFiles")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).max_analyze_files ?? 'N/A')}</span></div>
-                            <div>{translate("system:outputLanguage")} <span className="text-foreground">{String((llmTestResult.debug.saved_config as Record<string, unknown>).output_language ?? 'N/A')}</span></div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 测试时实际使用的参数 */}
-                      {llmTestResult.debug.test_params && (
-                        <div className="mt-2 pt-2 border-t border-border/30">
-                          <div className="font-semibold text-emerald-700 dark:text-emerald-400 mb-2">{translate("system:testParameters")}</div>
-                          <div className="grid grid-cols-3 gap-x-4">
-                            <div>{translate("system:temperature")} <span className="text-foreground">{String((llmTestResult.debug.test_params as Record<string, unknown>).temperature ?? 'N/A')}</span></div>
-                            <div>{translate("system:timeout")} <span className="text-foreground">{String((llmTestResult.debug.test_params as Record<string, unknown>).timeout ?? 'N/A')}s</span></div>
-                            <div>{translate("common:uiMaxtokens")} <span className="text-foreground">{String((llmTestResult.debug.test_params as Record<string, unknown>).max_tokens ?? 'N/A')}</span></div>
-                          </div>
-                        </div>
-                      )}
-
-                      {llmTestResult.debug.error_category && (
-                        <div className="mt-2">{translate("system:errorCategory")} <span className="text-rose-700 dark:text-rose-400">{String(llmTestResult.debug.error_category)}</span></div>
-                      )}
-                      {llmTestResult.debug.error_type && (
-                        <div>{translate("system:exceptionType")} <span className="text-rose-700 dark:text-rose-400">{String(llmTestResult.debug.error_type)}</span></div>
-                      )}
-                      {llmTestResult.debug.status_code && (
-                        <div>{translate("system:httpStatus")} <span className="text-rose-700 dark:text-rose-400">{String(llmTestResult.debug.status_code)}</span></div>
-                      )}
-                      {llmTestResult.debug.api_response && (
-                        <div className="mt-2">
-                          <div className="font-semibold text-amber-700 dark:text-amber-400">{translate("system:apiResponse")}</div>
-                          <pre className="mt-1 p-2 bg-amber-500/10 border border-amber-500/30 rounded text-xs overflow-x-auto">
-                            {String(llmTestResult.debug.api_response)}
-                          </pre>
-                        </div>
-                      )}
-                      {llmTestResult.debug.error_message && (
-                        <div className="mt-2">
-                          <div className="font-semibold text-foreground">{translate("system:fullErrorMessage")}</div>
-                          <pre className="mt-1 p-2 bg-background/50 rounded text-xs overflow-x-auto max-h-32 overflow-y-auto">
-                            {String(llmTestResult.debug.error_message)}
-                          </pre>
-                        </div>
-                      )}
-                      {llmTestResult.debug.traceback && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">{translate("system:fullStackTrace")}</summary>
-                          <pre className="mt-1 p-2 bg-background/50 rounded text-xs overflow-x-auto max-h-48 overflow-y-auto whitespace-pre-wrap">
-                            {String(llmTestResult.debug.traceback)}
-                          </pre>
-                        </details>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Advanced Parameters */}
-            <details open className="pt-4 border-t border-border border-dashed">
-              <summary className="font-semibold cursor-pointer hover:text-primary text-muted-foreground text-sm">{translate("system:advancedParameters")}</summary>
-
-              {/* LLM基础参数 */}
-              <div className="mt-4 mb-2">
-                <span className="text-xs text-muted-foreground font-semibold">{translate("system:llmParameters")}</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="llmTimeout" className="text-xs text-muted-foreground">{translate("system:requestTimeoutMs")}</Label>
-                  <Input id="llmTimeout"
-                    type="number"
-                    value={config.llmTimeout}
-                    onChange={(e) => updateConfig('llmTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:timeLimitForASingleLlmRequest")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="llmTemperature" className="text-xs text-muted-foreground">{translate("system:temperature02")}</Label>
-                  <Input id="llmTemperature"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="2"
-                    value={config.llmTemperature}
-                    onChange={(e) => updateConfig('llmTemperature', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:lowerValuesMakeOutputMoreDeterministic")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="llmTopP" className="text-xs text-muted-foreground">{translate("system:topP")}</Label>
-                  <Input id="llmTopP" type="number" min="0" max="1" step="0.05"
-                    value={llm.llmTopP ?? ""}
-                    onChange={e => updateConfig("llmTopP", e.target.value === "" ? null : e.target.valueAsNumber)}
-                    aria-invalid={invalidTopP} aria-describedby="llmTopP-help" className="h-10 cyber-input"
-                  />
-                  <p id="llmTopP-help" className={invalidTopP ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-                    {translate(invalidTopP ? "system:topPRangeError" : "system:topPDefault")}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="llmMaxTokens" className="text-xs text-muted-foreground">{translate("system:maxOutputTokens")}</Label>
-                  <Input id="llmMaxTokens"
-                    type="number"
-                    value={config.llmMaxTokens}
-                    onChange={(e) => updateConfig('llmMaxTokens', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:maximumOutputTokensPerRequest")}</p>
-                </div>
-              </div>
-
-              {/* Agent超时配置 */}
-              <div className="mt-6 mb-2">
-                <span className="text-xs text-muted-foreground font-semibold">{translate("system:agentTimeouts")}</span>
-                <p className="mt-1 text-xs text-muted-foreground">{translate("system:engineTimeouts")}</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="llmFirstTokenTimeout" className="text-xs text-muted-foreground">{translate("system:firstTokenTimeoutSeconds")}</Label>
-                  <Input id="llmFirstTokenTimeout"
-                    type="number"
-                    value={config.llmFirstTokenTimeout}
-                    onChange={(e) => updateConfig('llmFirstTokenTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:timeToWaitForTheFirstToken")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="llmStreamTimeout" className="text-xs text-muted-foreground">{translate("system:streamTimeoutSeconds")}</Label>
-                  <Input id="llmStreamTimeout"
-                    type="number"
-                    value={config.llmStreamTimeout}
-                    onChange={(e) => updateConfig('llmStreamTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:maximumTimeBetweenStreamedTokens")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="toolTimeout" className="text-xs text-muted-foreground">{translate("system:toolTimeoutSeconds")}</Label>
-                  <Input id="toolTimeout"
-                    type="number"
-                    value={config.toolTimeout}
-                    onChange={(e) => updateConfig('toolTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:defaultTimeLimitForOneToolInvocation")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="subAgentTimeout" className="text-xs text-muted-foreground">{translate("system:subAgentTimeoutArchitectHunterCriticVerifier")}</Label>
-                  <Input id="subAgentTimeout"
-                    type="number"
-                    value={config.subAgentTimeout}
-                    onChange={(e) => updateConfig('subAgentTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:subAgentSeconds")}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="agentTimeout" className="text-xs text-muted-foreground">{translate("system:totalTimeoutSeconds")}</Label>
-                  <Input id="agentTimeout"
-                    type="number"
-                    value={config.agentTimeout}
-                    onChange={(e) => updateConfig('agentTimeout', Number(e.target.value))}
-                    className="h-10 cyber-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{translate("system:maximumDurationOfTheAuditTask")}</p>
-                </div>
-              </div>
-            </details>
-          </div>
-
-        </TabsContent>
 
         {/* Analysis Parameters */}
         <TabsContent value="analysis" className="min-w-0 max-w-4xl space-y-6">

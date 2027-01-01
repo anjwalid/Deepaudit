@@ -72,6 +72,7 @@ export function StatsPanel({ task, findings, onFindings }: { task: AgentTask; fi
             })}
           </ol>
           <span className="block text-xs text-muted-foreground">{translate("agent:promptCacheHitRate")} {cache === null ? "—" : `${cache}%`}</span>
+          {task.model_name && <span className="block break-words text-xs text-muted-foreground">{translate("aiModel:usedForAudit")} : {task.model_name}</span>}
         </>}
       </div>
     </div>

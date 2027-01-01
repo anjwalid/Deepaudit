@@ -932,6 +932,7 @@ async def scan_repo_task(task_id: str, db_session_factory, user_config: dict = N
                 raise ScanInputError("Vous n'êtes pas autorisé à analyser ce projet")
 
             llm_service = LLMService(user_config=user_config or {})
+            task.model_name = llm_service.config.model
 
             # 检查项目类型 - 仅支持仓库类型项目
             source_type = getattr(project, "source_type", "repository")

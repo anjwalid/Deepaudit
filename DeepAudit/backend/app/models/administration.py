@@ -39,3 +39,14 @@ class AdminEvent(Base):
     target = Column(String, nullable=True)
     detail = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class SharedModel(Base):
+    """Le modèle d'IA de toute l'installation. Une seule ligne, id = 1. Sans ligne, celui du fichier .env sert."""
+
+    __tablename__ = "shared_model"
+
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    config = Column(Text, nullable=False)  # JSON, clés chiffrées
+    updated_by = Column(String, nullable=True)  # nom copié, comme dans le journal
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

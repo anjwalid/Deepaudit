@@ -67,6 +67,7 @@ class FixReview(Base):
 
     status = Column(String(20), nullable=False, default=FixReviewStatus.PREPARING, index=True)
     mode = Column(String(10), nullable=False, default="both")  # both, fixes, new
+    model_name = Column(String(255), nullable=True)  # modèle(s) d'IA utilisé(s)
     sandbox_scope = Column(String(10), nullable=False, default="high")  # high, all, none
     token_budget = Column(Integer, nullable=True)
     tokens_used = Column(Integer, nullable=False, default=0)

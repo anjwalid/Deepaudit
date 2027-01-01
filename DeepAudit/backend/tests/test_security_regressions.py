@@ -25,10 +25,10 @@ async def test_configuration_defaults_do_not_return_operator_credentials(monkeyp
     db.execute.return_value = MagicMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     personal = await config.get_my_config(db, SimpleNamespace(id="user"))
-    assert personal.llmConfig == defaults["llmConfig"]
     assert personal.otherConfig == defaults["otherConfig"]
     assert "operator-value" not in json.dumps(defaults)
-    assert all(defaults["llmConfig"][field] == "" for field in config.SENSITIVE_LLM_FIELDS)
+    # Cette adresse se lit sans compte : elle ne dit rien du modèle d'IA.
+    assert set(defaults) == {"otherConfig", "publicRegistrationEnabled"}
     assert all(defaults["otherConfig"][field] == "" for field in config.SENSITIVE_OTHER_FIELDS)
 
 

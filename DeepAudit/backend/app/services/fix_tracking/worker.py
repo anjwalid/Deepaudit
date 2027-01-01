@@ -32,6 +32,7 @@ from app.models.fix_review import (
     FixVerdict,
 )
 from app.models.project import Project
+from app.services import shared_model
 from app.services.audit_engine import persistence
 from app.services.audit_engine.agents.budget import AuditGateway, AuditTokenBudget
 from app.services.audit_engine.agents.orchestrator import _build_index
@@ -202,18 +203,18 @@ async def _update(session_factory, review_id: str, run_id: str, **values) -> Non
             raise _Stopped
 
 
-async def _loader_options(session_factory, project_id: str, user_id: str) -> tuple[Project, dict, dict]:
+async def _loader_options(session_factory, project_id: str, user_id: str) -> tuple[Project, dict]:
+    """Le projet et les accès Git de la personne. Aucun modèle d'IA n'est nécessaire pour lire le code."""
     async with session_factory() as db:
         project, is_admin = await persistence._authorized_worker_project(db, project_id, user_id)
-    bundle = await persistence._load_user_config_bundle(session_factory, user_id)
-    other = bundle.get("otherConfig", {})
+        other = await shared_model.personal_settings(db, user_id)
     options = {
         f"{name}_token": repository_token(name, other, is_superuser=is_admin)
         for name in ("github", "gitlab", "gitea", "bitbucket", "gitblit")
     }
     if project.repository_type == "gitblit" and GitSSHOperations.is_ssh_url(project.repository_url or ""):
         options["ssh_private_key"] = decrypt_sensitive_data(other.get("sshPrivateKey", ""))
-    return project, bundle, options
+    return project, options
 
 
 def _describe(exc: BaseException) -> str:
@@ -252,7 +253,7 @@ async def prepare_review(review_id: str, session_factory: Callable) -> None:
         return
     workspace = f"fix-{run_id}"
     try:
-        project, _, options = await _loader_options(session_factory, review.project_id, review.created_by)
+        project, options = await _loader_options(session_factory, review.project_id, review.created_by)
         root, fingerprint = await load_project_workspace(
             project, workspace, workspace_id=workspace, branch_name=review.branch_name, with_fingerprint=True, **options
         )
@@ -298,7 +299,7 @@ async def _open_workspace(review: FixReview, root: str, bundle: dict, llm: LLMSe
     spent = review.tokens_used or 0
     budget = AuditTokenBudget(max(1, review.token_budget - spent) if review.token_budget else None)
     timeouts = llm.get_agent_timeout_config()
-    language = bundle.get("otherConfig", {}).get("outputLanguage") or settings.OUTPUT_LANGUAGE
+    language = bundle["otherConfig"].get("outputLanguage") or settings.OUTPUT_LANGUAGE
     with tempfile.TemporaryDirectory(prefix="deepaudit-fix-") as temp:
         async with AsyncExitStack() as stack:
             database = Path(temp) / "index.sqlite"
@@ -540,7 +541,13 @@ async def run_review(review_id: str, session_factory: Callable, *, only_item: st
     try:
         if warnings != (review.warnings or []):
             await _update(session_factory, review_id, run_id, warnings=list(warnings))
-        project, bundle, options = await _loader_options(session_factory, review.project_id, review.created_by)
+        project, options = await _loader_options(session_factory, review.project_id, review.created_by)
+        async with session_factory() as db:
+            bundle = await shared_model.user_bundle(db, review.created_by)
+        await _update(
+            session_factory, review_id, run_id,
+            model_name=shared_model.with_model(review.model_name, shared_model.display_name(bundle["llmConfig"])),
+        )
         llm = LLMService(user_config=bundle)
 
         def one_adapter(config):

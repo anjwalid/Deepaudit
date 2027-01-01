@@ -298,9 +298,7 @@ async def test_import_encrypts_new_merged_and_already_encrypted_config(client, s
             word in row.llm_config + row.other_config
             for word in ("llm-secret", "header-secret", "git-secret", "embedding-secret")
         )
-        llm = encryption.decrypt_config(json.loads(row.llm_config), encryption.SENSITIVE_LLM_FIELDS)
-        assert llm["openaiApiKey"] == "llm-secret"
-        assert json.loads(llm["llmCustomHeaders"]) == {"Authorization": "header-secret"}
+        assert json.loads(row.llm_config) == {}  # plus de modèle personnel, même dans une ancienne sauvegarde
         other = json.loads(row.other_config)
         assert encryption.decrypt_sensitive_data(other["githubToken"]) == "git-secret"
         assert (
@@ -310,12 +308,11 @@ async def test_import_encrypts_new_merged_and_already_encrypted_config(client, s
 
     backup = (await client.get("/database/export")).json()["data"]
     assert "api_key" not in backup["user_config"]["other_config"]["embedding_config"]
+    assert "llm_config" not in backup["user_config"]
     backup["user_config"]["other_config"]["gitlabToken"] = "another-secret"
     assert (await import_data(client, backup)).is_success
     async with sessions() as db:
         row = await db.scalar(sa.select(UserConfig).where(UserConfig.user_id == "owner"))
-        llm = json.loads(row.llm_config)
-        assert encryption.decrypt_sensitive_data(llm["openaiApiKey"]) == "llm-secret"
         other = json.loads(row.other_config)
         assert "another-secret" not in row.other_config
         assert encryption.decrypt_sensitive_data(other["gitlabToken"]) == "another-secret"

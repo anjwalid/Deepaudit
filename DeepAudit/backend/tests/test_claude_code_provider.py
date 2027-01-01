@@ -6,9 +6,9 @@ import os
 import sys
 
 import pytest
-from fastapi import HTTPException
+from pydantic import ValidationError
 
-from app.api.v1.endpoints.config import _check_claude_code_access, get_llm_providers
+from app.api.v1.endpoints.ai_model import ModelSettings, get_providers
 from app.models import User
 from app.services.llm.service import LLMService, settings
 from app.services.llm.types import FatalLLMError, LLMError
@@ -133,15 +133,12 @@ async def test_disabled_by_default():
         await service().chat_completion(MESSAGES[:2])
 
 
-async def test_only_admins_can_select_it(monkeypatch):
-    admin, client = User(id="a", role="admin"), User(id="c", role="member")
+async def test_offered_only_when_the_server_enables_it(monkeypatch):
+    async def listed():
+        return "claude_code" in [p["id"] for p in (await get_providers(User(role="admin")))["providers"]]
 
-    async def listed(user):
-        return "claude_code" in [p["id"] for p in (await get_llm_providers(user))["providers"]]
-
-    assert not await listed(admin)
+    assert not await listed()
+    with pytest.raises(ValidationError, match="pas activé"):
+        ModelSettings(llmProvider="claude_code")
     monkeypatch.setattr(settings, "CLAUDE_CODE_ENABLED", True)
-    assert await listed(admin) and not await listed(client)
-    _check_claude_code_access("claude_code", admin)
-    with pytest.raises(HTTPException):
-        _check_claude_code_access("claude_code", client)
+    assert await listed() and ModelSettings(llmProvider="claude_code").llmProvider == "claude_code"

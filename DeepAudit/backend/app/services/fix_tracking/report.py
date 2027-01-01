@@ -179,6 +179,7 @@ def report_context(
             (t("Branche", "Branch"), _clean(review.branch_name)),
             (t("Suivi lancé par", "Run by"), _clean(author)),
             (t("Terminé le", "Finished"), _moment(review.completed_at, t)),
+            (t("Modèle d'IA", "AI model"), _clean(review.model_name)),
         ) if value],
         "incomplete": review.status != FixReviewStatus.COMPLETED or bool(checked_fixes and total["unchecked"]) or "new_code_incomplete" in (review.warnings or []),
         "sentence": sentence.strip(), "total": total, "new_count": len(found), "items": items, "todo": todo, "new": found,

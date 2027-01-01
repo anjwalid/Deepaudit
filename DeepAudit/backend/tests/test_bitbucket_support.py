@@ -58,7 +58,7 @@ async def test_custom_origin_applies_to_api_and_credentialed_git_urls(monkeypatc
 def test_bitbucket_token_is_encrypted_and_operator_fallback_is_admin_only(monkeypatch):
     monkeypatch.setattr(repo_utils.settings, "BITBUCKET_TOKEN", "operator-token")
     assert "bitbucketToken" in SENSITIVE_OTHER_FIELDS
-    assert config.get_default_config()["otherConfig"]["bitbucketToken"] == ""
+    assert config.get_default_config()["bitbucketToken"] == ""
     saved = config.OtherConfigSchema(bitbucketToken="personal-token").model_dump(exclude_none=True)
     encrypted = encrypt_config(saved, SENSITIVE_OTHER_FIELDS)
     assert "personal-token" not in encrypted["bitbucketToken"]

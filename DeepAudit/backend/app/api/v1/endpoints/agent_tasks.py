@@ -47,7 +47,7 @@ from app.models.agent_task import (
 )
 from app.models.project import Project
 from app.models.user import User
-from app.services import quotas
+from app.services import quotas, shared_model
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -147,6 +147,7 @@ class AgentTaskResponse(BaseModel):
     status: str
     current_phase: str | None = None
     current_step: str | None = None
+    model_name: str | None = None
     engine_version: str = "v2"
     engine_mode: str = EngineMode.STANDARD
     audit_profile: str = AuditProfile.STANDARD
@@ -684,6 +685,7 @@ async def add_agent_task(db: AsyncSession, project: Project, request: AgentTaskC
     if request.verification_level == "no_sandbox" and request.engine_mode != EngineMode.STANDARD:
         raise HTTPException(status_code=400, detail="L'analyse approfondie a besoin de la sandbox. Choisissez l'audit normal pour lancer sans sandbox.")
 
+    await shared_model.require(db, current_user.id)
     await quotas.consume(db, current_user, quotas.AUDIT)
     task = AgentTask(
         id=str(uuid4()),
@@ -857,6 +859,7 @@ async def resume_agent_task(
     budget = quotas.cap_token_budget(current_user, budget)
     if settings.QUOTA_TOKENS_PER_AUDIT and budget is not None and spent >= budget:
         raise HTTPException(status_code=429, detail="Le budget de tokens de cet audit est épuisé")
+    await shared_model.require(db, current_user.id)
     await quotas.check_concurrency(db, current_user)
     queued = {
         **plan,
