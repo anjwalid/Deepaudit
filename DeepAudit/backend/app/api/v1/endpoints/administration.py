@@ -1,11 +1,12 @@
 """Nom et logo, journal d'administration, activité d'un compte."""
 
 import asyncio
+from dataclasses import asdict
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ValidationInfo, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,20 +19,39 @@ from app.services import admin_log, branding, quotas
 router = APIRouter()
 
 
+Align = Literal["left", "center", "right"]
+
+
 class BrandingResponse(BaseModel):
     name: str
     show_name: bool
     logo: str | None
+    icon: str | None
+    tab_name: str | None
+    menu_align: Align
+    login_align: Align
+    report_align: Align
+    logo_size: Literal["small", "medium", "large"]
+    logo_white_background: bool
 
 
 class BrandingUpdate(BaseModel):
     name: str
     show_name: bool = True
+    # Absents, ces réglages gardent leur valeur.
+    tab_name: str | None = None
+    menu_align: Align | None = None
+    login_align: Align | None = None
+    report_align: Align | None = None
+    logo_size: Literal["small", "medium", "large"] | None = None
+    logo_white_background: bool | None = None
 
-    @field_validator("name")
+    @field_validator("name", "tab_name")
     @classmethod
-    def validate_name(cls, value: str) -> str:
-        value = " ".join(value.split())
+    def validate_name(cls, value: str | None, info: ValidationInfo) -> str | None:
+        value = " ".join((value or "").split())
+        if not value and info.field_name == "tab_name":
+            return None  # l'onglet reprend le nom de l'application
         if not 1 <= len(value) <= 40:
             raise ValueError("Le nom doit contenir entre 1 et 40 caractères")
         if not value.isprintable() or any(char in value for char in "<>"):
@@ -40,14 +60,17 @@ class BrandingUpdate(BaseModel):
 
 
 def _response(brand: branding.Brand | Branding) -> BrandingResponse:
-    logo = f"data:image/png;base64,{brand.logo_png}" if brand.logo_png else None
-    return BrandingResponse(name=brand.name, show_name=brand.show_name, logo=logo)
+    def image(data: str | None) -> str | None:
+        return f"data:image/png;base64,{data}" if data else None
+
+    kept = {name: getattr(brand, name) for name in BrandingResponse.model_fields if name not in ("logo", "icon")}
+    return BrandingResponse(**kept, logo=image(brand.logo_png), icon=image(brand.icon_png))
 
 
 async def _row_for_change(db: AsyncSession) -> Branding:
     row = await db.get(Branding, 1, with_for_update=True)
     if row is None:
-        row = Branding(id=1, name=branding.DEFAULT_NAME, show_name=True)
+        row = Branding(id=1, **asdict(branding.Brand()))
         db.add(row)
     return row
 
@@ -65,7 +88,9 @@ async def update_branding(
     current_user: User = Depends(deps.get_current_admin),
 ) -> Any:
     row = await _row_for_change(db)
-    row.name, row.show_name = body.name, body.show_name
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if value is not None or field == "tab_name":
+            setattr(row, field, value)
     admin_log.record(db, current_user, "branding.update", body.name)
     await db.commit()
     return _response(row)
@@ -94,6 +119,34 @@ async def remove_logo(
     row = await _row_for_change(db)
     row.logo_png = None
     admin_log.record(db, current_user, "branding.logo_removed")
+    await db.commit()
+    return _response(row)
+
+
+@router.put("/branding/icon", response_model=BrandingResponse)
+async def upload_icon(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_admin),
+) -> Any:
+    """L'icône de l'onglet du navigateur, indépendante du logo."""
+    content = await file.read(branding.MAX_UPLOAD_BYTES + 1)
+    icon = await asyncio.to_thread(branding.encode_icon, content)
+    row = await _row_for_change(db)
+    row.icon_png = icon
+    admin_log.record(db, current_user, "branding.icon")
+    await db.commit()
+    return _response(row)
+
+
+@router.delete("/branding/icon", response_model=BrandingResponse)
+async def remove_icon(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(deps.get_current_admin),
+) -> Any:
+    row = await _row_for_change(db)
+    row.icon_png = None
+    admin_log.record(db, current_user, "branding.icon_removed")
     await db.commit()
     return _response(row)
 

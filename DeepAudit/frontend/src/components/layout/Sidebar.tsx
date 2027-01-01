@@ -8,7 +8,7 @@ import { routeMetadata } from "@/app/navigation";
 import { useBranding } from "@/shared/context/BrandingContext";
 import { useAuth } from "@/shared/context/AuthContext";
 import { cn } from "@/shared/utils/utils";
-import BrandMark from "./BrandMark";
+import BrandMark, { alignClass } from "./BrandMark";
 import { version } from "../../../package.json";
 
 const icons: Record<string, LucideIcon> = {
@@ -56,7 +56,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen = false, o
       mobileOpen ? "visible translate-x-0" : "max-md:invisible max-md:-translate-x-full",
     )}>
       <Link to="/dashboard" onClick={onNavigate} aria-label={branding.name}
-        className={cn("flex h-12 shrink-0 items-center gap-2.5 bg-[#bf3a1c] px-3 text-white", collapsed && "md:justify-center md:px-0")}>
+        className={cn("flex h-12 shrink-0 items-center gap-2.5 bg-[#bf3a1c] px-3 text-white", alignClass[branding.menu_align], collapsed && "md:justify-center md:px-0")}>
         <BrandMark branding={branding} compact={collapsed} />
       </Link>
 

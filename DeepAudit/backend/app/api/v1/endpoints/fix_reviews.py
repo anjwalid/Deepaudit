@@ -480,7 +480,7 @@ async def report(
         fix_report.generate, review, project, await new_findings(db, review),
         author=(author.full_name or author.email) if author else "",
         base_date=(base.completed_at if base else task.completed_at if task else None),
-        locale=locale, logo_png=(await get_brand(db)).logo_png,
+        locale=locale, brand=await get_brand(db),
     )
     return Response(
         content=pdf, media_type="application/pdf",

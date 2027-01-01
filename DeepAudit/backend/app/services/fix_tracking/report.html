@@ -15,7 +15,9 @@
   p { margin: 0 0 1.5mm; } ul { margin: 0; padding-left: 5mm; } li { margin-bottom: .8mm; }
   .name { string-set: name content(); }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
-  .top img { width: 34mm; height: 13mm; object-fit: contain; object-position: right top; }
+  {% if logo_align == "left" %}.top { flex-direction: row-reverse; justify-content: flex-end; }
+  {% elif logo_align == "center" %}.top { flex-direction: column-reverse; align-items: stretch; gap: 4mm; } .top img { align-self: center; }{% endif %}
+  .top img { width: {{ 34 * logo_scale|default(1) }}mm; height: {{ 13 * logo_scale|default(1) }}mm; object-fit: contain; object-position: {{ logo_align|default("right") }} top; }
   .name { color: #555; font-size: 12pt; }
   .alert { background: #fdecea; color: #7a1710; padding: 3mm 4mm; margin-top: 5mm; font-weight: 700; }
   .sentence { font-size: 14pt; line-height: 1.35; margin: 7mm 0 5mm; }

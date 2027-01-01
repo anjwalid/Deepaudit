@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getBranding, type Branding } from "@/shared/api/administration";
+import { getBranding, type Branding, type BrandLayout } from "@/shared/api/administration";
 
-export const defaultBranding: Branding = { name: "DeepAudit", show_name: true, logo: null };
+export const defaultLayout: BrandLayout = {
+  menu_align: "left", login_align: "left", report_align: "right", logo_size: "medium", logo_white_background: true,
+};
+export const defaultBranding: Branding = { name: "DeepAudit", show_name: true, logo: null, icon: null, tab_name: null, ...defaultLayout };
 export const defaultLogo = "/logo_deepaudit.png";
 const cacheKey = "branding";
 

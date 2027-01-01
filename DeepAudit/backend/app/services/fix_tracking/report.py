@@ -13,6 +13,7 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader
 
 from app.models.fix_review import FixReviewStatus, FixVerdict
+from app.services.branding import Brand
 from app.services.code_review_report import _ASSETS, _LEVELS, _clean, _moment, _paragraphs, _snippet
 from app.services.code_review_report import _HERE as _REPORT_DIR
 from app.services.report_locale import ReportLocale
@@ -208,6 +209,7 @@ def render(context: dict[str, Any], logo_png: str | None = None) -> bytes:
 
 def generate(
     review: Any, project: Any, new: list[Any], *, author: str = "", base_date: datetime | None = None,
-    locale: str = "fr", logo_png: str | None = None,
+    locale: str = "fr", brand: Brand = Brand(),
 ) -> bytes:
-    return render(report_context(review, project, new, author=author, base_date=base_date, t=ReportLocale(locale)), logo_png)
+    context = report_context(review, project, new, author=author, base_date=base_date, t=ReportLocale(locale))
+    return render(context | brand.report_logo, brand.logo_png)

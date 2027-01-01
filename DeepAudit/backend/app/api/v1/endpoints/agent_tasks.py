@@ -1572,14 +1572,14 @@ async def generate_audit_report(
             for f in findings
             if f.critic_verdict != CriticVerdict.REJECTED_FP and f.status != FindingStatus.FALSE_POSITIVE
         ]
-        logo = (await get_brand(db)).logo_png
+        brand = await get_brand(db)
         if style == "attack":
-            pdf_bytes = await asyncio.to_thread(attack_report.generate, task, project, kept, locale=locale, logo_png=logo)
+            pdf_bytes = await asyncio.to_thread(attack_report.generate, task, project, kept, locale=locale, brand=brand)
         else:
             author = await db.get(User, task.created_by)
             pdf_bytes = await asyncio.to_thread(
                 code_review_report.generate, task, project,
-                (author.full_name or author.email) if author else "", kept, locale=locale, logo_png=logo,
+                (author.full_name or author.email) if author else "", kept, locale=locale, brand=brand,
             )
         return Response(
             content=pdf_bytes,

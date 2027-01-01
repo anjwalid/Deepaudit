@@ -172,16 +172,18 @@
 
   .cover-logo {
     position: absolute;
+    left: 11mm;
     right: 11mm;
     top: 8mm;
-    width: 31mm;
+    text-align: {{ logo_align|default("right") }};
     z-index: 2;
   }
 
   .cover-logo img {
-    width: 100%;
+    width: {{ 31 * logo_scale|default(1) }}mm;
     height: auto;
-    display: block;
+    display: inline-block;
+    {% if logo_align == "left" %}background: #ffffff; padding: 2mm; /* lisible sur la vague orange */{% endif %}
   }
 
   .right-bars {

@@ -15,6 +15,7 @@ from pygments.lexers import TextLexer, get_lexer_for_filename, guess_lexer
 from pygments.styles import get_style_by_name
 from pygments.util import ClassNotFound
 
+from app.services.branding import Brand
 from app.services.report_locale import ReportLocale
 
 _HERE = Path(__file__).parent
@@ -409,6 +410,7 @@ def generate(
     findings: list[dict[str, Any]],
     *,
     locale: str = "fr",
-    logo_png: str | None = None,
+    brand: Brand = Brand(),
 ) -> bytes:
-    return render(report_context(task, project, author, findings, ReportLocale(locale)), logo_png)
+    context = report_context(task, project, author, findings, ReportLocale(locale))
+    return render(context | brand.report_logo, brand.logo_png)

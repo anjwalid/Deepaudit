@@ -1,9 +1,23 @@
 import { apiClient } from "./serverClient";
 
-export interface Branding {
+export type LogoAlign = "left" | "center" | "right";
+export type LogoSize = "small" | "medium" | "large";
+
+export interface BrandLayout {
+  menu_align: LogoAlign;
+  login_align: LogoAlign;
+  report_align: LogoAlign;
+  logo_size: LogoSize;
+  logo_white_background: boolean;
+}
+
+export interface Branding extends BrandLayout {
   name: string;
   show_name: boolean;
   logo: string | null;
+  /** Onglet du navigateur. Sans icône propre, le logo est utilisé. */
+  icon: string | null;
+  tab_name: string | null;
 }
 
 export interface AdminEvent {
@@ -27,18 +41,18 @@ export async function getBranding() {
   return (await apiClient.get<Branding>("/branding")).data;
 }
 
-export async function updateBranding(input: Pick<Branding, "name" | "show_name">) {
+export async function updateBranding(input: Omit<Branding, "logo" | "icon">) {
   return (await apiClient.put<Branding>("/branding", input)).data;
 }
 
-export async function uploadLogo(file: File) {
+export async function uploadBrandImage(kind: "logo" | "icon", file: Blob) {
   const body = new FormData();
-  body.append("file", file);
-  return (await apiClient.put<Branding>("/branding/logo", body, { headers: { "Content-Type": "multipart/form-data" } })).data;
+  body.append("file", file, kind);
+  return (await apiClient.put<Branding>(`/branding/${kind}`, body, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 
-export async function removeLogo() {
-  return (await apiClient.delete<Branding>("/branding/logo")).data;
+export async function removeBrandImage(kind: "logo" | "icon") {
+  return (await apiClient.delete<Branding>(`/branding/${kind}`)).data;
 }
 
 export async function getAdminEvents(params: { skip: number; limit: number }) {

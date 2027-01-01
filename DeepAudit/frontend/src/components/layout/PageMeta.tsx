@@ -34,7 +34,8 @@ export default function PageMeta({
   const { t } = useTranslation();
   const { branding } = useBranding();
   const pageTitle = titleKey ? t(titleKey) : title;
-  const fullTitle = pageTitle && pageTitle !== branding.name ? `${pageTitle} - ${branding.name}` : branding.name;
+  const tabName = branding.tab_name || branding.name;
+  const fullTitle = pageTitle && pageTitle !== tabName ? `${pageTitle} - ${tabName}` : tabName;
   description ??= t("common:aiPoweredCodeAuditingForSecurityPerformanceAndCode");
   keywords ??= t("common:codeAuditCodeQualityAiAnalysisSecurityTestingPerformance");
 
@@ -62,7 +63,7 @@ export default function PageMeta({
       {/* 其他 */}
       <meta name="robots" content="index, follow" />
       <meta name="author" content={branding.name} />
-      <link rel="icon" type="image/png" href={branding.logo ?? defaultLogo} />
+      <link rel="icon" type="image/png" href={branding.icon ?? branding.logo ?? defaultLogo} />
       <link rel="canonical" href={url} />
     </Helmet>
   );

@@ -12,9 +12,9 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader
 
+from app.services.branding import Brand
 from app.services.code_review_report import (
     _ASSETS,
-    _HERE as _REPORT_DIR,
     _LEVELS,
     _ROLES,
     _clean,
@@ -26,6 +26,9 @@ from app.services.code_review_report import (
     _repository,
     _short,
     _snippet,
+)
+from app.services.code_review_report import (
+    _HERE as _REPORT_DIR,
 )
 from app.services.report_locale import ReportLocale
 
@@ -172,5 +175,5 @@ def render(context: dict[str, Any], logo_png: str | None = None) -> bytes:
     return output.getvalue()
 
 
-def generate(task: Any, project: Any, findings: list[dict[str, Any]], *, locale: str = "fr", logo_png: str | None = None) -> bytes:
-    return render(report_context(task, project, findings, ReportLocale(locale)), logo_png)
+def generate(task: Any, project: Any, findings: list[dict[str, Any]], *, locale: str = "fr", brand: Brand = Brand()) -> bytes:
+    return render(report_context(task, project, findings, ReportLocale(locale)) | brand.report_logo, brand.logo_png)

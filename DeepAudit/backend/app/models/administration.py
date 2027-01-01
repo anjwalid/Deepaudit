@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Column, DateTime, Index, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Index, Integer, String, Text, true
 from sqlalchemy.sql import func
 
 from app.db.base import Base
@@ -15,6 +15,14 @@ class Branding(Base):
     name = Column(String(40), nullable=False)
     show_name = Column(Boolean, nullable=False, default=True)
     logo_png = Column(Text, nullable=True)  # PNG réencodé, en base64
+    icon_png = Column(Text, nullable=True)  # onglet du navigateur, carré
+    tab_name = Column(String(40), nullable=True)
+    # left, center, right
+    menu_align = Column(String(6), nullable=False, default="left", server_default="left")
+    login_align = Column(String(6), nullable=False, default="left", server_default="left")
+    report_align = Column(String(6), nullable=False, default="right", server_default="right")
+    logo_size = Column(String(6), nullable=False, default="medium", server_default="medium")  # small, medium, large
+    logo_white_background = Column(Boolean, nullable=False, default=True, server_default=true())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
