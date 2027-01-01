@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.api import deps
 from app.api.v1.endpoints import auth, users, projects, tasks, scan, members, config, database, prompts, rules, agent_tasks, fix_reviews, schedules, ssh_keys, administration, ai_model, load
 
 api_router = APIRouter()
@@ -11,7 +13,8 @@ api_router.include_router(scan.router, prefix="/scan", tags=["scan"])
 api_router.include_router(ai_model.router, prefix="/model", tags=["model"])
 api_router.include_router(load.router, prefix="/load", tags=["load"])
 api_router.include_router(config.router, prefix="/config", tags=["config"])
-api_router.include_router(database.router, prefix="/database", tags=["database"])
+# Sauvegarde personnelle partielle et effacement définitif : réservés aux administrateurs.
+api_router.include_router(database.router, prefix="/database", tags=["database"], dependencies=[Depends(deps.get_current_admin)])
 api_router.include_router(prompts.router, prefix="/prompts", tags=["prompts"])
 api_router.include_router(rules.router, prefix="/rules", tags=["rules"])
 api_router.include_router(agent_tasks.router, prefix="/agent-tasks", tags=["agent-tasks"])

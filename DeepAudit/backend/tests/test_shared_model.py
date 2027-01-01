@@ -204,3 +204,12 @@ def test_the_migration_takes_over_an_undisputed_model(second, expected):
                 assert json.loads(row[0]) == {"llmProvider": "openai", "llmApiKey": "gAAAAAchiffree", "llmModel": expected}
             migration.downgrade()
         assert not sa.inspect(connection).has_table("shared_model")
+
+
+@pytest.mark.parametrize(("method", "path"), [
+    ("GET", "/database/export"), ("POST", "/database/import"), ("DELETE", "/database/clear"), ("GET", "/database/stats"), ("GET", "/database/health"),
+])
+async def test_personal_backup_and_erasing_are_for_administrators(rbac_client, method, path):
+    files = {"files": {"file": ("b.json", b"{}", "application/json")}} if method == "POST" else {}
+    assert (await rbac_client.request(method, path, headers=auth("member"), **files)).status_code == 403
+    assert (await rbac_client.request(method, path, **files)).status_code not in (401, 403)
