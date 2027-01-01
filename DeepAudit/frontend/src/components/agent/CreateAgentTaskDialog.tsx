@@ -16,7 +16,7 @@ import { AgentEngineOptions, AgentMetadataFields } from "@/components/agent/Agen
 import { api } from "@/shared/config/database";
 import { validateZipFile } from "@/features/projects/services/repoZipScan";
 import { getZipFileInfo, type ZipFileMeta } from "@/shared/utils/zipStorage";
-import { createAgentTask, type CreateAgentTaskRequest, type EngineMode } from "@/shared/api/agentTasks";
+import { createAgentTask, type CreateAgentTaskRequest, type EngineMode, type SandboxLevel } from "@/shared/api/agentTasks";
 import { isRepositoryProject } from "@/shared/utils/projectUtils";
 import { useAuth } from "@/shared/context/AuthContext";
 import { getProjectCapabilities } from "@/shared/utils/permissions";
@@ -47,6 +47,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
   const [archive, setArchive] = useState<ZipFileMeta | null>(null);
   const [replacement, setReplacement] = useState<File | null>(null);
   const [engine, setEngine] = useState<EngineMode>("standard");
+  const [sandbox, setSandbox] = useState<SandboxLevel>("sandbox");
   const [concurrency, setConcurrency] = useState("6");
   const [budget, setBudget] = useState("0");
   const [timeout, setTimeoutSeconds] = useState("0");
@@ -103,6 +104,7 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         name: name.trim() || translate("agent:whiteBoxAudit", { name: project.name }),
         description: description.trim() || undefined,
         engine_mode: engine,
+        verification_level: sandbox,
         max_concurrency: Number(concurrency),
         token_budget: Number(budget),
         timeout_seconds: Number(timeout),
@@ -183,6 +185,8 @@ function Configuration({ projects: available, loading, close, createStaticTask }
         <AgentEngineOptions
           engine={engine}
           onEngineChange={setEngine}
+          sandbox={sandbox}
+          onSandboxChange={setSandbox}
           concurrency={concurrency}
           onConcurrencyChange={setConcurrency}
           budget={budget}

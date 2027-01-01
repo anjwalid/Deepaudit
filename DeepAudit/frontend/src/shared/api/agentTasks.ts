@@ -12,6 +12,8 @@ import { EventSourceParserStream } from "eventsource-parser/stream";
 // ============ Types ============
 
 export type EngineMode = "standard" | "deep_joern" | "deep_codeql";
+/** Tout ; scanners sans essai d'attaque ; aucun conteneur. */
+export type SandboxLevel = "sandbox" | "analysis_only" | "no_sandbox";
 export type AuditProfile = "quick" | "standard" | "deep";
 export type VerificationTier = "tier_a_poc" | "tier_b_script" | "tier_c_static" | "legacy_verified" | "unverified";
 export type CriticVerdict = "accepted" | "downgraded" | "rejected_fp";
@@ -231,7 +233,7 @@ export interface CreateAgentTaskRequest {
   description?: string;
   audit_scope?: Record<string, unknown>;
   target_vulnerabilities?: string[];
-  verification_level?: "analysis_only" | "sandbox" | "generate_poc";
+  verification_level?: SandboxLevel;
   branch_name?: string;
   exclude_patterns?: string[];
   target_files?: string[];

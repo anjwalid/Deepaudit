@@ -352,5 +352,12 @@ export default {
   "webPage": "Page web",
   "whiteBoxAudit": "Audit par agents de {{name}}",
   "whiteBoxSecurityAudit": "Audit par agents",
-  "wontFix": "Ne sera pas corrigé"
+  "wontFix": "Ne sera pas corrigé",
+  "sandboxUse": "Sandbox",
+  "sandboxLevel_sandbox": "Complète (recommandé)",
+  "sandboxLevel_analysis_only": "Sans essai d'attaque",
+  "sandboxLevel_no_sandbox": "Aucune sandbox",
+  "sandboxHint_sandbox": "Scanners automatiques, recherche dans le code et essai des attaques sur une copie isolée.",
+  "sandboxHint_analysis_only": "Les scanners tournent, mais aucune attaque n'est essayée. Plus rapide, les failles sont vérifiées par lecture.",
+  "sandboxHint_no_sandbox": "Aucun conteneur Docker. Les agents lisent seulement le code : pas de scanners automatiques, donc plus de risque de manquer une faille.",
 };

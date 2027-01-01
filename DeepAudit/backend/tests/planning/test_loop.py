@@ -1,0 +1,251 @@
+"""La boucle : lancer à l'heure, une seule fois, un par un, et dire pourquoi quand rien ne part."""
+
+import asyncio
+import os
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import func, select
+
+from app.models import (
+    AgentTask,
+    AuditSchedule,
+    FixReview,
+    Project,
+    ProjectMember,
+    ScheduledRun,
+    User,
+)
+from app.services.audit_engine import persistence
+from app.services.planning import runner
+from tests.fix_tracking.piege import V1, V2
+from tests.fix_tracking.test_new_code import auditor
+
+
+async def audits(plan):
+    async with plan.sessions() as db:
+        return list(await db.scalars(select(AgentTask).where(AgentTask.id != "audit-v1").order_by(AgentTask.created_at)))
+
+
+async def test_one_audit_starts_at_its_time_with_its_choices(plan):
+    await plan.create(options={"verification_level": "no_sandbox", "token_budget": 5_000_000})
+    assert await plan.at(2030, 3, 4, 21, 59) == [] and await plan.runs() == []
+    await plan.at(2030, 3, 4, 22, 0)
+    [run], [task] = await plan.runs(), await audits(plan)
+    assert (run.status, run.reason, run.task_id) == ("done", None, task.id)
+    assert (task.status, task.verification_level, task.token_budget, task.created_by) == ("completed", "no_sandbox", 5_000_000, "owner")
+    # Terminé pour toujours : rien ne repart ensuite.
+    assert await plan.at(2030, 3, 5, 22, 0) == [] and len(await audits(plan)) == 1
+
+
+async def test_two_servers_start_it_only_once(plan):
+    await plan.create()
+    now = datetime(2030, 3, 4, 22, 0, tzinfo=UTC)
+    first, second = await asyncio.gather(runner.tick(plan.sessions, now), runner.tick(plan.sessions, now), return_exceptions=True)
+    started = [work for result in (first, second) if isinstance(result, list) for work in result]
+    for work in started:
+        await work
+    assert len(started) == 1 and len(await plan.runs()) == 1 and len(await audits(plan)) == 1
+
+
+@pytest.mark.parametrize(("hour", "status"), [(3, "done"), (4, "done"), (5, "missed")])
+async def test_server_off_at_the_planned_time(plan, hour, status):
+    await plan.create()
+    await plan.at(2030, 3, 5, hour, 0 if hour < 5 else 1)
+    [run] = await plan.runs()
+    assert run.status == status
+    if status == "missed":
+        assert "éteint" in run.reason and not await audits(plan)
+        await plan.call("PUT", f"/runs/{run.id}/launch", user="viewer", status=403)
+        await plan.call("PUT", f"/runs/{run.id}/launch")
+        await plan.at(2030, 3, 5, hour, 5)
+        assert (await plan.runs())[0].status == "done" and len(await audits(plan)) == 1
+        await plan.call("PUT", f"/runs/{run.id}/launch", status=409)
+
+
+async def test_a_long_stop_does_not_start_ten_audits(plan):
+    await plan.create(repeat="daily")
+    await plan.at(2030, 3, 12, 8, 0)
+    [run] = await plan.runs()
+    assert run.status == "missed" and runner.aware(run.planned_at).day == 11
+    async with plan.sessions() as db:
+        assert runner.aware((await db.scalar(select(AuditSchedule))).next_run_at) == datetime(2030, 3, 12, 22, tzinfo=UTC)
+
+
+async def second_project(plan, **values):
+    from tests.fix_tracking.piege import archive
+
+    async with plan.sessions() as db:
+        db.add(Project(id="bank", name="Banque", owner_id="owner", source_type="zip", **values))
+        await db.commit()
+    from app.core.security import create_access_token
+
+    answer = await plan.shop.client.post("/projects/bank/zip", files={"file": ("b.zip", archive(V1, ""))},
+                                         headers={"Authorization": f"Bearer {create_access_token('owner')}"})
+    assert answer.status_code == 200
+
+
+async def test_one_by_one_then_more_when_the_admin_allows_it(plan, monkeypatch):
+    await second_project(plan)
+    await plan.create()
+    await plan.create(project_id="bank")
+    started = await plan.at(2030, 3, 4, 22, 0, wait=False)
+    assert len(started) == 1 and [run.status for run in await plan.runs()].count("waiting") == 1
+    await started[0]
+    started = await plan.at(2030, 3, 4, 23, 0)
+    assert len(started) == 1 and {run.status for run in await plan.runs()} == {"done"}
+
+    monkeypatch.setattr(runner.settings, "PLANNING_MAX_PARALLEL", 2)
+    plan.clock.now = datetime(2030, 3, 5, 9, 0, tzinfo=UTC)
+    await plan.create(start_date="2030-03-05")
+    await plan.create(start_date="2030-03-05", project_id="bank")
+    assert len(await plan.at(2030, 3, 5, 22, 0)) == 2
+
+
+async def test_it_waits_while_the_same_project_is_being_audited(plan):
+    await plan.create()
+    async with plan.sessions() as db:
+        db.add(AgentTask(id="manual", project_id="shop", created_by="owner", status="running", engine_version="v2"))
+        await db.commit()
+    assert await plan.at(2030, 3, 4, 22, 0) == []
+    assert [run.status for run in await plan.runs()] == ["waiting"]
+    async with plan.sessions() as db:
+        (await db.get(AgentTask, "manual")).status = "completed"
+        await db.commit()
+    await plan.at(2030, 3, 4, 22, 30)
+    assert [run.status for run in await plan.runs()] == ["done"]
+
+
+async def test_repeated_audit_is_skipped_when_nothing_changed(plan):
+    await plan.create(repeat="daily")
+    await plan.at(2030, 3, 4, 22, 0)
+    [first] = await plan.runs()
+    assert (first.status, first.reason) == ("skipped", runner.UNCHANGED) and not plan.shop.ai.service.tasks  # aucune IA
+    await plan.shop.upload(V2)
+    await plan.at(2030, 3, 5, 22, 0)
+    await plan.at(2030, 3, 6, 22, 0)
+    assert [run.status for run in await plan.runs()] == ["skipped", "done", "skipped"] and len(await audits(plan)) == 1
+    # « Lancer maintenant » le fait quand même.
+    await plan.call("PUT", f"/runs/{first.id}/launch")
+    await plan.at(2030, 3, 6, 23, 0)
+    assert len(await audits(plan)) == 2
+
+
+async def test_repeated_follow_up_goes_from_version_to_version(plan):
+    await plan.create(repeat="daily", kind="follow_up", options={"verification_level": "analysis_only"})
+    await plan.at(2030, 3, 4, 22, 0)
+    async with plan.sessions() as db:
+        assert await db.scalar(select(func.count(FixReview.id))) == 0
+    await plan.shop.upload(V2)
+    await plan.at(2030, 3, 5, 22, 0)
+    runs = await plan.runs()
+    assert [(run.status, run.reason) for run in runs] == [("skipped", runner.UNCHANGED), ("done", None)]
+    async with plan.sessions() as db:
+        review = await db.get(FixReview, runs[1].review_id)
+        assert (review.status, review.mode, review.base_task_id, review.sandbox_scope) == ("completed", "both", "audit-v1", "none")
+    await plan.at(2030, 3, 6, 22, 0)
+    assert (await plan.runs())[-1].status == "skipped"
+    await plan.shop.upload(V1)
+    plan.shop.ai.use(hunt=auditor())
+    await plan.at(2030, 3, 7, 22, 0)
+    async with plan.sessions() as db:
+        latest = await db.get(FixReview, (await plan.runs())[-1].review_id)
+    assert latest.base_review_id == review.id
+
+
+async def test_first_follow_up_of_a_new_project_is_a_full_audit(plan):
+    await second_project(plan)
+    await plan.create(project_id="bank", kind="follow_up", repeat="daily")
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "done" and run.task_id and not run.review_id
+
+
+@pytest.mark.parametrize("trouble", ["rights", "account", "trash"])
+async def test_lost_rights_stop_the_planning_and_say_why(plan, trouble):
+    await plan.create(user="member", repeat="daily")
+    async with plan.sessions() as db:
+        if trouble == "rights":
+            await db.delete(await db.scalar(select(ProjectMember).where(ProjectMember.user_id == "member")))
+        elif trouble == "account":
+            (await db.get(User, "member")).is_active = False
+        else:
+            (await db.get(Project, "shop")).is_active = False
+        await db.commit()
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    async with plan.sessions() as db:
+        schedule = await db.scalar(select(AuditSchedule))
+    assert run.status == "failed" and run.reason == schedule.stop_reason and not schedule.enabled and schedule.next_run_at is None
+    assert not await audits(plan)
+    assert await plan.at(2030, 3, 5, 22, 0) == []
+
+
+async def test_a_failed_audit_says_why_and_does_not_block_the_next(plan, monkeypatch):
+    def broken(**_):
+        raise RuntimeError("modèle injoignable")
+
+    await plan.create()
+    monkeypatch.setattr(persistence, "LLMService", broken)
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "failed" and run.reason
+    plan.shop.ai.use(hunt=auditor())
+    await plan.create(start_date="2030-03-05")
+    await plan.at(2030, 3, 5, 22, 0)
+    assert (await plan.runs())[-1].status == "done"
+
+
+async def test_missing_code_is_explained(plan):
+    async with plan.sessions() as db:
+        db.add(Project(id="empty", name="Vide", owner_id="owner", source_type="zip"))
+        await db.commit()
+    await plan.create(project_id="empty")
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "failed" and run.reason
+
+
+@pytest.mark.parametrize("kind", ["audit", "follow_up"])
+async def test_maximum_duration_stops_and_keeps_the_work(plan, monkeypatch, kind):
+    async def slow(*_):
+        await asyncio.sleep(30)
+
+    await plan.create(kind=kind, options={"max_minutes": 7})
+    await plan.shop.upload(V2)
+    plan.shop.ai.use(slow, slow)
+    monkeypatch.setattr(runner, "MINUTE", 0.2)
+    await plan.at(2030, 3, 4, 22, 0)
+    [run] = await plan.runs()
+    assert run.status == "failed" and "Durée maximale" in run.reason
+    async with plan.sessions() as db:
+        work = await db.get(AgentTask, run.task_id) if kind == "audit" else await db.get(FixReview, run.review_id)
+    assert work.status == "cancelled"
+
+
+async def test_restart_during_an_audit_frees_the_queue(plan):
+    await plan.create()
+    async with plan.sessions() as db:
+        db.add(ScheduledRun(id="lost", project_id="shop", created_by="owner", kind="audit", planned_at=datetime(2030, 3, 3, tzinfo=UTC),
+                            status="running", owner={"worker_instance": 12345, "worker_pid": os.getpid()}))
+        await db.commit()
+    await plan.at(2030, 3, 4, 22, 0)
+    lost, run = await plan.runs()
+    assert lost.status == "failed" and "redémarrage" in lost.reason and run.status == "done"
+
+
+async def test_the_loop_survives_a_database_problem(monkeypatch):
+    calls = []
+
+    async def tick():
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("base injoignable")
+
+    monkeypatch.setattr(runner, "tick", tick)
+    monkeypatch.setattr(runner, "EVERY_SECONDS", 0.01)
+    loop = asyncio.create_task(runner.planning_loop())
+    await asyncio.sleep(0.1)
+    loop.cancel()
+    assert len(calls) > 2
+

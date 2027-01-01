@@ -48,6 +48,7 @@ export default {
   "replay": "Replay attacks in the sandbox",
   "scope_high": "Critical and high flaws",
   "scope_all": "All flaws (slower)",
+  "scope_off": "Never, and no sandbox at all",
   "scope_none": "Never, code reading only",
   "budget": "Token limit",
   "budgetHint": "Leave empty for no limit.",

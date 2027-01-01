@@ -113,6 +113,7 @@ class AgentTaskCreate(BaseModel):
     max_concurrency: int = Field(6, ge=1, le=16)
     audit_scope: dict[str, Any] | None = None
     target_vulnerabilities: list[str] | None = None
+    # sandbox : tout ; analysis_only : scanners sans essai d'attaque ; no_sandbox : aucun conteneur.
     verification_level: str = Field("sandbox")
     branch_name: str | None = None
     exclude_patterns: list[str] | None = None
@@ -669,8 +670,19 @@ async def create_agent_task(
     project, _ = await require_project_permission(
         db, request.project_id, current_user, ProjectPermission.SCAN
     )
+    task = await add_agent_task(db, project, request, current_user)
+    background_tasks.add_task(_execute_agent_task, task.id)
+    logger.info("Created v2 agent task %s for project %s", task.id, project.name)
+    return task
+
+
+async def add_agent_task(db: AsyncSession, project: Project, request: AgentTaskCreate, current_user: User) -> AgentTask:
+    """Enregistrer un audit prêt à partir. Sert au bouton « Lancer » et au planning."""
     if request.branch_name and not validate_branch_name(request.branch_name):
         raise HTTPException(status_code=400, detail="Nom de branche non valide")
+
+    if request.verification_level == "no_sandbox" and request.engine_mode != EngineMode.STANDARD:
+        raise HTTPException(status_code=400, detail="L'analyse approfondie a besoin de la sandbox. Choisissez l'audit normal pour lancer sans sandbox.")
 
     await quotas.consume(db, current_user, quotas.AUDIT)
     task = AgentTask(
@@ -700,9 +712,6 @@ async def create_agent_task(
     db.add(task)
     await db.commit()
     await db.refresh(task)
-
-    background_tasks.add_task(_execute_agent_task, task.id)
-    logger.info("Created v2 agent task %s for project %s", task.id, project.name)
     return task
 
 

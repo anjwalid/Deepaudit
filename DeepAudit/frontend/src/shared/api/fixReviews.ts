@@ -7,7 +7,7 @@ import { apiClient } from "./serverClient";
 export type FixVerdict = "fixed" | "still_present" | "needs_review";
 export type FixReviewStatus = "preparing" | "ready" | "running" | "completed" | "failed" | "cancelled";
 export type FixReviewMode = "both" | "fixes" | "new";
-export type SandboxScope = "high" | "all" | "none";
+export type SandboxScope = "high" | "all" | "none" | "off";
 
 export interface FixCounts extends Record<FixVerdict, number> {
   total: number; unchecked: number; regressions: number; new: number;

@@ -78,7 +78,7 @@ describe("v2 task configuration", () => {
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0][0]).toEqual({
       project_id: "project", name: "Audit par agents de Example", description: undefined, branch_name: "release",
-      engine_mode: "deep_codeql", max_concurrency: 6, token_budget: 0, timeout_seconds: 0,
+      engine_mode: "deep_codeql", verification_level: "sandbox", max_concurrency: 6, token_budget: 0, timeout_seconds: 0,
       target_files: ["src/a,b.ts", "src/b.ts"], target_vulnerabilities: ["weak_crypto"],
       exclude_patterns: ["node_modules/**", ".git/**", "dist/**", "build/**", "*.log"],
     });

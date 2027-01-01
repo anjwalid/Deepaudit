@@ -42,6 +42,12 @@ const entries = [
     visible: true,
   },
   {
+    titleKey: "common:planning",
+    path: "/planning",
+    page: "Planning",
+    visible: true,
+  },
+  {
     titleKey: "common:taskDetails",
     path: "/tasks/:id",
     page: "TaskDetail",

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { uiLocale } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { EngineMode } from "@/shared/api/agentTasks";
+import type { EngineMode, SandboxLevel } from "@/shared/api/agentTasks";
 import { cn } from "@/shared/utils/utils";
 
 export interface AgentEngineConfigValues {
@@ -25,6 +25,8 @@ interface AgentEngineOptionsProps {
   onBudgetChange: (value: string) => void;
   timeout: string;
   onTimeoutChange: (value: string) => void;
+  sandbox?: SandboxLevel;
+  onSandboxChange?: (value: SandboxLevel) => void;
   disabled?: boolean;
   /** Champs ajoutés dans les options avancées. */
   children?: ReactNode;
@@ -39,6 +41,8 @@ export function AgentEngineOptions({
   onBudgetChange,
   timeout,
   onTimeoutChange,
+  sandbox = "sandbox",
+  onSandboxChange,
   disabled = false,
   children,
 }: AgentEngineOptionsProps) {
@@ -103,7 +107,11 @@ export function AgentEngineOptions({
         name="engine_mode"
         value={item.id}
         checked={engine === item.id}
-        onChange={() => onEngineChange(item.id)}
+        onChange={() => {
+          onEngineChange(item.id);
+          // L'analyse approfondie tourne dans la sandbox : on ne peut pas demander l'une sans l'autre.
+          if (item.id !== "standard" && sandbox === "no_sandbox") onSandboxChange?.("analysis_only");
+        }}
         disabled={disabled}
       />
       <span className="min-w-0">
@@ -137,6 +145,16 @@ export function AgentEngineOptions({
           </p>
         )}
       </fieldset>
+
+      {onSandboxChange && <div className="space-y-1.5">
+        <label htmlFor="sandbox-level" className="block text-sm font-semibold">{translate("agent:sandboxUse")}</label>
+        <select id="sandbox-level" value={sandbox} disabled={disabled} onChange={event => onSandboxChange(event.target.value as SandboxLevel)}
+          aria-describedby="sandbox-level-hint" className="h-9 w-full rounded-sm border border-input bg-card px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          {(["sandbox", "analysis_only", "no_sandbox"] as const).map(level => <option key={level} value={level} disabled={level === "no_sandbox" && engine !== "standard"}>
+            {translate(`agent:sandboxLevel_${level}`)}</option>)}
+        </select>
+        <p id="sandbox-level-hint" className="text-sm text-muted-foreground">{translate(`agent:sandboxHint_${sandbox}`)}</p>
+      </div>}
 
       {/* Un champ refusé dans une zone fermée bloquerait l'envoi sans explication : elle s'ouvre. */}
       <details

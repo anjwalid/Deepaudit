@@ -5,6 +5,7 @@ import { routeMetadata } from "@/app/navigation";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { ThemeToggleCompact } from "@/components/ui/theme-toggle";
 import { useBranding } from "@/shared/context/BrandingContext";
+import PlanningLink from "./PlanningLink";
 import { useAuth } from "@/shared/context/AuthContext";
 
 export default function TopBar({ onMenu }: { onMenu: () => void }) {
@@ -22,6 +23,7 @@ export default function TopBar({ onMenu }: { onMenu: () => void }) {
     </button>
     <Title className="mr-auto min-w-0 truncate text-lg font-semibold">{route ? translate(route.titleKey) : branding.name}</Title>
     <LanguageToggle compact />
+    <PlanningLink />
     <ThemeToggleCompact />
     <Link to="/account" title={translate("common:account")} aria-label={translate("common:account")}
       className="flex h-9 items-center gap-2 px-2 text-sm hover:bg-muted">

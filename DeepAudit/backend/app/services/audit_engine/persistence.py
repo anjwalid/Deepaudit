@@ -1517,8 +1517,10 @@ async def run_v2_task_worker(
                 "target_files": task.target_files,
                 "target_vulnerabilities": task.target_vulnerabilities,
                 "verification_level": "static"
-                if (task.verification_level or "sandbox") == "analysis_only"
+                if (task.verification_level or "sandbox") in ("analysis_only", "no_sandbox")
                 else "sandbox",
+                # Choix de la personne : aucun conteneur, même pour les scanners.
+                "use_sandbox": task.verification_level != "no_sandbox",
                 "branch_name": task.branch_name,
                 "created_by": task.created_by,
                 "follow_up": (task.audit_scope or {}).get("follow_up"),
@@ -1617,6 +1619,7 @@ async def run_v2_task_worker(
                     audit_profile=task_meta["audit_profile"],
                     engine_mode=task_meta["engine_mode"],
                     verification_level=task_meta["verification_level"],
+                    use_sandbox=task_meta["use_sandbox"],
                     max_concurrency=task_meta["max_concurrency"],
                     token_budget=task_meta["token_budget"],
                     output_language=other_cfg.get("outputLanguage") or settings.OUTPUT_LANGUAGE,

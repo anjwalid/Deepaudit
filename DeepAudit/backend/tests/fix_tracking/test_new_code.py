@@ -10,7 +10,7 @@ from app.services.audit_engine.intelligence import CodeIndex
 from app.services.fix_tracking.compare import compare, focus_files
 from app.services.fix_tracking.manifest import build_manifest
 
-from .faux import good_agent
+from .faux import NoSandbox, good_agent
 from .piege import V1, V2, write
 from .test_review_flow import TITLES, checked, create, verdicts
 
@@ -226,3 +226,33 @@ async def test_old_commit_of_an_unsupported_or_wrong_repository_is_refused(monke
         with pytest.raises(RuntimeError, match="ancienne version"):
             await workspace_loader.load_project_workspace(project, "essai-commit", commit=commit)
     workspace_loader.cleanup_workspace("essai-commit")
+
+
+async def test_audit_without_sandbox_never_starts_a_container(shop, monkeypatch):
+    """Le choix « Aucune sandbox » au lancement : ni conteneur, ni scanner, ni outil d'attaque, et pas d'alerte."""
+    from app.models import AgentEvent
+    from app.services.audit_engine.agents import orchestrator
+    from app.services.audit_engine.persistence import run_v2_task_worker
+
+    started = []
+    for level, expected in (("no_sandbox", 0), ("analysis_only", 1)):
+        started.clear()
+        shop.ai.use(good_agent, auditor())
+        monkeypatch.setattr(orchestrator, "PersistentSandbox", lambda spec: started.append(spec) or NoSandbox(spec))
+        async with shop.sessions() as db:
+            db.add(AgentTask(id=level, project_id="shop", created_by="owner", status="pending", engine_version="v2", verification_level=level, max_concurrency=2))
+            await db.commit()
+        await run_v2_task_worker(level, shop.sessions)
+        async with shop.sessions() as db:
+            assert (await db.get(AgentTask, level)).status == "completed"
+            warned = [e.message for e in await db.scalars(select(AgentEvent).where(AgentEvent.task_id == level)) if "Sandbox unavailable" in (e.message or "")]
+        assert len(started) == expected and len(warned) == expected
+        assert not any("sandbox_exec" in tools for _, _, _, tools in shop.ai.service.tasks)
+
+
+async def test_deep_analysis_refuses_to_run_without_sandbox(shop, rbac_client):
+    from app.core.security import create_access_token
+
+    body = {"project_id": "shop", "engine_mode": "deep_joern", "verification_level": "no_sandbox"}
+    answer = await rbac_client.post("/agent-tasks/", json=body, headers={"Authorization": f"Bearer {create_access_token('owner')}"})
+    assert answer.status_code == 400 and "sandbox" in answer.json()["detail"]

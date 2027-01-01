@@ -48,6 +48,7 @@ export default {
   "replay": "Rejouer les attaques dans la sandbox",
   "scope_high": "Failles critiques et élevées",
   "scope_all": "Toutes les failles (plus long)",
+  "scope_off": "Jamais, et aucune sandbox",
   "scope_none": "Jamais, lecture du code seulement",
   "budget": "Limite de tokens",
   "budgetHint": "Laissez vide pour ne pas mettre de limite.",

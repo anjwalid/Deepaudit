@@ -187,7 +187,7 @@ function Preview({ review, canScan, busy, act, discard }: {
       <div className="flex flex-wrap gap-x-6 gap-y-4">
         <div className="space-y-1.5"><Label htmlFor="follow-scope">{t("followUp:replay")}</Label>
           <FilterSelect id="follow-scope" className="block" value={scope} disabled={busy} onChange={event => setScope(event.target.value as SandboxScope)}>
-            {(["high", "all", "none"] as const).map(value => <option key={value} value={value}>{t(`followUp:scope_${value}`)}</option>)}
+            {(["high", "all", "none", "off"] as const).map(value => <option key={value} value={value}>{t(`followUp:scope_${value}`)}</option>)}
           </FilterSelect></div>
         <div className="space-y-1.5"><Label htmlFor="follow-budget">{t("followUp:budget")}</Label>
           <Input id="follow-budget" type="number" min={1000} max={200000000} className="w-48" value={budget} disabled={busy} onChange={event => setBudget(event.target.value)} />

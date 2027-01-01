@@ -43,6 +43,7 @@ export default {
   "apiRequestFailed": "API request failed: {{method}} {{url}} ({{status}})",
   "auditProgress": "Audit progress",
   "auditRules": "Audit Rules",
+  "planning": "Planning",
   "auditTasks": "Audit Tasks",
   "authenticationError": "Authentication error",
   "averageQualityScore": "Average quality score",

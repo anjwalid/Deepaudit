@@ -42,6 +42,7 @@ import { ProjectIssuesTab } from "@/pages/project-detail/components/ProjectIssue
 import AuditTable from "@/components/audit/AuditTable";
 import { Panel } from "@/components/layout/Panel";
 import { ProjectFollowUpTab } from "@/pages/project-detail/components/ProjectFollowUpTab";
+import { ProjectPlanningTab } from "@/pages/project-detail/components/ProjectPlanningTab";
 import { ProjectTasksTab } from "@/pages/project-detail/components/ProjectTasksTab";
 import { ProjectStatsCards, type ProjectCombinedStats } from "@/pages/project-detail/components/ProjectStatsCards";
 
@@ -66,7 +67,7 @@ export default function ProjectDetail() {
     repository_type: "github",
     default_branch: "main"
   });
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "overview");
   useEffect(() => {
     if (activeTab === "settings" && !caps.can_edit) setActiveTab("overview");
   }, [activeTab, caps.can_edit]);
@@ -564,6 +565,7 @@ export default function ProjectDetail() {
               ["tasks", "common:auditTasks"],
               ["issues", "projects:issueManagement"],
               ["follow-up", "followUp:tab"],
+              ["planning", "common:planning"],
               ["members", "projects:members"],
               ...(caps.can_edit ? [["settings", "projects:projectSettings"]] : []),
             ].map(([value, label]) => (
@@ -621,6 +623,10 @@ export default function ProjectDetail() {
 
         <TabsContent value="follow-up" className="mt-2">
           <ProjectFollowUpTab key={project.id} project={project} caps={caps} agentTasks={agentTasks} />
+        </TabsContent>
+
+        <TabsContent value="planning" className="mt-2">
+          <ProjectPlanningTab key={project.id} project={project} caps={caps} />
         </TabsContent>
 
         <TabsContent value="members" className="mt-2">

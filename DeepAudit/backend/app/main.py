@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import os
@@ -21,6 +22,7 @@ from app.services.audit_engine.persistence import (
     worker_presence,
 )
 from app.services.fix_tracking.worker import recover_interrupted_reviews
+from app.services.planning.runner import planning_loop
 from app.services.scanner import record_scan_failure, task_control
 
 # 配置日志
@@ -172,7 +174,13 @@ async def lifespan(app: FastAPI):
         await init_db(db)
         await recover_interrupted_v2_tasks(db, first_worker=first_worker)
         await _log_startup_services()
-        yield
+        planning = asyncio.create_task(planning_loop()) if settings.PLANNING_ENABLED else None
+        try:
+            yield
+        finally:
+            if planning is not None:
+                planning.cancel()
+                await asyncio.gather(planning, return_exceptions=True)
 
     logger.info("Backend DeepAudit arrêté")
 

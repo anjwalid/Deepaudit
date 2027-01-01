@@ -49,7 +49,7 @@ import { toast } from "sonner";
 import { api } from "@/shared/config/database";
 import { getRuleSets, type AuditRuleSet } from "@/shared/api/rules";
 import { getPromptTemplates, type PromptTemplate } from "@/shared/api/prompts";
-import { createAgentTask, type EngineMode } from "@/shared/api/agentTasks";
+import { createAgentTask, type EngineMode, type SandboxLevel } from "@/shared/api/agentTasks";
 
 import { useProjects } from "./hooks/useTaskForm";
 import { useZipFile, formatFileSize } from "./hooks/useZipFile";
@@ -107,6 +107,7 @@ export default function CreateTaskDialog({
 
   const [auditMode, setAuditMode] = useState<AuditMode>("agent");
   const [engineMode, setEngineMode] = useState<EngineMode>("standard");
+  const [sandboxLevel, setSandboxLevel] = useState<SandboxLevel>("sandbox");
   const [maxConcurrency, setMaxConcurrency] = useState("6");
   const [tokenBudget, setTokenBudget] = useState("0");
   const [timeoutSeconds, setTimeoutSeconds] = useState("0");
@@ -198,6 +199,7 @@ export default function CreateTaskDialog({
       setSearchTerm("");
       setShowAdvanced(false);
       setEngineMode("standard");
+      setSandboxLevel("sandbox");
       setMaxConcurrency("6");
       setTokenBudget("0");
       setTimeoutSeconds("0");
@@ -256,6 +258,7 @@ export default function CreateTaskDialog({
           name: taskName.trim() || translate("agent:whiteBoxAudit", { name: selectedProject.name }),
           description: taskDescription.trim() || undefined,
           engine_mode: engineMode,
+          verification_level: sandboxLevel,
           max_concurrency: parsedConcurrency,
           token_budget: parsedBudget,
           timeout_seconds: parsedTimeout,
@@ -482,6 +485,8 @@ export default function CreateTaskDialog({
                     onBudgetChange={setTokenBudget}
                     timeout={timeoutSeconds}
                     onTimeoutChange={setTimeoutSeconds}
+                    sandbox={sandboxLevel}
+                    onSandboxChange={setSandboxLevel}
                     disabled={creating}
                   />
                 )}

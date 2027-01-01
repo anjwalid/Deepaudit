@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import {
-  Bot, FolderGit2, LayoutDashboard, ListTodo, MessageSquare, PanelLeftClose, PanelLeftOpen,
+  Bot, CalendarDays, FolderGit2, LayoutDashboard, ListTodo, MessageSquare, PanelLeftClose, PanelLeftOpen,
   Settings, Shield, Trash2, Users, Zap, type LucideIcon,
 } from "lucide-react";
 import { routeMetadata } from "@/app/navigation";
@@ -17,6 +17,7 @@ const icons: Record<string, LucideIcon> = {
   "/projects": FolderGit2,
   "/instant-analysis": Zap,
   "/audit-tasks": ListTodo,
+  "/planning": CalendarDays,
   "/audit-rules": Shield,
   "/prompts": MessageSquare,
   "/settings": Settings,
@@ -26,7 +27,7 @@ const icons: Record<string, LucideIcon> = {
 
 export const navigationGroups = [
   { titleKey: "common:navMonitoring", paths: ["/dashboard"] },
-  { titleKey: "common:navAudits", paths: ["/", "/audit-tasks", "/projects", "/instant-analysis"] },
+  { titleKey: "common:navAudits", paths: ["/", "/audit-tasks", "/planning", "/projects", "/instant-analysis"] },
   { titleKey: "common:navPolicies", paths: ["/audit-rules", "/prompts"] },
   { titleKey: "common:navAdministration", paths: ["/settings", "/admin", "/recycle-bin"] },
 ];

@@ -17,12 +17,14 @@ from app.models import (
     AuditIssue,
     AuditRule,
     AuditRuleSet,
+    AuditSchedule,
     AuditTask,
     FixReview,
     InstantAnalysis,
     Project,
     ProjectMember,
     PromptTemplate,
+    ScheduledRun,
     User,
     UserConfig,
 )
@@ -298,7 +300,7 @@ async def _reassign_work(
                 path = zip_storage.get_project_zip_meta_path(project_id)
                 _write_zip_metadata(path, {**meta, "owner_id": target_id})
                 rollback.callback(_write_zip_metadata, path, meta)
-    for model in (AuditTask, AgentTask, FixReview):
+    for model in (AuditTask, AgentTask, FixReview, AuditSchedule, ScheduledRun):
         await db.execute(
             update(model).where(model.created_by == user_id).values(created_by=target_id)
         )
@@ -352,6 +354,8 @@ async def delete_user(
                     select(AuditTask.id).where(AuditTask.created_by == user_id).exists(),
                     select(AgentTask.id).where(AgentTask.created_by == user_id).exists(),
                     select(FixReview.id).where(FixReview.created_by == user_id).exists(),
+                    select(AuditSchedule.id).where(AuditSchedule.created_by == user_id).exists(),
+                    select(ScheduledRun.id).where(ScheduledRun.created_by == user_id).exists(),
                 )
             )
         ):

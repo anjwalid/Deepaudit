@@ -64,6 +64,10 @@ class ReviewError(ValueError):
     """Un problème que l'utilisateur peut comprendre et corriger."""
 
 
+class _NoSandbox(Exception):
+    """La personne a choisi de ne pas utiliser de conteneur."""
+
+
 class _Stopped(asyncio.CancelledError):
     """Le suivi a été arrêté ou repris ailleurs."""
 
@@ -303,12 +307,16 @@ async def _open_workspace(review: FixReview, root: str, bundle: dict, llm: LLMSe
             languages = sorted(repo.languages, key=lambda name: (-repo.languages[name], name))
             sandbox = None
             try:
+                if review.sandbox_scope == "off":
+                    raise _NoSandbox
                 chosen = await asyncio.to_thread(SandboxImageRouter().route, languages)
                 sandbox = PersistentSandbox(SandboxSpec(
                     task_id=review.id, profile=chosen.profile, image=chosen.image, labels={"deepaudit.run_id": review.run_id},
                 ))
                 stack.push_async_callback(sandbox.close)
                 await sandbox.start(Path(root))
+            except _NoSandbox:
+                pass
             except (DockerException, OSError, RuntimeError) as exc:
                 sandbox = None
                 logger.warning("Suivi %s sans sandbox : %s", review.id, exc)
@@ -439,7 +447,7 @@ async def _audit_changes(session_factory, review: FixReview, run_id: str, projec
                         for key in ("routes_added", "routes_removed", "functions", "added", "deleted")
                     },
                 },
-                verification_level="analysis_only" if review.sandbox_scope == "none" else "sandbox",
+                verification_level={"none": "analysis_only", "off": "no_sandbox"}.get(review.sandbox_scope, "sandbox"),
                 branch_name=review.branch_name, created_by=review.created_by,
                 # NULL explicite : sinon les anciens plafonds par défaut de la table s'appliquent.
                 token_budget=left or null(), timeout_seconds=null(), security_score=None,

@@ -43,6 +43,7 @@ export default {
   "apiRequestFailed": "Échec de la requête API : {{method}} {{url}} ({{status}})",
   "auditProgress": "Progression de l'audit",
   "auditRules": "Règles d'audit",
+  "planning": "Planning",
   "auditTasks": "Tâches d'audit",
   "authenticationError": "Erreur d'authentification",
   "averageQualityScore": "Score de qualité moyen",

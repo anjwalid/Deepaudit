@@ -58,7 +58,8 @@ from app.services.fix_tracking.worker import (
 router = APIRouter()
 
 Mode = Literal["both", "fixes", "new"]
-SandboxScope = Literal["high", "all", "none"]
+# off : aucun conteneur, même pour chercher dans le code.
+SandboxScope = Literal["high", "all", "none", "off"]
 
 
 class ReviewCreate(BaseModel):
@@ -189,6 +190,14 @@ async def create_review(
     current_user: User = Depends(deps.get_current_user),
 ) -> dict[str, Any]:
     """Créer un suivi et comparer les versions. Aucune IA n'est appelée avant le lancement."""
+    review_id = await add_review(db, body, current_user)
+    review, _ = await _review(db, review_id, current_user)
+    _launch(background_tasks, prepare_review, review_id)
+    return await _detail(db, review)
+
+
+async def add_review(db: AsyncSession, body: ReviewCreate, current_user: User) -> str:
+    """Enregistrer un suivi à préparer. Sert à l'onglet « Suivi » et au planning."""
     if bool(body.base_task_id) == bool(body.base_review_id):
         raise HTTPException(status_code=400, detail="Choisissez la version de départ")
     if body.branch_name and not validate_branch_name(body.branch_name):
@@ -235,9 +244,7 @@ async def create_review(
     ]
     db.add(review)
     await db.commit()
-    review, _ = await _review(db, review.id, current_user)
-    _launch(background_tasks, prepare_review, review.id)
-    return await _detail(db, review)
+    return review.id
 
 
 @router.get("/")
@@ -318,6 +325,14 @@ async def start_review(
     current_user: User = Depends(deps.get_current_user),
 ) -> dict[str, Any]:
     review, _ = await _review(db, review_id, current_user, ProjectPermission.SCAN)
+    await begin_review(db, review, current_user, body)
+    _launch(background_tasks, run_review, review_id)
+    review, _ = await _review(db, review_id, current_user)
+    return await _detail(db, review)
+
+
+async def begin_review(db: AsyncSession, review: FixReview, current_user: User, body: ReviewStart) -> None:
+    """Vérifier les choix et réserver le suivi. L'appelant lance ensuite `run_review`."""
     changes = review.changes or {}
     if review.status != FixReviewStatus.READY:
         raise HTTPException(status_code=409, detail="Ce suivi ne peut pas être lancé maintenant")
@@ -335,9 +350,6 @@ async def start_review(
         db, review, (FixReviewStatus.READY,), mode=body.mode, sandbox_scope=body.sandbox_scope,
         token_budget=quotas.cap_token_budget(current_user, body.token_budget) or None,
     )
-    _launch(background_tasks, run_review, review_id)
-    review, _ = await _review(db, review_id, current_user)
-    return await _detail(db, review)
 
 
 @router.post("/{review_id}/resume")
@@ -394,11 +406,15 @@ async def delete_review(
     await require_task_mutation_permission(db, review.project_id, review.created_by, current_user)
     if review.status == FixReviewStatus.RUNNING:
         raise HTTPException(status_code=409, detail="Arrêtez d'abord ce suivi")
-    if manifest := await db.get(CodeManifest, review_id):
-        await db.delete(manifest)
-    await db.delete(review)
+    await remove_review(db, review)
     await db.commit()
     return {"message": "Suivi supprimé"}
+
+
+async def remove_review(db: AsyncSession, review: FixReview) -> None:
+    if manifest := await db.get(CodeManifest, review.id):
+        await db.delete(manifest)
+    await db.delete(review)
 
 
 @router.post("/{review_id}/items/{item_id}/retry")

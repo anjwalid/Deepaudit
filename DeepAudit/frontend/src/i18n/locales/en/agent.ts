@@ -352,5 +352,12 @@ export default {
   "webPage": "Web page",
   "whiteBoxAudit": "{{name}} Agent Audit",
   "whiteBoxSecurityAudit": "Agent Audit",
-  "wontFix": "Won't fix"
+  "wontFix": "Won't fix",
+  "sandboxUse": "Sandbox",
+  "sandboxLevel_sandbox": "Full (recommended)",
+  "sandboxLevel_analysis_only": "No attack tests",
+  "sandboxLevel_no_sandbox": "No sandbox",
+  "sandboxHint_sandbox": "Automatic scanners, code search and attack tests on an isolated copy.",
+  "sandboxHint_analysis_only": "Scanners run, but no attack is tested. Faster, flaws are checked by reading.",
+  "sandboxHint_no_sandbox": "No Docker container. Agents only read the code: no automatic scanners, so a flaw is more likely to be missed.",
 };

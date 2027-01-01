@@ -16,6 +16,7 @@ const pages = {
   RecycleBin: lazy(() => import("@/pages/RecycleBin")),
   InstantAnalysis: lazy(() => import("@/pages/InstantAnalysis")),
   AuditTasks: lazy(() => import("@/pages/AuditTasks")),
+  Planning: lazy(() => import("@/pages/Planning")),
   TaskDetail: lazy(() => import("@/pages/TaskDetail")),
   AgentAudit: lazy(() => import("@/pages/AgentAudit")),
   AdminDashboard: lazy(() => import("@/pages/AdminDashboard")),
