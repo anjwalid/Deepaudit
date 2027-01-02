@@ -269,14 +269,140 @@ Please provide specific refactoring suggestions and code examples."""
 
 # ==================== 系统审计规则集 ====================
 
+LEGACY_OWASP_2021_NAME = "OWASP Top 10"
+OWASP_2021_NAME = "OWASP Top 10 (2021)"
+OWASP_2025_NAME = "OWASP Top 10 (2025)"
+OWASP_2021_DESCRIPTION = "Ancienne version de 2021, gardée pour les audits déjà faits"
+
 SYSTEM_RULE_SETS = [
     {
-        "name": "OWASP Top 10",
-        "description": "Ensemble de règles d'audit de sécurité basé sur l'OWASP Top 10 2021",
+        "name": OWASP_2025_NAME,
+        "description": "Règles d'audit de sécurité par défaut, basées sur l'OWASP Top 10:2025",
         "language": "all",
         "rule_type": "security",
         "is_default": True,
         "sort_order": 0,
+        "severity_weights": {"critical": 10, "high": 5, "medium": 2, "low": 1},
+        "rules": [
+            {
+                "rule_code": "A01",
+                "name": "Contrôle d'accès défaillant",
+                "description": "Détecte les contournements d'autorisation, les accès aux données d'un autre, les IDOR, la traversée de répertoires, le CSRF et le SSRF",
+                "category": "security",
+                "severity": "critical",
+                "custom_prompt": "Vérifier les défaillances du contrôle d'accès : vérification des droits absente, accès aux données d'un autre utilisateur ou d'un rôle supérieur, IDOR (référence directe non sécurisée à un objet), traversée de répertoires, CSRF, mauvaise configuration CORS et SSRF (falsification de requête côté serveur)",
+                "fix_suggestion": "Refuser par défaut et appliquer le moindre privilège, vérifier côté serveur à qui appartient la ressource et les droits du rôle (RBAC), limiter les URL appelées et les chemins de fichiers à une liste d'autorisation stricte",
+                "reference_url": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/",
+                "sort_order": 0,
+            },
+            {
+                "rule_code": "A02",
+                "name": "Mauvaise configuration de sécurité",
+                "description": "Détecte les configurations par défaut, les fonctions trop exposées, les failles XXE, les en-têtes de sécurité absents et les autorisations incorrectes",
+                "category": "security",
+                "severity": "high",
+                "custom_prompt": "Vérifier les erreurs de configuration : identifiants par défaut, mode débogage ou interfaces inutiles exposés, entités externes XML (XXE) non désactivées, traces d'erreur détaillées visibles, en-têtes de sécurité absents, droits trop larges sur le stockage cloud ou les conteneurs",
+                "fix_suggestion": "Installer le strict nécessaire, désactiver le mode débogage, les fonctions inutiles et les entités externes XML, configurer partout les en-têtes de sécurité et contrôler régulièrement la configuration de façon automatique",
+                "reference_url": "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/",
+                "sort_order": 1,
+            },
+            {
+                "rule_code": "A03",
+                "name": "Défaillances de la chaîne d'approvisionnement logicielle",
+                "description": "Détecte les dépendances vulnérables, les versions non figées, les composants abandonnés et les risques de la chaîne de construction et de livraison",
+                "category": "security",
+                "severity": "high",
+                "custom_prompt": "Vérifier les risques de la chaîne d'approvisionnement : dépendances tierces avec des failles connues ou qui ne sont plus maintenues, versions et empreintes non figées, composants ou scripts pris dans une source non fiable, droits trop larges dans la construction et la livraison CI/CD",
+                "fix_suggestion": "Tenir un SBOM et un fichier de verrouillage, figer les versions, analyser les dépendances en continu (SCA/OSV), prendre seulement des livrables signés de sources officielles et réduire les droits de la chaîne CI/CD",
+                "reference_url": "https://top10.owasp.org/2025/A03_2025-Software_Supply_Chain_Failures/",
+                "sort_order": 2,
+            },
+            {
+                "rule_code": "A04",
+                "name": "Défaillances cryptographiques",
+                "description": "Détecte le chiffrement faible, les données sensibles stockées ou transmises en clair, la mauvaise gestion des clés et de l'aléatoire",
+                "category": "security",
+                "severity": "critical",
+                "custom_prompt": "Vérifier les problèmes cryptographiques : algorithmes faibles (MD5/SHA1/DES/RC4/ECB), mots de passe et données sensibles stockés ou transmis en clair, clés codées en dur, certificats TLS non vérifiés, générateur aléatoire non cryptographique",
+                "fix_suggestion": "Utiliser un chiffrement moderne et authentifié (AES-GCM/ChaCha20-Poly1305) et un hachage de mots de passe solide (Argon2id/bcrypt), imposer TLS et confier les clés à un service de gestion de clés",
+                "reference_url": "https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/",
+                "sort_order": 3,
+            },
+            {
+                "rule_code": "A05",
+                "name": "Injection",
+                "description": "Détecte les injections SQL, de commandes, XSS, de modèles, LDAP, NoSQL et ORM",
+                "category": "security",
+                "severity": "critical",
+                "custom_prompt": "Vérifier les failles d'injection : SQL, commandes système, script intersite (XSS), modèles côté serveur (SSTI), NoSQL, ORM, LDAP, XPath, langage d'expression",
+                "fix_suggestion": "Utiliser des requêtes paramétrées et des API sûres, ne jamais assembler de commande ni exécuter de code dynamique, encoder la sortie selon le contexte et valider les entrées avec une liste d'autorisation stricte",
+                "reference_url": "https://top10.owasp.org/2025/A05_2025-Injection/",
+                "sort_order": 4,
+            },
+            {
+                "rule_code": "A06",
+                "name": "Conception non sécurisée",
+                "description": "Détecte les défauts d'architecture et de logique métier, les contrôles de sécurité manquants et les limites de confiance floues",
+                "category": "security",
+                "severity": "high",
+                "custom_prompt": "Vérifier les défauts de conception : limitation de débit absente, étapes métier contournables, envoi de fichiers dangereux sans limite, données de plusieurs clients mal séparées, limites de confiance floues ou contrôle de sécurité essentiel absent",
+                "fix_suggestion": "Modéliser les menaces dès la conception, utiliser des modèles de conception sûrs et une défense en profondeur, vérifier chaque état métier avant d'agir, limiter le débit et séparer strictement les clients",
+                "reference_url": "https://top10.owasp.org/2025/A06_2025-Insecure_Design/",
+                "sort_order": 5,
+            },
+            {
+                "rule_code": "A07",
+                "name": "Défaillances d'authentification",
+                "description": "Détecte les identifiants faibles, l'absence de protection contre la force brute et les défauts de session et de jeton",
+                "category": "security",
+                "severity": "critical",
+                "custom_prompt": "Vérifier les problèmes d'authentification : identifiants par défaut ou codés en dur, politique de mots de passe faible, protection contre la force brute absente, fixation de session, session ou JWT encore valide après déconnexion, signature ou champs du jeton (aud/iss/scope) non vérifiés",
+                "fix_suggestion": "Activer l'authentification multifacteur (MFA) et limiter les tentatives, gérer toute la vie de la session, révoquer les jetons à la déconnexion ou au changement de droits, vérifier strictement la signature et les champs des JWT",
+                "reference_url": "https://top10.owasp.org/2025/A07_2025-Authentication_Failures/",
+                "sort_order": 6,
+            },
+            {
+                "rule_code": "A08",
+                "name": "Défaillances d'intégrité des logiciels ou des données",
+                "description": "Détecte la désérialisation non sécurisée, les mises à jour ou extensions chargées sans contrôle d'intégrité et la modification de propriétés protégées",
+                "category": "security",
+                "severity": "critical",
+                "custom_prompt": "Vérifier les problèmes d'intégrité : désérialisation non sécurisée (pickle/ObjectInputStream/yaml.load), script externe ou mise à jour non signés ou non fiables, pollution de prototype ou affectation de masse qui modifie une propriété protégée",
+                "fix_suggestion": "Signer et contrôler l'intégrité des mises à jour, des scripts externes et des données sérialisées, interdire la désérialisation de données non fiables et donner une liste explicite des champs modifiables",
+                "reference_url": "https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/",
+                "sort_order": 7,
+            },
+            {
+                "rule_code": "A09",
+                "name": "Défaillances de journalisation et d'alerte",
+                "description": "Détecte les événements de sécurité non journalisés, l'injection dans les journaux, les données sensibles journalisées et les alertes insuffisantes",
+                "category": "security",
+                "severity": "medium",
+                "custom_prompt": "Vérifier la journalisation et les alertes : échecs d'authentification ou d'autorisation et actions à risque non enregistrés, journaux falsifiables ou injectables, mots de passe ou jetons écrits en clair, aucune alerte en temps réel ni suivi des événements anormaux",
+                "fix_suggestion": "Journaliser de façon structurée les accès et les changements sensibles, masquer les données sensibles, bloquer l'injection de retours à la ligne, centraliser les journaux et alerter en temps réel",
+                "reference_url": "https://top10.owasp.org/2025/A09_2025-Security_Logging_and_Alerting_Failures/",
+                "sort_order": 8,
+            },
+            {
+                "rule_code": "A10",
+                "name": "Mauvaise gestion des situations exceptionnelles",
+                "description": "Détecte les contrôles qui laissent passer en cas d'erreur, les exceptions ignorées, les fuites d'informations dans les erreurs et les états incohérents après un échec",
+                "category": "security",
+                "severity": "high",
+                "custom_prompt": "Vérifier la gestion des situations exceptionnelles : accès autorisé par défaut quand un contrôle échoue (fail-open), exception de sécurité ignorée par un catch vide, transaction non annulée ou verrou et fichier non libérés après une erreur, erreur interne ou trace d'exécution renvoyée à l'extérieur, valeur nulle ou limite non vérifiée qui provoque un arrêt",
+                "fix_suggestion": "Refuser par défaut quand un contrôle de sécurité échoue (fail-closed), traiter les exceptions à un seul endroit, renvoyer un message d'erreur général, annuler la transaction et libérer les ressources dans chaque cas d'erreur",
+                "reference_url": "https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/",
+                "sort_order": 9,
+            },
+        ],
+    },
+    {
+        "name": OWASP_2021_NAME,
+        "description": OWASP_2021_DESCRIPTION,
+        "language": "all",
+        "rule_type": "security",
+        "is_default": False,
+        "sort_order": 1,
         "severity_weights": {"critical": 10, "high": 5, "medium": 2, "low": 1},
         "rules": [
             {
@@ -288,6 +414,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les défaillances du contrôle d'accès : vérification des droits absente, accès non autorisé, IDOR (référence directe non sécurisée à un objet), mauvaise configuration CORS",
                 "fix_suggestion": "Appliquer le moindre privilège, vérifier les droits côté serveur et utiliser un contrôle d'accès basé sur les rôles (RBAC)",
                 "reference_url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/",
+                "sort_order": 0,
             },
             {
                 "rule_code": "A02",
@@ -298,6 +425,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les problèmes cryptographiques : algorithmes faibles (MD5/SHA1/DES), mots de passe stockés en clair, clés codées en dur, génération aléatoire non sécurisée",
                 "fix_suggestion": "Utiliser un chiffrement fort (AES-256/RSA-2048), un hachage de mots de passe sûr (bcrypt/Argon2) et gérer correctement les clés",
                 "reference_url": "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/",
+                "sort_order": 1,
             },
             {
                 "rule_code": "A03",
@@ -308,6 +436,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les failles d'injection : SQL, commandes, LDAP, XPath, NoSQL, langage d'expression",
                 "fix_suggestion": "Utiliser des requêtes paramétrées, valider et échapper les entrées, utiliser un ORM et appliquer le moindre privilège",
                 "reference_url": "https://owasp.org/Top10/A03_2021-Injection/",
+                "sort_order": 2,
             },
             {
                 "rule_code": "A04",
@@ -318,6 +447,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les défauts de conception : limitation de débit absente, failles de logique métier, validation des entrées absente, limites de confiance floues",
                 "fix_suggestion": "Appliquer des principes de conception sécurisée, modéliser les menaces et mettre en place une défense en profondeur",
                 "reference_url": "https://owasp.org/Top10/A04_2021-Insecure_Design/",
+                "sort_order": 3,
             },
             {
                 "rule_code": "A05",
@@ -328,6 +458,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les erreurs de configuration : identifiants par défaut, fonctions inutiles activées, messages d'erreur trop détaillés, en-têtes de sécurité absents",
                 "fix_suggestion": "Installer le strict nécessaire, désactiver les fonctions inutiles, revoir régulièrement la configuration et automatiser les contrôles",
                 "reference_url": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/",
+                "sort_order": 4,
             },
             {
                 "rule_code": "A06",
@@ -338,6 +469,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier l'utilisation de composants vulnérables : dépendances obsolètes, failles non corrigées, composants tiers non sûrs",
                 "fix_suggestion": "Mettre à jour régulièrement les dépendances, utiliser un outil d'analyse des dépendances et suivre les avis de sécurité",
                 "reference_url": "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/",
+                "sort_order": 5,
             },
             {
                 "rule_code": "A07",
@@ -348,6 +480,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les problèmes d'authentification : politique de mots de passe faible, fixation de session, identifiants stockés en clair, authentification multifacteur absente",
                 "fix_suggestion": "Appliquer une politique de mots de passe forte, utiliser le MFA, sécuriser les sessions et prévenir les attaques par force brute",
                 "reference_url": "https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/",
+                "sort_order": 6,
             },
             {
                 "rule_code": "A08",
@@ -358,6 +491,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les problèmes d'intégrité : désérialisation non sécurisée, mises à jour non vérifiées, sécurité des pipelines CI/CD",
                 "fix_suggestion": "Vérifier l'intégrité des données, utiliser des signatures numériques et une désérialisation sûre",
                 "reference_url": "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/",
+                "sort_order": 7,
             },
             {
                 "rule_code": "A09",
@@ -368,6 +502,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier la journalisation et la surveillance : journaux de sécurité absents, informations sensibles journalisées, alertes absentes",
                 "fix_suggestion": "Journaliser les événements de sécurité, mettre en place surveillance et alertes, revoir régulièrement les journaux",
                 "reference_url": "https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures/",
+                "sort_order": 8,
             },
             {
                 "rule_code": "A10",
@@ -378,6 +513,7 @@ SYSTEM_RULE_SETS = [
                 "custom_prompt": "Vérifier les failles SSRF : URL en entrée non validées, accès aux ressources internes, accès aux métadonnées cloud",
                 "fix_suggestion": "Valider et filtrer les URL, utiliser une liste d'autorisation et désactiver les protocoles inutiles",
                 "reference_url": "https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/",
+                "sort_order": 9,
             },
         ]
     },
@@ -387,7 +523,7 @@ SYSTEM_RULE_SETS = [
         "language": "all",
         "rule_type": "quality",
         "is_default": False,
-        "sort_order": 1,
+        "sort_order": 2,
         "severity_weights": {"critical": 10, "high": 5, "medium": 2, "low": 1},
         "rules": [
             {
@@ -470,7 +606,7 @@ SYSTEM_RULE_SETS = [
         "language": "all",
         "rule_type": "performance",
         "is_default": False,
-        "sort_order": 2,
+        "sort_order": 3,
         "severity_weights": {"critical": 10, "high": 5, "medium": 2, "low": 1},
         "rules": [
             {
@@ -554,8 +690,54 @@ async def init_system_templates(db: AsyncSession) -> None:
     await db.flush()
 
 
+async def _migrate_legacy_owasp_rule_set(db: AsyncSession) -> bool:
+    """Renomme l'ancien « OWASP Top 10 » (2021) sans changer son identifiant : les anciens audits le retrouvent.
+
+    Rend True s'il était l'ensemble par défaut.
+    """
+    legacy_result = await db.execute(
+        select(AuditRuleSet).where(
+            AuditRuleSet.name == LEGACY_OWASP_2021_NAME,
+            AuditRuleSet.is_system.is_(True),
+        )
+    )
+    legacy = legacy_result.scalar_one_or_none()
+    if legacy is None:
+        return False
+
+    existing_2021 = (
+        await db.execute(
+            select(AuditRuleSet).where(
+                AuditRuleSet.name == OWASP_2021_NAME,
+                AuditRuleSet.is_system.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_2021 is not None:
+        return False
+
+    legacy_was_default = bool(legacy.is_default)
+    legacy.name = OWASP_2021_NAME
+    legacy.description = OWASP_2021_DESCRIPTION
+    legacy.is_default = False
+    legacy.sort_order = 1
+    await db.flush()
+    logger.info(
+        "✓ Ensemble de règles renommé : %s -> %s (même identifiant : %s)",
+        LEGACY_OWASP_2021_NAME,
+        OWASP_2021_NAME,
+        legacy.id,
+    )
+    return legacy_was_default
+
+
 async def init_system_rule_sets(db: AsyncSession) -> None:
     """初始化系统审计规则集"""
+    legacy_was_default = await _migrate_legacy_owasp_rule_set(db)
+    has_default = (
+        await db.execute(select(AuditRuleSet.id).where(AuditRuleSet.is_default.is_(True)).limit(1))
+    ).scalar_one_or_none() is not None
+
     for rule_set_data in SYSTEM_RULE_SETS:
         # 检查是否已存在
         result = await db.execute(
@@ -567,19 +749,25 @@ async def init_system_rule_sets(db: AsyncSession) -> None:
         existing = result.scalar_one_or_none()
         
         if not existing:
+            is_default = bool(rule_set_data.get("is_default", False))
+            if rule_set_data["name"] == OWASP_2025_NAME:
+                # Le choix de l'administrateur est gardé : 2025 ne remplace que l'ancien OWASP.
+                is_default = legacy_was_default or not has_default
             rule_set = AuditRuleSet(
                 name=rule_set_data["name"],
                 description=rule_set_data["description"],
                 language=rule_set_data["language"],
                 rule_type=rule_set_data["rule_type"],
                 severity_weights=json.dumps(rule_set_data.get("severity_weights", {})),
-                is_default=rule_set_data.get("is_default", False),
+                is_default=is_default,
                 is_system=True,
                 is_active=True,
                 sort_order=rule_set_data.get("sort_order", 0),
             )
             db.add(rule_set)
             await db.flush()
+            if is_default:
+                has_default = True
             
             # 创建规则
             for rule_data in rule_set_data.get("rules", []):
