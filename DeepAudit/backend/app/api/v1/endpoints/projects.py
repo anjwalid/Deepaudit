@@ -53,6 +53,7 @@ from app.services.fix_tracking.worker import keep_current_zip
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.languages import save_project_languages
 from app.services.linguist import analyze_archive, analyze_folder
+from app.services.project_source import project_source_target
 from app.services.scanner import (
     get_bitbucket_branches,
     get_bitbucket_files,
@@ -716,11 +717,13 @@ async def scan_project(
     db.add(task)
     await db.flush()
     chosen = {
-        "file_paths": scan_request.file_paths or [],
-        "exclude_patterns": scan_request.exclude_patterns or [],
-        "rule_set_id": scan_request.rule_set_id,
-        "prompt_template_id": scan_request.prompt_template_id,
-    } if scan_request else None
+        "file_paths": (scan_request.file_paths or []) if scan_request else [],
+        "exclude_patterns": (scan_request.exclude_patterns or []) if scan_request else [],
+        "rule_set_id": scan_request.rule_set_id if scan_request else None,
+        "prompt_template_id": scan_request.prompt_template_id if scan_request else None,
+        # L'analyse attend son tour : si le dépôt change d'ici là, elle ne part pas.
+        "expected_source_target": project_source_target(project),
+    }
     await work_queue.enqueue(
         db, work_queue.REPOSITORY_SCAN, task.id, project_id=project.id, user_id=current_user.id, scan_config=chosen
     )

@@ -48,7 +48,7 @@ from app.models.agent_task import (
 from app.models.project import Project
 from app.models.user import User
 from app.models.work_queue import QueueTicket
-from app.services import quotas, shared_model, work_queue
+from app.services import load, quotas, shared_model, work_queue
 from app.services.audit_engine.persistence import (
     _TERMINAL_EVENTS,
     _cancel_events,
@@ -58,6 +58,7 @@ from app.services.audit_engine.persistence import (
     get_task_bus,
     is_task_cancelled,
     locked_run_task,
+    project_source_target,
     request_task_cancel,
     run_v2_task_worker,
     runtime_event_to_sse_dict,
@@ -74,7 +75,6 @@ from app.services.branding import get_brand
 from app.services.git_ssh_service import run_git_clone
 from app.services.languages import save_project_languages
 from app.services.linguist import analyze_folder
-from app.services import load
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -714,6 +714,10 @@ async def add_agent_task(
         token_budget=quotas.cap_token_budget(current_user, request.token_budget) or null(),
         timeout_seconds=request.timeout_seconds or null(),
         security_score=None,
+        audit_plan={
+            "triggered_by": current_user.id,
+            "source_target": project_source_target(project),
+        },
         created_by=current_user.id,
     )
     db.add(task)
@@ -777,6 +781,18 @@ async def get_agent_task(
     return response
 
 
+def _bind_launch(task: AgentTask, project: Project, user: User) -> dict[str, Any]:
+    """Qui lance l'audit, et sur quel dépôt. Refusé si le dépôt du projet a changé depuis la création."""
+    current = project_source_target(project)
+    bound = (task.audit_plan or {}).get("source_target")
+    if isinstance(bound, dict) and bound != current:
+        raise HTTPException(
+            status_code=409,
+            detail="La source ou l'adresse du dépôt a changé depuis la création de cet audit. Créez un nouvel audit",
+        )
+    return {"triggered_by": user.id, "source_target": current}
+
+
 @router.post("/{task_id}/start")
 async def start_agent_task(
     task_id: str,
@@ -784,8 +800,8 @@ async def start_agent_task(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_user),
 ) -> dict[str, str]:
-    task, _ = await _get_authorized_task(
-        db, task_id, current_user, permission=ProjectPermission.SCAN
+    task, project = await _get_authorized_task(
+        db, task_id, current_user, permission=ProjectPermission.SCAN, for_update=True
     )
     if (task.engine_version or "v1") != "v2":
         raise HTTPException(
@@ -795,14 +811,15 @@ async def start_agent_task(
         return {"message": "La tâche est déjà en cours", "task_id": task_id}
     if task.status != AgentTaskStatus.PENDING:
         raise HTTPException(status_code=400, detail=f"Démarrage impossible dans l'état actuel : {task.status}")
+    task.audit_plan = {**(task.audit_plan or {}), **_bind_launch(task, project, current_user)}
     if not await db.scalar(select(QueueTicket.id).where(QueueTicket.work_id == task_id)):
         await work_queue.enqueue(db, work_queue.AUDIT, task_id, project_id=task.project_id, user_id=current_user.id)
-        await db.commit()
+    await db.commit()
     background_tasks.add_task(work_queue.run_waiting)
     return {"message": "Tâche démarrée", "task_id": task_id}
 
 
-async def mark_resumed(db: AsyncSession, task: AgentTask, *, checkpoint_id: str | None = None, **values) -> bool:
+async def mark_resumed(db: AsyncSession, task: AgentTask, *, checkpoint_id: str | None = None, launch: dict | None = None, **values) -> bool:
     """Préparer la reprise depuis le dernier point de contrôle. Faux si l'audit a changé d'état entre-temps."""
     result = await db.execute(
         update(AgentTask)
@@ -819,6 +836,7 @@ async def mark_resumed(db: AsyncSession, task: AgentTask, *, checkpoint_id: str 
                 "run_started_at": datetime.now(UTC).isoformat(),
                 "resume_requested": True,
                 "requested_checkpoint_id": checkpoint_id,
+                **(launch or {}),
             },
             **values,
         )
@@ -834,7 +852,7 @@ async def resume_agent_task(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(deps.get_current_user),
 ) -> dict[str, Any]:
-    task, _ = await _get_authorized_task(
+    task, project = await _get_authorized_task(
         db, task_id, current_user, permission=ProjectPermission.SCAN, for_update=True
     )
     if task.engine_version != "v2":
@@ -842,6 +860,7 @@ async def resume_agent_task(
     if task.status == AgentTaskStatus.RUNNING:
         return {"message": "La tâche est déjà en cours", "task_id": task_id}
     plan = task.audit_plan or {}
+    launch = _bind_launch(task, project, current_user)
     if task.status == AgentTaskStatus.COMPLETED:
         incomplete = await db.scalar(
             select(AuditSlice.id)
@@ -898,7 +917,7 @@ async def resume_agent_task(
         raise HTTPException(status_code=429, detail="Le budget de tokens de cet audit est épuisé")
     await shared_model.require(db, current_user.id)
     changed = await mark_resumed(
-        db, task, checkpoint_id=body.checkpoint_id, token_budget=budget,
+        db, task, checkpoint_id=body.checkpoint_id, launch=launch, token_budget=budget,
         timeout_seconds=(body.timeout_seconds or None) if "timeout_seconds" in body.model_fields_set else task.timeout_seconds,
     )
     if not changed:

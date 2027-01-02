@@ -333,11 +333,15 @@ EMBEDDING_BASE_URLS = {
 }
 
 
+# LiteLLM lit ces préfixes comme une route interne, pas comme un nom de modèle.
+_LITELLM_ROUTING_PREFIXES = frozenset({"responses", "speech"})
+
+
 def validate_model_name(model: str) -> str:
-    if any(
-        not re.fullmatch(r"[A-Za-z0-9_:.@+-]+", part) or part in (".", "..")
-        for part in model.split("/")
-    ):
+    parts = model.split("/")
+    if any(not re.fullmatch(r"[A-Za-z0-9_:.@+-]+", part) or part in (".", "..") for part in parts):
+        raise ValueError("Format du nom de modèle non valide")
+    if len(parts) > 1 and parts[0].lower() in _LITELLM_ROUTING_PREFIXES:
         raise ValueError("Format du nom de modèle non valide")
     return model
 

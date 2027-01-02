@@ -12,6 +12,8 @@ import asyncio
 import json
 import logging
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict
 from typing import Any
 from urllib.parse import urlsplit
@@ -27,6 +29,7 @@ from ..base_adapter import (
 from ..prompt_cache import estimate_tokens, prompt_cache_manager
 from ..tokenizer import TokenEstimator
 from ..types import (
+    _LITELLM_ROUTING_PREFIXES,
     DEFAULT_BASE_URLS,
     FatalLLMError,
     LLMConfig,
@@ -43,6 +46,89 @@ from ..types import (
 )
 
 logger = logging.getLogger(__name__)
+
+_ACTIVE_LITELLM_HTTP_HANDLER: ContextVar[Any | None] = ContextVar(
+    "deepaudit_active_litellm_http_handler", default=None
+)
+_LITELLM_GUARD_INSTALLED = False
+
+
+def _ensure_no_redirects(client: httpx.AsyncClient | httpx.Client) -> None:
+    client.follow_redirects = False
+    if isinstance(client, httpx.AsyncClient):
+        hooks = client.event_hooks["response"]
+        if _reject_redirect not in hooks:
+            hooks.append(_reject_redirect)
+
+
+def _install_litellm_http_guard() -> None:
+    """Ensure every LiteLLM HTTP handler disables redirects and honors active relay pinning."""
+    global _LITELLM_GUARD_INSTALLED
+    if _LITELLM_GUARD_INSTALLED:
+        return
+    import litellm
+    from litellm.llms.custom_httpx.http_handler import AsyncHTTPHandler, HTTPHandler
+
+    orig_async_create = AsyncHTTPHandler.create_client
+
+    def guarded_async_create(self, *args, **kwargs):
+        client = orig_async_create(self, *args, **kwargs)
+        _ensure_no_redirects(client)
+        return client
+
+    AsyncHTTPHandler.create_client = guarded_async_create
+
+    for method_name in ("post", "get", "put", "patch", "delete"):
+        orig_method = getattr(AsyncHTTPHandler, method_name)
+
+        def _make_wrapper(fn, name):
+            async def _wrapped(self, *args, **kwargs):
+                active = _ACTIVE_LITELLM_HTTP_HANDLER.get()
+                if active is not None and self is not active:
+                    return await getattr(active, name)(*args, **kwargs)
+                if name == "get":
+                    kwargs["follow_redirects"] = False
+                _ensure_no_redirects(self.client)
+                return await fn(self, *args, **kwargs)
+
+            return _wrapped
+
+        setattr(AsyncHTTPHandler, method_name, _make_wrapper(orig_method, method_name))
+
+    orig_single_post = AsyncHTTPHandler.single_connection_post_request
+
+    async def guarded_single_post(self, url, client, *args, **kwargs):
+        active = _ACTIVE_LITELLM_HTTP_HANDLER.get()
+        if active is not None and self is not active:
+            return await active.single_connection_post_request(url, active.client, *args, **kwargs)
+        _ensure_no_redirects(client)
+        return await orig_single_post(self, url, client, *args, **kwargs)
+
+    AsyncHTTPHandler.single_connection_post_request = guarded_single_post
+
+    orig_sync_init = HTTPHandler.__init__
+
+    def guarded_sync_init(self, *args, **kwargs):
+        orig_sync_init(self, *args, **kwargs)
+        if getattr(self, "client", None) is not None:
+            self.client.follow_redirects = False
+
+    HTTPHandler.__init__ = guarded_sync_init
+
+    _ensure_no_redirects(litellm.module_level_aclient.client)
+    litellm.module_level_aclient.event_hooks = litellm.module_level_aclient.client.event_hooks
+    if getattr(litellm, "module_level_client", None) is not None:
+        litellm.module_level_client.client.follow_redirects = False
+    _LITELLM_GUARD_INSTALLED = True
+
+
+@contextmanager
+def _scoped_litellm_http_handler(handler: Any):
+    token = _ACTIVE_LITELLM_HTTP_HANDLER.set(handler)
+    try:
+        yield
+    finally:
+        _ACTIVE_LITELLM_HTTP_HANDLER.reset(token)
 
 
 def _field(value, name, default=None):
@@ -152,6 +238,7 @@ class LiteLLMAdapter(BaseLLMAdapter):
         )
         self._litellm_model = self._get_litellm_model()
         self._provider_client = None
+        self._http_handler = None
 
     def _get_litellm_model(self) -> str:
         """获取 LiteLLM 格式的模型名称
@@ -190,47 +277,65 @@ class LiteLLMAdapter(BaseLLMAdapter):
             prefix = "openai"
         return f"{prefix}/{model}"
 
+    def _uses_responses_bridge(self) -> bool:
+        """Return True if LiteLLM will route this model through the Responses API bridge."""
+        import litellm
+        from litellm.main import responses_api_bridge_check
+
+        try:
+            model, custom_llm_provider, _, _ = litellm.get_llm_provider(
+                self._litellm_model, api_base=self._api_base
+            )
+            model_info, _ = responses_api_bridge_check(
+                model=model, custom_llm_provider=custom_llm_provider
+            )
+            return model_info.get("mode") == "responses"
+        except Exception:
+            return False
+
+    def _get_http_handler(self):
+        """Return an AsyncHTTPHandler backed by model_http_client (origin-pinned, no redirects)."""
+        from litellm.llms.custom_httpx.http_handler import AsyncHTTPHandler
+
+        _install_litellm_http_guard()
+        if self._http_handler is None:
+            base_url, verify_tls = self._api_base, self.config.verify_tls
+
+            class GuardedModelHTTPHandler(AsyncHTTPHandler):
+                def create_client(self, timeout, **kwargs):
+                    return model_http_client(base_url, timeout, verify_tls)
+
+            handler = GuardedModelHTTPHandler(
+                timeout=self.config.timeout, event_hooks={"response": [_reject_redirect]}
+            )
+            _ensure_no_redirects(handler.client)
+            self._http_handler = handler
+        return self._http_handler
+
     def _request_client(self):
         """Use the provider's supported client type with redirects disabled."""
-        import litellm
-        from litellm.llms.custom_httpx.http_handler import AsyncHTTPHandler
         from litellm.secret_managers.main import get_secret_bool
         from openai import AsyncOpenAI
 
-        # Deferred streams use LiteLLM's shared handler even when given a per-call client.
-        shared = litellm.module_level_aclient
-        shared.client.follow_redirects = False
-        hooks = shared.client.event_hooks["response"]
-        if _reject_redirect not in hooks:
-            hooks.append(_reject_redirect)
-            shared.event_hooks = shared.client.event_hooks
+        _install_litellm_http_guard()
 
         if self._provider_client is None or self._client is None:
-            if self._litellm_model.startswith("openai/") and not get_secret_bool(
-                "EXPERIMENTAL_OPENAI_BASE_LLM_HTTP_HANDLER"
+            if (
+                self._litellm_model.startswith("openai/")
+                and not self._uses_responses_bridge()
+                and not get_secret_bool("EXPERIMENTAL_OPENAI_BASE_LLM_HTTP_HANDLER")
             ):
+                if self._client is None:
+                    self._client = model_http_client(self._api_base, self.config.timeout, self.config.verify_tls)
                 self._provider_client = AsyncOpenAI(
                     api_key=self.config.api_key,
                     base_url=self._api_base or DEFAULT_BASE_URLS[LLMProvider.OPENAI],
                     default_headers=self.config.custom_headers,
-                    http_client=self.client,
+                    http_client=self._client,
                     timeout=self.config.timeout,
                 )
             else:
-                # LiteLLM passes the same event hooks to replacement connections on retry.
-                handler_type = AsyncHTTPHandler
-                if self._api_base and not is_allowlisted_endpoint(self._api_base):
-                    base_url = self._api_base
-
-                    class RelayHTTPHandler(AsyncHTTPHandler):
-                        def create_client(self, timeout, **kwargs):
-                            return model_http_client(base_url, timeout)
-
-                    handler_type = RelayHTTPHandler
-                handler = handler_type(
-                    timeout=self.config.timeout, event_hooks={"response": [_reject_redirect]}
-                )
-                handler.client.follow_redirects = False
+                handler = self._get_http_handler()
                 self._client = handler.client
                 self._provider_client = handler
         return self._provider_client
@@ -346,7 +451,8 @@ class LiteLLMAdapter(BaseLLMAdapter):
         kwargs = self._request_kwargs(request)
         try:
             # 调用 LiteLLM
-            response = await litellm.acompletion(client=self._request_client(), **kwargs)
+            with _scoped_litellm_http_handler(self._get_http_handler()):
+                response = await litellm.acompletion(client=self._request_client(), **kwargs)
         except Exception as e:
             api_response = self._extract_api_response(e)
             fatal = FatalLLMError.from_provider(e, self.config, api_response=api_response)
@@ -441,6 +547,7 @@ class LiteLLMAdapter(BaseLLMAdapter):
                         delta.reasoning_content = reasoning
                 yield chunk
 
+        http_handler = self._get_http_handler()
         try:
             first_timeout = self.config.llm_first_token_timeout
             deadline = (
@@ -449,17 +556,18 @@ class LiteLLMAdapter(BaseLLMAdapter):
                 else None
             )
             async with asyncio.timeout_at(deadline):
-                client = self._request_client()
-                response = await litellm.acompletion(client=client, **kwargs)
-                # Deferred native streams otherwise switch to LiteLLM's shared HTTP client.
-                if (
-                    self._api_base
-                    and not is_allowlisted_endpoint(self._api_base)
-                    and getattr(response, "completion_stream", None) is None
-                    and getattr(response, "make_call", None)
-                ):
-                    response.completion_stream = await response.make_call(client=client)
-                    response._stream_iter = aiter(response.completion_stream)
+                with _scoped_litellm_http_handler(http_handler):
+                    client = self._request_client()
+                    response = await litellm.acompletion(client=client, **kwargs)
+                    # Deferred native streams otherwise switch to LiteLLM's shared HTTP client.
+                    if (
+                        self._api_base
+                        and not is_allowlisted_endpoint(self._api_base)
+                        and getattr(response, "completion_stream", None) is None
+                        and getattr(response, "make_call", None)
+                    ):
+                        response.completion_stream = await response.make_call(client=client)
+                        response._stream_iter = aiter(response.completion_stream)
             sdk_stream = getattr(response, "completion_stream", None)
             if isinstance(sdk_stream, AsyncStream):
                 response.completion_stream = provider_chunks(sdk_stream)
@@ -467,7 +575,8 @@ class LiteLLMAdapter(BaseLLMAdapter):
             while True:
                 try:
                     async with asyncio.timeout_at(deadline):
-                        chunk = await anext(chunks)
+                        with _scoped_litellm_http_handler(http_handler):
+                            chunk = await anext(chunks)
                 except StopAsyncIteration:
                     break
                 usage = _usage(_field(chunk, "usage"))
@@ -621,6 +730,9 @@ class LiteLLMAdapter(BaseLLMAdapter):
             raise LLMError("Ce fournisseur nécessite une URL de base", self.config.provider)
         if self._api_base:
             trusted_model_endpoint(self._api_base)
+        _, _, remainder = self._litellm_model.partition("/")
+        if "/" in remainder and remainder.split("/", 1)[0].lower() in _LITELLM_ROUTING_PREFIXES:
+            raise ValueError("Format du nom de modèle non valide")
         # LiteLLM treats this prefix as a reference to a process secret.
         if self.config.api_key and self.config.api_key.startswith("os.environ/"):
             raise LLMError("La clé API doit être la valeur de la clé", self.config.provider)
@@ -652,6 +764,15 @@ class LiteLLMAdapter(BaseLLMAdapter):
             )
 
         return True
+
+    async def close(self):
+        """Ferme les connexions."""
+        handler = self._http_handler
+        self._http_handler = None
+        self._provider_client = None
+        if handler is not None and handler.client is not self._client:
+            await handler.close()
+        await super().close()
 
     @classmethod
     def supports_provider(cls, provider: LLMProvider) -> bool:

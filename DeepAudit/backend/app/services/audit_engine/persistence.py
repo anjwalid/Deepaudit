@@ -20,6 +20,7 @@ from sqlalchemy import and_, delete, func, insert, literal, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # isort: split
+from app.core.config import settings
 from app.core.encryption import (
     decrypt_sensitive_data,
 )
@@ -39,13 +40,13 @@ from app.models.agent_task import (
     VerificationTier,
 )
 from app.models.project import Project
-from app.core.config import settings
 from app.services import load, shared_model
 from app.services.branding import get_brand
 from app.services.git_ssh_service import GitSSHOperations
 from app.services.llm import LLMError, LLMService
 from app.services.llm.factory import LLMFactory
 from app.services.llm.types import FatalLLMError
+from app.services.project_source import project_source_target
 from app.services.report_locale import ReportLocale
 from app.utils.redaction import redact_log_value
 from app.utils.repo_utils import repository_token
@@ -1406,16 +1407,25 @@ async def _pin_source(session_factory, task_id, run_id, fingerprint, resume_stat
 
 
 async def _authorized_worker_project(
-    db: AsyncSession, project_id: str, creator_id: str
+    db: AsyncSession,
+    project_id: str,
+    actor_id: str,
+    *,
+    expected_source_target: dict[str, str | None] | None = None,
 ) -> tuple[Project, bool]:
     project = await db.get(Project, project_id)
     if project is None:
         raise ValueError("Projet associé introuvable")
     allowed, is_admin = await user_has_project_permission_by_id(
-        db, project, creator_id, ProjectPermission.SCAN
+        db, project, actor_id, ProjectPermission.SCAN
     )
     if not allowed:
         raise ValueError("Vous n'êtes pas autorisé à auditer ce projet")
+    if (
+        expected_source_target is not None
+        and project_source_target(project) != expected_source_target
+    ):
+        raise ValueError("La source ou l'adresse du dépôt a changé depuis la création de cet audit. Créez un nouvel audit")
     return project, is_admin
 
 
@@ -1478,10 +1488,32 @@ async def run_v2_task_worker(
 
     try:
         async with session_factory() as db:
-            project, is_admin = await _authorized_worker_project(
-                db, task.project_id, task.created_by
+            plan = task.audit_plan if isinstance(task.audit_plan, dict) else {}
+            actor_id = plan.get("triggered_by") or task.created_by
+            expected_source_target = (
+                plan.get("source_target") if isinstance(plan.get("source_target"), dict) else None
             )
-            auto_retry_count = task.audit_plan["auto_retry_count"]
+            project, is_admin = await _authorized_worker_project(
+                db,
+                task.project_id,
+                actor_id,
+                expected_source_target=expected_source_target,
+            )
+            if expected_source_target is None:
+                expected_source_target = project_source_target(project)
+                locked_task = await locked_run_task(db, task_id, run_id)
+                if locked_task is not None:
+                    locked_plan = (
+                        dict(locked_task.audit_plan)
+                        if isinstance(locked_task.audit_plan, dict)
+                        else {}
+                    )
+                    locked_task.audit_plan = {
+                        **locked_plan,
+                        "source_target": expected_source_target,
+                    }
+                    await db.commit()
+            auto_retry_count = plan.get("auto_retry_count", 0)
 
             task_meta = {
                 "engine_mode": task.engine_mode or "standard",
@@ -1501,10 +1533,12 @@ async def run_v2_task_worker(
                 "created_by": task.created_by,
                 "follow_up": (task.audit_scope or {}).get("follow_up"),
                 "focus_files": (task.audit_scope or {}).get("focus_files"),
+                "actor_id": actor_id,
+                "source_target": expected_source_target,
             }
 
         async with session_factory() as db:
-            user_bundle = await shared_model.user_bundle(db, task_meta["created_by"])
+            user_bundle = await shared_model.user_bundle(db, task_meta["actor_id"])
             if (running := await locked_run_task(db, task_id, run_id)) is not None:
                 running.model_name = shared_model.with_model(
                     running.model_name, shared_model.display_name(user_bundle["llmConfig"])
@@ -1555,10 +1589,13 @@ async def run_v2_task_worker(
                 if cancel_event.is_set():
                     raise asyncio.CancelledError
                 if automatic_resume:
-                    # The retry still uses the original creator's credentials.
+                    # La reprise garde les accès de la personne qui a lancé l'audit, et vérifie que le dépôt est le même.
                     async with session_factory() as db:
                         project, is_admin = await _authorized_worker_project(
-                            db, project.id, task_meta["created_by"]
+                            db,
+                            project.id,
+                            task_meta["actor_id"],
+                            expected_source_target=task_meta["source_target"],
                         )
                 workspace = await loader(
                     project,
@@ -1978,6 +2015,12 @@ def build_json_report(
     }
 
 
+def _fenced_code_block(content: str, language: str = "") -> list[str]:
+    text = str(content)
+    fence = _backticks(text, 3)
+    return [f"{fence}{language}", text, fence]
+
+
 def build_markdown_report(
     task: AgentTask,
     project_name: str,
@@ -1999,8 +2042,9 @@ def build_markdown_report(
         " (vérifiés : `{verified}`, fausses alertes retirées : `{rejected}`)",
         " (Verified `{verified}`, Rejected by Critic as false positives `{rejected}`)",
     ).format(verified=sum(1 for f in active if f.is_verified), rejected=rejected_count)
+    safe_project_name = " ".join(str(project_name or "").splitlines())
     lines = [
-        f"# {brand_name} {t('Rapport d’audit de sécurité', 'Security Audit Report')} — {project_name}",
+        f"# {brand_name} {t('Rapport d’audit de sécurité', 'Security Audit Report')} — {safe_project_name}",
         "",
         f"- **{t('ID de la tâche', 'Task ID')}**: `{task.id}`",
         f"- **{t('Version du moteur', 'Engine Version')}**: `{task.engine_version or 'v1'}` ({task.engine_mode or 'standard'} / {scope})",
@@ -2039,13 +2083,14 @@ def build_markdown_report(
             if f.file_path and f.line_start
             else (f.file_path or "N/A")
         )
+        safe_title = " ".join(str(f.title or "").splitlines())
         lines.extend(
             [
-                f"### {idx}. [{(f.severity or 'low').upper()}] {f.title}",
+                f"### {idx}. [{(f.severity or 'low').upper()}] {safe_title}",
                 "",
-                f"- **{t('Type / CWE', 'Type / CWE')}**: `{f.vulnerability_type}`"
-                + (f" (`{f.cwe_id}`)" if f.cwe_id else ""),
-                f"- **{t('Emplacement principal', 'Primary Location')}**: `{loc}`",
+                f"- **{t('Type / CWE', 'Type / CWE')}**: {_log_inline(f.vulnerability_type)}"
+                + (f" ({_log_inline(f.cwe_id)})" if f.cwe_id else ""),
+                f"- **{t('Emplacement principal', 'Primary Location')}**: {_log_inline(loc)}",
                 f"- **{t('Niveau de vérification', 'Verification Tier')}**: `{f.verification_tier or 'unverified'}` | **{t('Avis du relecteur', 'Critic Verdict')}**: `{f.critic_verdict or 'N/A'}`",
                 "",
             ]
@@ -2065,18 +2110,20 @@ def build_markdown_report(
                 role = step.get("role", "propagator")
                 spath = step.get("file_path", "")
                 sline = step.get("line_start", "")
-                sym = f" `{step['symbol']}`" if step.get("symbol") else ""
+                sym = f" {_log_inline(step['symbol'])}" if step.get("symbol") else ""
                 expl = step.get("explanation", "")
-                lines.append(f"{step_num}. **[{role}]** `{spath}:{sline}`{sym} — {expl}")
+                lines.append(
+                    f"{step_num}. **[{role}]** {_log_inline(f'{spath}:{sline}')}{sym} — {expl}"
+                )
                 if step.get("code_snippet"):
-                    lines.extend(["```", str(step["code_snippet"]), "```"])
+                    lines.extend(_fenced_code_block(str(step["code_snippet"])))
             lines.append("")
         elif f.code_snippet:
-            lines.extend(["```", f.code_snippet, "```", ""])
+            lines.extend([*_fenced_code_block(f.code_snippet), ""])
         if f.suggestion:
             lines.extend([f"**{t('Correction recommandée', 'Remediation')}**: {f.suggestion}", ""])
         if f.fix_code:
-            lines.extend([f"**{t('Correctif', 'Patch')}**:", "```diff", f.fix_code, "```", ""])
+            lines.extend([f"**{t('Correctif', 'Patch')}**:", *_fenced_code_block(f.fix_code, "diff"), ""])
         lines.append("---")
         lines.append("")
     return "\n".join(lines)

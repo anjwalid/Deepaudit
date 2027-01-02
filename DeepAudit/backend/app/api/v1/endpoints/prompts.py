@@ -334,6 +334,9 @@ async def set_default_template(
     if not template:
         raise HTTPException(status_code=404, detail="Modèle introuvable")
 
+    if not template.is_system and template.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Vous n'êtes pas autorisé à accéder à ce modèle")
+
     # 取消同类型的其他默认模板
     await db.execute(
         select(PromptTemplate)

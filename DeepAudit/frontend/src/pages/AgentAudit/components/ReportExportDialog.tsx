@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { useBranding } from "@/shared/context/BrandingContext";
 import { uiLocale } from "@/i18n";
 import { useState, useEffect, useLayoutEffect, useCallback, memo, useMemo, useRef } from "react";
-import { Marked } from "marked";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,15 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatTitle } from "../utils";
-import { compactMarkdown, DEFAULT_EXPORT_OPTIONS, filteredReportMarkdown, serializeReportJson, type ExportOptions } from "../reportExport";
+import {
+  compactMarkdown,
+  DEFAULT_EXPORT_OPTIONS,
+  escapeHtml,
+  filteredReportMarkdown,
+  renderMarkdownToSafeHtml,
+  serializeReportJson,
+  type ExportOptions,
+} from "../reportExport";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -95,29 +102,6 @@ function formatBytes(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
-
-// Generate HTML report from markdown (XSS-safe: escape raw HTML and disallow unsafe URL schemes)
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
-const safeReportUrl = (href?: string | null): string | null => {
-  if (!href) return null;
-  const trimmed = href.trim();
-  if (trimmed.startsWith("#") || trimmed.startsWith("/")) return trimmed;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "mailto:"
-      ? trimmed
-      : null;
-  } catch {
-    return null;
-  }
-};
 
 // 获取安全评分颜色
 
@@ -623,27 +607,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
 
   const { branding } = useBranding();
   const generateHtmlReport = useCallback(async (markdown: string, task: AgentTask): Promise<string> => {
-    const safeMarked = new Marked({
-      renderer: {
-        html({ text }) {
-          return escapeHtml(text);
-        },
-        link({ href, title, tokens }) {
-          const label = this.parser.parseInline(tokens);
-          const safeHref = safeReportUrl(href);
-          if (!safeHref) return label;
-          const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-          return `<a href="${escapeHtml(safeHref)}"${titleAttr} target="_blank" rel="noopener noreferrer">${label}</a>`;
-        },
-        image({ href, title, text }) {
-          const safeHref = safeReportUrl(href);
-          if (!safeHref) return escapeHtml(text || "");
-          const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-          return `<img src="${escapeHtml(safeHref)}" alt="${escapeHtml(text || "")}"${titleAttr} />`;
-        },
-      },
-    });
-    const contentHtml = await safeMarked.parse(markdown);
+    const contentHtml = await renderMarkdownToSafeHtml(markdown);
     const score = task.security_score;
     const scoreDisplay = score?.toFixed(0) ?? "—";
     const totalFindings = task.findings_count || 0;
@@ -652,7 +616,7 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     const mediumCount = task.medium_count || 0;
     const lowCount = task.low_count || 0;
     const verifiedCount = task.verified_count || 0;
-    const reportTitle = translate("agent:securityAuditReport");
+    const reportTitle = escapeHtml(translate("agent:securityAuditReport"));
     const brandName = escapeHtml(branding.name);
     const brandInitial = escapeHtml(Array.from(branding.name)[0]?.toUpperCase() ?? "");
     const taskName = exportOptions.includeMetadata ? escapeHtml(formatTitle(task.name || "") || `Task ${task.id.slice(0, 8)}`) : "";
@@ -679,9 +643,10 @@ export const ReportExportDialog = memo(function ReportExportDialog({
     const strokeDashoffset = circumference - ((score ?? 0) / 100) * circumference;
 
     return `<!DOCTYPE html>
-<html lang="${uiLocale()}">
+<html lang="${escapeHtml(uiLocale())}">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${reportTitle}${taskName ? " - " + taskName : ""}</title>
   <style>
